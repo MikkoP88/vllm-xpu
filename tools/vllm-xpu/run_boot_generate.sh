@@ -42,7 +42,9 @@
 #                        table; default: every posture, in table order.
 #   PORT                 default 8000: the host port the fork engine
 #                        publishes; the reference engine uses the same.
-#   MODEL_ROOT           default /models: the directory of the checkpoints.
+#   MODEL_ROOT           default /models: the host directory of the
+#                        checkpoints, mounted read-only at /models in the
+#                        container; every posture serves /models/<name>.
 #   CHAIN                default restore: restore or continue. The allreduce
 #                        probe is the last measurement of a restore chain
 #                        only: a size that hangs can leave the cards needing
@@ -88,6 +90,7 @@ RESTORE=${VLLM_TEST_XPU_RESTORE:-}
 POSTURES=${VLLM_TEST_XPU_POSTURES:-}
 PORT=${VLLM_TEST_XPU_PORT:-8000}
 MODEL_ROOT=${VLLM_TEST_XPU_MODEL_ROOT:-/models}
+MODEL_MOUNT=/models
 CHAIN=${VLLM_TEST_XPU_CHAIN:-restore}
 BOOT_TIMEOUT=${VLLM_TEST_XPU_BOOT_TIMEOUT:-1800}
 POLL_INTERVAL=${VLLM_TEST_XPU_POLL_INTERVAL:-5}
@@ -112,13 +115,15 @@ PROBE_CONTAINER=vllm-xpu-allreduce-probe
 # The kernel-log signatures of a GPU fault: a reset, a coredump, a wedge.
 KERNEL_EVENT_RE='Engine reset|GT reset|device coredump|[Ww]edged'
 # The recipe's docker line (docs/xpu/README.md): the device, its by-path
-# tree, the shared memory, the host IPC, the published cache mount; the
-# log driver is named so the serve log is always readable.
+# tree, the shared memory, the host IPC, the published cache mount, the
+# model root read-only at the path every posture serves from; the log
+# driver is named so the serve log is always readable.
 CONTAINER_FLAGS=(
   --device /dev/dri
   --volume /dev/dri/by-path:/dev/dri/by-path
   --shm-size=16g --privileged --ipc=host
   --volume "${HOME}/.cache/huggingface:/root/.cache/huggingface"
+  --volume "$MODEL_ROOT:$MODEL_MOUNT:ro"
   --log-driver json-file
 )
 PROBE_FLAGS=(
@@ -154,6 +159,13 @@ is_uint() {
 
 served_id() {
   curl -s -m 10 "$BASE_URL/v1/models" 2>/dev/null | jq -r '.data[0].id // empty' 2>/dev/null
+}
+
+# The checkpoint's path on the host: the model root where the container
+# sees the mount. The preflight reads the checkpoints on the host; the
+# engine serves them from the mount.
+host_model() {
+  printf '%s%s' "$MODEL_ROOT" "${1#"$MODEL_MOUNT"}"
 }
 
 # The used memory of one card in whole MiB, as xpu-smi's MEMORY dump prints
@@ -207,23 +219,23 @@ posture_spec() {
   local gmu=0.9
   case "$1" in
     qwen3.8-27b_tp2_eager)
-      P_MODEL=$MODEL_ROOT/qwen3.8-27b P_KIND=chat P_EAGER=True
+      P_MODEL=$MODEL_MOUNT/qwen3.8-27b P_KIND=chat P_EAGER=True
       P_ARGS=(--tensor-parallel-size 2 --enforce-eager --enable-auto-tool-choice --tool-call-parser qwen3_coder --reasoning-parser qwen3 --mm-encoder-tp-mode data)
       P_ENV=(VLLM_USE_RUST_FRONTEND=1)
       ;;
     qwen3.8-27b_tp2_graph)
-      P_MODEL=$MODEL_ROOT/qwen3.8-27b P_KIND=chat P_EAGER=False
+      P_MODEL=$MODEL_MOUNT/qwen3.8-27b P_KIND=chat P_EAGER=False
       P_ARGS=(--tensor-parallel-size 2 --enable-auto-tool-choice --tool-call-parser qwen3_coder --reasoning-parser qwen3 --mm-encoder-tp-mode data)
       P_ENV=(VLLM_USE_RUST_FRONTEND=1)
       ;;
     qwen4-35b-a3b-fp8_tp2)
-      P_MODEL=$MODEL_ROOT/qwen4-35b-a3b-fp8 P_KIND=chat P_EAGER=False
+      P_MODEL=$MODEL_MOUNT/qwen4-35b-a3b-fp8 P_KIND=chat P_EAGER=False
       P_ARGS=(--tensor-parallel-size 2 --trust-remote-code --enable-prefix-caching --enable-auto-tool-choice --tool-call-parser qwen4 --reasoning-parser qwen4 --speculative-config '{"method":"mtp","num_speculative_tokens":3,"index_share_for_mtp_iteration":true}')
       P_ENV=(VLLM_USE_RUST_FRONTEND=1)
       ;;
     gemma-4-31b_tp2_gmu0.9 | gemma-4-31b_tp2_gmu0.98)
       if [ "$1" = gemma-4-31b_tp2_gmu0.98 ]; then gmu=0.98; fi
-      P_MODEL=$MODEL_ROOT/gemma4-31b P_KIND=chat P_EAGER=True
+      P_MODEL=$MODEL_MOUNT/gemma4-31b P_KIND=chat P_EAGER=True
       P_ARGS=(--tensor-parallel-size 2 --enforce-eager --attention-backend flash_attn --trust-remote-code --gpu-memory-utilization "$gmu" --no-enable-prefix-caching --max-num-batched-tokens 8192 --max-model-len 5120 --enable-auto-tool-choice --tool-call-parser gemma4 --chat-template examples/tool_chat_template_gemma4.jinja --reasoning-parser gemma4)
       ;;
     *) return 1 ;;
@@ -308,21 +320,22 @@ preflight() {
   done
   for name in "${SELECTED[@]}"; do
     posture_spec "$name"
-    if [ ! -f "$P_MODEL/config.json" ]; then
+    HM=$(host_model "$P_MODEL")
+    if [ ! -f "$HM/config.json" ]; then
       red "MODEL_$name" config_absent
       SKIPPED="$SKIPPED $name"
       continue
     fi
-    weights=$(find "$P_MODEL" -maxdepth 1 -name '*.safetensors' 2>/dev/null | wc -l)
+    weights=$(find "$HM" -maxdepth 1 -name '*.safetensors' 2>/dev/null | wc -l)
     {
-      printf 'posture=%s\npath=%s\n' "$name" "$P_MODEL"
-      printf 'config_sha256=%s\n' "$(sha256sum "$P_MODEL/config.json" | cut -c1-64)"
-      printf 'bytes=%s\n' "$(du -sb "$P_MODEL" | cut -f1)"
+      printf 'posture=%s\npath=%s\nhost_path=%s\n' "$name" "$P_MODEL" "$HM"
+      printf 'config_sha256=%s\n' "$(sha256sum "$HM/config.json" | cut -c1-64)"
+      printf 'bytes=%s\n' "$(du -sb "$HM" | cut -f1)"
       printf 'safetensors_files=%s\n' "$weights"
-      printf 'architecture=%s\n' "$(jq -r '.architectures[0] // "none"' "$P_MODEL/config.json" 2>/dev/null)"
-      printf 'model_type=%s\n' "$(jq -r '.model_type // "none"' "$P_MODEL/config.json" 2>/dev/null)"
-      printf 'quant_method=%s\n' "$(jq -r '.quantization_config.quant_method // "none"' "$P_MODEL/config.json" 2>/dev/null)"
-      printf 'chat_template=%s\n' "$(chat_template_form "$P_MODEL")"
+      printf 'architecture=%s\n' "$(jq -r '.architectures[0] // "none"' "$HM/config.json" 2>/dev/null)"
+      printf 'model_type=%s\n' "$(jq -r '.model_type // "none"' "$HM/config.json" 2>/dev/null)"
+      printf 'quant_method=%s\n' "$(jq -r '.quantization_config.quant_method // "none"' "$HM/config.json" 2>/dev/null)"
+      printf 'chat_template=%s\n' "$(chat_template_form "$HM")"
     } > "$OUT/preflight/model_$name.txt"
     if [ "$weights" -gt 0 ]; then pass "MODEL_$name"; else red "MODEL_$name" no_weights; SKIPPED="$SKIPPED $name"; fi
   done

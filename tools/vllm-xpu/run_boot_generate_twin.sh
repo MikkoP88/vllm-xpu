@@ -64,6 +64,10 @@
 #   DEFECT_MEM_FLOAT   a copy of the runner that prints the memory reading as
 #                      read, a fraction, can never quiesce (the first host
 #                      launch's bytes): its quiesce goes red under this stub
+#   DEFECT_NO_MOUNT    a copy of the runner whose container line mounts no
+#                      model root (the second host launch's bytes): every
+#                      posture's engine exits at once under this stub, and
+#                      no container line carries the mount
 # Exit 0 = every arm as expected; exit 1 = an arm deviated. The output of
 # a green run is deterministic, so two runs are compared byte for byte
 # before the runner or this twin is committed (L19).
@@ -113,6 +117,14 @@ resolve() {  # a container id or name to its posture name, or itself
 busy() {  # an engine holds the device: the reference, a fork container, the probe
   [ -e "$ST/reference_up" ] || ls "$ST"/container.* >/dev/null 2>&1 || [ -e "$ST/probe_running" ]
 }
+mounted() {  # a path is under a mount's container side (the second field of host:container[:mode])
+  local m target
+  for m in "${mounts[@]}"; do
+    target=${m#*:}; target=${target%%:*}
+    case "$1" in "$target" | "$target"/*) return 0 ;; esac
+  done
+  return 1
+}
 case "$cmd" in
   version) echo "27.0.0-stub" ;;
   image)
@@ -121,11 +133,11 @@ case "$cmd" in
     ;;
   run)
     name='' entry='' image_seen=0 model=''
-    probe_args=()
+    probe_args=() mounts=()
     while [ $# -gt 0 ]; do
       case "$1" in
         --name | --volume | -v | --env | -e | --publish | -p | --entrypoint | --network | --log-driver | --device)
-          case "$1" in --entrypoint) entry=$2 ;; --name) name=$2 ;; esac
+          case "$1" in --entrypoint) entry=$2 ;; --name) name=$2 ;; --volume | -v) mounts+=("$2") ;; esac
           shift 2
           ;;
         --detach | -d | --rm | --privileged | --ipc=* | --network=* | --shm-size=*) shift ;;
@@ -167,6 +179,16 @@ case "$cmd" in
       exit 125
     fi
     n=${name#vllm-xpu-}
+    # the container's view: a model path no mount covers does not exist in
+    # it, and the engine exits at once (the second host launch's bytes)
+    if ! mounted "$model"; then
+      echo "stub engine: $model is under no mount; exiting" >"$ST/canned/$n.log"
+      touch "$ST/exited.$n"
+      cid="c0ffee$(printf '%s' "$name" | cksum | cut -c1-8)"
+      echo "$n" >"$ST/idmap.$cid"
+      echo "$cid"
+      exit 0
+    fi
     touch "$ST/container.$n"
     echo "$model" >"$ST/served_model"
     echo "$n" >"$ST/last_container"
@@ -362,11 +384,11 @@ mk_state() {  # a fresh state: the reference engine up, the canned logs in place
   touch "$ST/reference_up"
   echo reference-stub >"$ST/reference_name"
   echo "$1" >"$ST/reference_model"
-  canned_log qwen3.8-27b_tp2_eager "$MODELS/qwen3.8-27b" True NONE auto
-  canned_log qwen3.8-27b_tp2_graph "$MODELS/qwen3.8-27b" False PIECEWISE auto
-  canned_log qwen4-35b-a3b-fp8_tp2 "$MODELS/qwen4-35b-a3b-fp8" False PIECEWISE auto
-  canned_log gemma-4-31b_tp2_gmu0.9 "$MODELS/gemma4-31b" True NONE auto
-  canned_log gemma-4-31b_tp2_gmu0.98 "$MODELS/gemma4-31b" True NONE auto
+  canned_log qwen3.8-27b_tp2_eager "/models/qwen3.8-27b" True NONE auto
+  canned_log qwen3.8-27b_tp2_graph "/models/qwen3.8-27b" False PIECEWISE auto
+  canned_log qwen4-35b-a3b-fp8_tp2 "/models/qwen4-35b-a3b-fp8" False PIECEWISE auto
+  canned_log gemma-4-31b_tp2_gmu0.9 "/models/gemma4-31b" True NONE auto
+  canned_log gemma-4-31b_tp2_gmu0.98 "/models/gemma4-31b" True NONE auto
 }
 
 show_out() {  # the captured output, indented, under a failing arm's verdict line
@@ -536,6 +558,16 @@ mk_state reference-model
 run green
 expect_exact POS_GREEN 0 "$GREEN_EXPECTED"
 expect POS_GREEN_STATE 0 '@reference_up' "@!container.$EAGER" "@!container.$GEMMA98" '@!probe_running'
+# every posture's container line mounts the model root read-only at /models,
+# the path the engine serves from (the second host launch's defect)
+n_mounted=$(grep -l -F -- "--volume $MODELS:/models:ro" "$LEG"/*/docker_run.txt 2>/dev/null | wc -l)
+if [ "$n_mounted" -eq 5 ]; then
+  echo "POS_GREEN_MOUNT: _OK"
+  ok=$((ok + 1))
+else
+  echo "POS_GREEN_MOUNT: FAIL -- $n_mounted of 5 container lines carry the model mount"
+  bad=$((bad + 1))
+fi
 
 echo "== POS_DETERMINISTIC: a second run, the same bytes"
 mk_state reference-model
@@ -604,7 +636,7 @@ mk_models
 
 echo "== NEG_FLAG_DRIFT: the graph posture reports enforce_eager=True"
 mk_state reference-model
-canned_log "$GRAPH" "$MODELS/qwen3.8-27b" True PIECEWISE auto
+canned_log "$GRAPH" "/models/qwen3.8-27b" True PIECEWISE auto
 run flag_drift
 expect NEG_FLAG_DRIFT 1 "POSTURE_FLAGS_${GRAPH}: FAIL enforce_eager=True expected=False" "GRAPH_MODE_${GRAPH} version=v0.36.0rc1 enforce_eager=True cudagraph_mode=${PIECEWISE} use_breakable_cudagraph=None kv_cache_dtype=auto" 'RUNNER_SUMMARY ok=40 fail=1' "GENERATE_${GRAPH}_OK n_ok=1"
 
@@ -762,6 +794,33 @@ else
   run mem_float
   SCRIPT=$REPO_RUNNER
   expect DEFECT_MEM_FLOAT 1 "QUIESCE_${EAGER}: FAIL timeout" 'QUIESCE_CLOSE: FAIL timeout' 'RUNNER_SUMMARY ok=12 fail=2'
+fi
+
+echo "== DEFECT_NO_MOUNT: a runner that serves a model path no mount covers is seen"
+# The copy deletes the container line's model mount; the line count must drop
+# by exactly one, or the proof is about other bytes. The stub runtime gives
+# the container its view: a model path no mount covers exits at once.
+# shellcheck disable=SC2016
+sed -e '/--volume "\$MODEL_ROOT:\$MODEL_MOUNT:ro"/d' "$REPO_RUNNER" >"$WORK/unmounted.sh"
+n_mount=$(( $(wc -l <"$REPO_RUNNER") - $(wc -l <"$WORK/unmounted.sh") ))
+if cmp -s "$REPO_RUNNER" "$WORK/unmounted.sh" || [ "$n_mount" -ne 1 ]; then
+  echo "DEFECT_NO_MOUNT: FAIL -- the copy dropped $n_mount lines, not 1"
+  bad=$((bad + 1))
+else
+  cp tools/vllm-xpu/allreduce_probe.py "$WORK/"
+  mk_state reference-model
+  SCRIPT="$WORK/unmounted.sh"
+  run unmounted
+  SCRIPT=$REPO_RUNNER
+  expect DEFECT_NO_MOUNT 1 "QUIESCE_${EAGER}_OK" "BOOT_${EAGER}: FAIL container_exited" "BOOT_${GRAPH}: FAIL container_exited" 'BOOT_qwen4-35b-a3b-fp8_tp2: FAIL container_exited' "BOOT_${GEMMA9}: FAIL container_exited" "BOOT_${GEMMA98}: FAIL container_exited" 'RUNNER_SUMMARY ok=21 fail=5' 'REFERENCE_RESTORED_OK' 'REFERENCE_GENERATION_OK n_ok=1'
+  n_mounted=$(grep -l -F -- "--volume $MODELS:/models:ro" "$LEG"/*/docker_run.txt 2>/dev/null | wc -l)
+  if [ "$n_mounted" -eq 0 ]; then
+    echo "DEFECT_NO_MOUNT_LINE: _OK"
+    ok=$((ok + 1))
+  else
+    echo "DEFECT_NO_MOUNT_LINE: FAIL -- $n_mounted container lines carry the model mount"
+    bad=$((bad + 1))
+  fi
 fi
 
 echo "TWIN: $ok ok, $bad failed"
