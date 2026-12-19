@@ -68,7 +68,11 @@ tree: its docs index names a section that exists only on the fork's `main`.
 1. **Land.** `git switch main && git merge --ff-only feat/xpu-<NN>-<slug>`;
    a branch with several commits is squashed first, so history stays linear.
    Add the ledger row, write the patch document, run the gates, push to both
-   remotes.
+   remotes, and read the remote back: `git ls-remote origin` prints the
+   commit that `git rev-parse main` prints. The fork's `main` tracks
+   `origin/main`, so `git status -sb` measures against the fork's own
+   remote; a status line that says the commits are pushed is written after
+   the read-back.
 
 ## Commit message forms
 
