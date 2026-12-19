@@ -2,7 +2,7 @@
 
 What "validated" means in the fork, how a validation leg runs and is banked,
 and the numbers a lane has to meet. The laws behind it are L7, L8, L9, L10,
-L17, L18, L19, and L22 in [rules.md](rules.md); the generic operating
+L17, L18, L19, L22, and L23 in [rules.md](rules.md); the generic operating
 procedure for the hardware host is [rig-manual.md](rig-manual.md).
 
 ## The ladder
@@ -140,9 +140,15 @@ fail) and is green twice with byte-identical verdict lines. The twin and its
 output are banked with the leg.
 
 The repository gates carry twins of the same shape, so a proof is repeated
-and never remembered: `tools/vllm-xpu/patch_series_twin.sh` runs a
-byte-identical copy of the real gate over scratch repositories, one positive
-and one negative arm per proof the gate makes. After any change to a gate,
-its twin is run twice and byte-compared before the gate is trusted again;
-with `--script <path>` the twin runs over other bytes, which is how a twin is
-itself proven to see a known defect.
+and never remembered: `tools/vllm-xpu/patch_series_twin.sh`,
+`validate_docs_twin.sh`, `leak_sweep_twin.sh`, `legacy_sweep_twin.sh`, and
+`check_citations_twin.sh`
+each run the real gate (a byte-identical copy of it, or the validator through
+`--root`) over scratch repositories or documentation roots, with one positive
+and one negative arm per proof the gate makes, and check its exit status every
+time. After any change to a gate, its twin is run twice and byte-compared
+before the gate is trusted again; with `--script <path>` the twin runs over
+other bytes, which is how a twin is itself proven to see a known defect (a
+copy of the gate with one proof removed fails exactly the arm that proof
+owns). The probes a twin plants are built at run time from fragments, so no
+twin's own tracked bytes ever match the gate it tests.

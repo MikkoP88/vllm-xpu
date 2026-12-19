@@ -49,6 +49,14 @@ The base tag of the fork is the plan's frozen tag
 ([plan/README.md](plan/README.md)); the pins above are the ones a build of
 the fork reproduces at that tag.
 
+Upstream's prose is not a pin source. At `v0.36.0rc1` the README of the
+XPU specialized-decode package names "PyTorch `2.14.0+xpu`"
+(`vllm/models/qwen3_5/xpu/specialized_decode/README.md:48`) while
+`requirements/xpu.txt:17` pins `torch==2.15.0` (with `triton==3.9.0+xpu`
+at `:4` and `vllm_xpu_kernels==0.1.18` at `:24`), and the image builds from
+the requirement files. A table row is read from the requirement files at
+the tag, never from a document's sentence.
+
 ## Building
 
 On a Linux host with Docker and a clean checkout:
@@ -64,8 +72,13 @@ release tag in the history of `HEAD`
 series; a fork release tag `rel/xpu-...` is never the base) and the suffix
 is the commit. It refuses to build a tree with uncommitted changes to
 tracked files unless `FORCE=1`, because the tag would then not name the
-bytes. `MAX_JOBS` sets the wheel build's parallelism (default 16, upstream's
-value). After the build it prints the toolchain the image carries (`torch`,
+bytes. The wheel's build parallelism is upstream's own: `setup.py` reads the
+`MAX_JOBS` environment variable, and with it unset uses one job per CPU
+(`setup.py`, `compute_num_jobs`). The script passes the two build arguments
+upstream's CI passes (`max_jobs=16`, `buildkite_commit`), exactly as
+`.buildkite/image_build/image_build_xpu.sh` does; `docker/Dockerfile.xpu`
+declares neither name, so both go unconsumed and change nothing in the
+image. After the build it prints the toolchain the image carries (`torch`,
 `triton`, `vllm`, `vllm_xpu_kernels`, `lmcache`, `nixl`), which goes into
 the bank of the first leg that runs on the image.
 

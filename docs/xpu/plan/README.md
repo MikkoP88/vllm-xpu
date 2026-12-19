@@ -19,8 +19,10 @@ Target models:
 - `Qwen/Qwen3.8-27B-FP8`: dense, hybrid attention with gated DeltaNet
   layers, multi-token prediction.
 - `Qwen/Qwen4-35B-A3B`: sparse-attention MoE with an n-gram prompt table.
-- `Google/gemma-4-31B-it`: dense with head-512 full and head-256 sliding
-  attention, a vision tower, audio.
+- `google/gemma-4-31B`: the base (pretrained) checkpoint; dense with
+  head-512 full and head-256 sliding attention, a vision tower, audio. Its
+  instruction-tuned twin `google/gemma-4-31B-it` is the model upstream's
+  recipe, XPU page, and tests name, on the same architecture (D10).
 
 What "better" means is fixed by the bars in
 [validation.md](../validation.md): the stock baseline at the frozen tag and
@@ -33,7 +35,8 @@ The owner's directives are in [directives.md](../directives.md); the laws
 derived from them in [rules.md](../rules.md). Four shape every phase:
 
 - Quantization parity (L14): FP8, MXFP8, MXFP4, and the mixed K8/V4 MX
-  scheme on both online quantization and the KV cache; NVFP4 closed.
+  scheme on both online quantization and the KV cache; NVFP4 closed by the
+  owner's directive (D-09), on the facts at the tag (D11).
 - LMCache support on every model (L15), default off, validated in every
   posture.
 - Non-text serving on every model (L16).
@@ -87,6 +90,32 @@ the tree carries, among others:
   `ssm_conv_transfer_utils.py`).
 - The XPU image build, the XPU hardware CI suites, and the toolchain pins
   ([build.md](../build.md)).
+- The XPU supported-models page: `Qwen/Qwen4-35B-A3B-FP8` tested on four
+  Arc Pro B60 (`--tensor-parallel-size 4`) and two Arc Pro B70
+  (`--tensor-parallel-size 2`) with a BF16, FP8, or NVFP4 KV cache;
+  `google/gemma-4-31B-it` in BF16 and online FP8; "Qwen3.5 models on XPU
+  use eager execution" (`docs/models/hardware_supported_models/xpu.md:76-88`).
+- The model recipes: `Google/gemma-4-31B-it` verified on `arc_pro_b60` and
+  `arc_pro_b70` with no base arguments
+  (`recipes/models/Google/gemma-4-31B-it.yaml:20-30`); `Qwen/Qwen3.8-27B`
+  verified on `arc_pro_b70` (`recipes/models/Qwen/Qwen3.8-27B.yaml:32`),
+  where the XPU override adds `--enforce-eager` (`:295-299`).
+- The breakable XPU graph: `use_breakable_cudagraph`
+  (`vllm/config/compilation.py:767`), `VLLM_USE_BREAKABLE_CUDAGRAPH`
+  (`vllm/envs.py:201`), on by default on XPU for the Qwen3.5 family and the
+  Qwen4 architectures (`vllm/config/vllm.py:96`, `:192-193`), auto-enabled
+  with the compile mode set to none (`:978-1000`).
+- NVFP4 on XPU as software format conversions only: the Qwen4 attention's
+  NVFP4 KV cache (`vllm/models/qwen4_exp/xpu/qsa.py:183-188`, `:235-246`;
+  `vllm/models/qwen4_exp/xpu/ops/qsa_nvfp4.py`) and the n-gram tables
+  (`vllm/models/qwen4_exp/xpu/host_staged_embedding.py:51-52`, `:101-108`),
+  tested on one Arc Pro B70
+  (`.buildkite/intel_jobs/models_language_intel.yaml:5-28`,
+  `tests/models/qwen4_exp/test_model_xpu.py:15-21`); no NVFP4 linear kernel
+  for XPU (`vllm/model_executor/kernels/linear/__init__.py:642-663`,
+  `:1344`); the online shorthands `nvfp4_per_token` and `nvfp4_weight_only`
+  for Blackwell and the platform's W4A16 kernel
+  (`vllm/config/quantization.py:312-321`).
 
 ### Upstream conventions
 
@@ -111,7 +140,8 @@ measurement.
 | D7 | Diagnostics are tools, not product | Traces and probes live under `tools/vllm-xpu/` and never enter a certified series |
 | D8 | Two repositories, two series | The kernels package gets the same flow if the census at P8 proves a kit is needed; the oneCCL rebuild stays retired unless measured |
 | D9 | The predecessor's evidence and laws carry over | Root cause before fix, the all-models certificate precondition, the hot chain, banking, hygiene ([rules.md](../rules.md)) |
-| D10 | The gemma target follows upstream's recipe | The predecessor certified the base checkpoint; upstream's recipe and CI name `Google/gemma-4-31B-it`. P0.3 banks the stock baseline for the instruction-tuned model |
+| D10 | The gemma target is the base checkpoint `google/gemma-4-31B` | The owner's directive (D-20) reversed the earlier decision to follow upstream's recipe: the predecessor certified the base checkpoint, which carries no chat template; upstream's recipe, XPU page, and tests name the instruction-tuned twin `google/gemma-4-31B-it`, the same `Gemma4ForConditionalGeneration` architecture ([revalidation.md](revalidation.md#the-gemma-checkpoint)). The base model is driven with plain-text completions; P0.3 banks its stock baseline, P9 re-derives the output battery for it |
+| D11 | NVFP4 stays closed, on the facts at the tag | Native NVFP4 compute is NVIDIA Blackwell only; upstream's NVFP4 paths on XPU are software format conversions and no NVFP4 linear kernel is registered for XPU ([revalidation.md](revalidation.md#the-nvfp4-verdict)). The closure is the owner's directive (D-09); the fork opens no NVFP4 lane |
 
 ## Phase map
 
