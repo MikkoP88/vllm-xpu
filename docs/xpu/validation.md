@@ -125,7 +125,11 @@ or as environment variables of the `VLLM_TEST_XPU_` family
 ([naming.md](naming.md) rule 11), never as positional abbreviations, and
 prints one verdict line per check, `<CHECK>_OK` or `<CHECK>: FAIL` with the
 check named in uppercase, plus a final count line, so the twin can compare
-the verdict lines byte for byte.
+the verdict lines byte for byte. A runner may also print an informational
+line that carries a measurement (for example the graph mode the engine
+reports); it is named after its check without `_OK` or `: FAIL`, is
+deterministic under the stubs, and is never counted. Timings, container ids,
+and logs go to the leg directory, never to stdout.
 
 Before a runner touches the hardware it ships with its twin, which runs the
 whole runner end to end against stubbed tools (a stub container runtime, a
