@@ -65,3 +65,4 @@ Read the relevant guide before changing code in its area. If it conflicts with t
 - **Model implementations**: [model guide](docs/contributing/model/basic.md); some models have their own `AGENTS.md` (e.g. `specialized_decode/`)
 - **Security**: [`SECURITY.md`](SECURITY.md), [`docs/usage/security.md`](docs/usage/security.md), and the [`review-vllm-security`](.agents/skills/review-vllm-security/SKILL.md) skill
 - **Editing agent instructions**: [`docs/contributing/editing-agent-instructions.md`](docs/contributing/editing-agent-instructions.md)
+- **XPU fork (Intel Arc Pro B70)**: [`docs/xpu/AGENTS.md`](docs/xpu/AGENTS.md)

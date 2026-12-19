@@ -49,6 +49,7 @@ nav:
       - Plugins:
         - design/*plugin*.md
       - design/*
+    - XPU fork (Intel Arc Pro B70): xpu
   - Benchmarking:
       - benchmarking/README.md
       - benchmarking/cli.md

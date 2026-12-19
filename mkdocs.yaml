@@ -5,6 +5,8 @@ edit_uri: edit/main/docs/
 exclude_docs: |
   *.inc.md
   *.template.md
+  xpu/AGENTS.md
+  xpu/CLAUDE.md
 theme:
   name: material
   logo: assets/logos/vllm-logo-only-light.ico
