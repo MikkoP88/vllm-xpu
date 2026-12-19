@@ -48,6 +48,7 @@
 #   NEG_STOP_FAIL      the stop of a posture's container fails
 #   NEG_REF_STOP_FAIL  the reference engine does not stop
 #   NEG_QUIESCE_STUCK  a card never frees its memory
+#   NEG_MEM_UNREADABLE the monitor's memory read fails (never read as zero)
 #   NEG_PROBE_HANG     the probe never returns (the bound fires)
 #   NEG_PROBE_SHORT    the ladder stops before the cliff sizes
 #   NEG_KERNEL_DELTA   a GPU fault in the kernel log during the leg
@@ -60,6 +61,9 @@
 #   DEFECT_SEEN        a copy of the runner with the generation gate's two
 #                      checks deleted passes the empty answer: the twin's
 #                      NEG_GEN_EMPTY expectation cannot be met by those bytes
+#   DEFECT_MEM_FLOAT   a copy of the runner that prints the memory reading as
+#                      read, a fraction, can never quiesce (the first host
+#                      launch's bytes): its quiesce goes red under this stub
 # Exit 0 = every arm as expected; exit 1 = an arm deviated. The output of
 # a green run is deterministic, so two runs are compared byte for byte
 # before the runner or this twin is committed (L19).
@@ -296,13 +300,16 @@ if [ -e "$ST/reference_up" ] || ls "$ST"/container.* >/dev/null 2>&1 || [ -e "$S
 case "${1:-}" in
   --query-gpu=*)
     echo "index, name, memory.used (MiB), memory.total (MiB)"
-    echo "0, Stub Card, $used, 32656"
-    [ -e "$ST/gpu_count_1" ] || echo "1, Stub Card, $used, 32656"
+    echo "0, Stub Card, $used.4375, 32656"
+    [ -e "$ST/gpu_count_1" ] || echo "1, Stub Card, $used.4375, 32656"
     ;;
   dump)
+    # the host's real data line: nine fields, the fifth a fraction (43.08203125
+    # for 43 MiB); an unreadable monitor prints nothing and fails
+    [ -e "$ST/mem_unreadable" ] && exit 1
     dev=${3:-0}
-    echo "timestamp, device, memory.used (MiB), memory.total (MiB), tile"
-    echo "2026-01-01T00:00:00Z, $dev, 1, 32656, $used"
+    echo "Timestamp, DeviceId, utilization.memory (%), memory.total (MiB), memory.used (MiB), memory.free (MiB), memory.read.bandwidth (kB/s), memory.write.bandwidth (kB/s), memory.bandwidth.utilization (%)"
+    echo "2026-01-01T00:00:00.000, $dev, 0.13, 32656, $used.08203125, 32612.91796875, 9199.945132755745, 4595.50648262987, 0.0022158093286430945"
     ;;
   *) echo "stub xpu-smi: unknown command" >&2; exit 1 ;;
 esac
@@ -652,6 +659,12 @@ touch "$ST/mem_stuck"
 run quiesce_stuck
 expect NEG_QUIESCE_STUCK 1 "QUIESCE_${EAGER}: FAIL timeout" 'QUIESCE_CLOSE: FAIL timeout' 'RUNNER_SUMMARY ok=12 fail=2' "!BOOT_${EAGER}" '!ALLREDUCE_PROBE' 'REFERENCE_RESTORED_OK' 'REFERENCE_GENERATION_OK n_ok=1'
 
+echo "== NEG_MEM_UNREADABLE: the device monitor's memory read fails"
+mk_state reference-model
+touch "$ST/mem_unreadable"
+run mem_unreadable
+expect NEG_MEM_UNREADABLE 1 "QUIESCE_${EAGER}: FAIL timeout" 'QUIESCE_CLOSE: FAIL timeout' 'RUNNER_SUMMARY ok=12 fail=2' "!BOOT_${EAGER}" '!ALLREDUCE_PROBE' 'REFERENCE_RESTORED_OK' 'REFERENCE_GENERATION_OK n_ok=1'
+
 echo "== NEG_PROBE_HANG: the probe never returns"
 mk_state reference-model
 touch "$ST/probe_hang"
@@ -728,6 +741,27 @@ else
   run defective
   SCRIPT=$REPO_RUNNER
   expect DEFECT_SEEN 0 "GENERATE_${GRAPH}_OK n_ok=1" 'RUNNER_SUMMARY ok=41 fail=0'
+fi
+
+echo "== DEFECT_MEM_FLOAT: a runner that prints the monitor's fraction untruncated is seen"
+# The copy restores the launch-1 defect in the one reader of the monitor's
+# fraction (the truncating printf "%d" becomes a plain print); the count
+# assertion pins the substitution to exactly that line, or the proof is about
+# other bytes.
+# shellcheck disable=SC2016
+sed -e 's/printf "%d", \$5/print $5/' "$REPO_RUNNER" >"$WORK/untruncated.sh"
+# shellcheck disable=SC2016
+n_untruncated=$(grep -c 'print \$5' "$WORK/untruncated.sh")
+if cmp -s "$REPO_RUNNER" "$WORK/untruncated.sh" || [ "$n_untruncated" -ne 1 ]; then
+  echo "DEFECT_MEM_FLOAT: FAIL -- the copy changed $n_untruncated lines, not 1"
+  bad=$((bad + 1))
+else
+  cp tools/vllm-xpu/allreduce_probe.py "$WORK/"
+  mk_state reference-model
+  SCRIPT="$WORK/untruncated.sh"
+  run mem_float
+  SCRIPT=$REPO_RUNNER
+  expect DEFECT_MEM_FLOAT 1 "QUIESCE_${EAGER}: FAIL timeout" 'QUIESCE_CLOSE: FAIL timeout' 'RUNNER_SUMMARY ok=12 fail=2'
 fi
 
 echo "TWIN: $ok ok, $bad failed"
