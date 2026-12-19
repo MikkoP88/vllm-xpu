@@ -7,24 +7,33 @@ addresses; the machine-local facts are in the untracked `CLAUDE.local.md`.
 
 ## Current position (2026-12-19)
 
-- **Phase.** P1, the repository, governance, and tooling phase.
+- **Phase.** P0, the foundation. P1 is closed and P0.1, the census, is
+  closed; P0.2, the build spike, is next.
 - **Base tag.** `v0.36.0rc1` (`89a179d9`). The GA tag `v0.36.0` was not
-  published at this date (the mirror's `main` is `1d65a268ae`, 418 commits
-  past the tag); the tag-freeze gate (P0.0) is open and checks daily.
-- **Last completed step.** P1's work: the governance set under `docs/xpu/`,
-  the tools under `tools/vllm-xpu/` with a whole-runner twin per gate, the
-  wiring commits (the `typos` exclude entry and the index wiring), and the
-  plan's three revalidation passes (three sweeps and three naming passes
-  each, [plan/revalidation.md](plan/revalidation.md)), the last two under
-  the owner's directives D-16 and D-17. The gates pass on every touched
-  file (upstream's pre-commit hook set, on which only its own Windows-host
-  artifacts fail; the documentation validator; the citation gate; the leak
-  sweep; the legacy sweep; the patch series check); the commits are on
-  `main` and pushed to `origin`.
-- **Next step.** P0.0: check for the GA tag. Then P0.1, the census, which
-  replaces every `census pending` row of the
-  [alignment ledger](registry/alignment-ledger.md) with the upstream read at
-  the frozen tag.
+  published at this date (the mirror's `main` is `cde8b75cbc`, 423 commits
+  past the tag, none touching a censused file); the tag-freeze gate (P0.0)
+  is open and checks at every loop pass.
+- **Last completed step.** P0.1: every row of the
+  [alignment ledger](registry/alignment-ledger.md) names file and line at
+  the tag and the state on `main`; no row is pending. Nine rows are retired
+  at their pins (seven vLLM rows, two kernels rows), sixteen are planned
+  behind their phase measurements (twelve vLLM, three kernels, one
+  LMCache), and the two wiring rows are landed. The
+  [inventory](registry/inventory.md) carries the same verdicts, the
+  [environment registry](registry/env-registry.md) reuses two more upstream
+  variables (`VLLM_USE_BREAKABLE_CUDAGRAPH`, `VLLM_USE_RUST_FRONTEND`), and
+  the ledger's stock-posture section answers the two recipe questions: the
+  eager requirement of upstream's Qwen3.8-27B recipe is the state of an
+  image older than the graph default of PR #51600 (in the tag's history),
+  and each recipe flag is read at the tag with its disposition on the
+  two-card host. Before it, P1: the governance set, the tools with a
+  whole-runner twin per gate, the wiring commits, and the plan's three
+  revalidation passes ([plan/revalidation.md](plan/revalidation.md)).
+- **Next step.** P0.0: check for the GA tag at every loop pass. P0.2: the
+  boot-and-generate runner with its twin (green twice before any host
+  run), the first image from `tools/vllm-xpu/build.sh`, one real generation
+  per model in the recipe posture, the Qwen3.8 posture with and without
+  `--enforce-eager`, and the oneCCL probe in the two-card ring posture.
 - **Hardware host.** No leg is running; the host serves its reference
   engine. The first fork image is not built yet (P0.2).
 - **The predecessor project.** Halted by directive D-01
@@ -36,10 +45,10 @@ addresses; the machine-local facts are in the untracked `CLAUDE.local.md`.
 | Phase | State | Note |
 | ----- | ----- | ---- |
 | P0.0 Tag freeze | open | `v0.36.0` GA not yet published |
-| P0.1 Census | pending | starts after P1 closes |
-| P0.2 Build spike | pending | |
+| P0.1 Census | done (2026-12-19) | no pending row; nine retired, sixteen planned, two landed |
+| P0.2 Build spike | next | the runner and its twin, then the first image |
 | P0.3 Stock baseline | pending | |
-| P1 Repository and governance | in progress | this document set; the gates and their twins pass; the commits are on `main` |
+| P1 Repository and governance | done (2026-12-19) | the gates and their twins pass; the commits are on `main` and read back from `origin` |
 | P2 Core runtime | not started | |
 | P3 Attention | not started | |
 | P4 Recurrent layers and MTP | not started | |
@@ -74,3 +83,4 @@ addresses; the machine-local facts are in the untracked `CLAUDE.local.md`.
 | 2026-12-19 | The second pass under D-16: twelve findings fixed at their bytes, the four gate twins; the mirror at `db6f004d7f`. |
 | 2026-12-19 | The third pass under D-17: directives D-17 to D-20, rules L1 and L23, the citation gate and its twin, the NVFP4 verdict, the gemma decision; the mirror at `1d65a268ae`. |
 | 2026-12-19 | The push record corrected: this page had said the commits were pushed to `origin` while that remote held none (the line was written from the intended flow, and `main` tracked the mirror, so no view measured the fork's remote). `main` pushed to `origin` and read back; the bare `HEAD` names `main`; `main` tracks `origin/main`; the read-back is a step of the workflow. |
+| 2026-12-19 | P0.1, the census: every predecessor unit read against the tag and `main`, with the verdict in the ledger and the inventory; the stock-posture section answers why upstream's Qwen3.8-27B recipe requires `--enforce-eager` and what each of its flags is. P1 closed on its gate. The mirror at `cde8b75cbc`. |
