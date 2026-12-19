@@ -15,23 +15,33 @@
 #   recipes/models/Qwen/Qwen3.8-27B.yaml, the fp8 variant (the recipe
 #     verifies it at TP2 on two 32 GB cards, rtx_5090_2x): the default
 #     features and the XPU override's --enforce-eager, then the same
-#     command without it;
+#     command without it and with --max-model-len auto, because the graphs
+#     take 1.03 and 1.02 GiB per card and the full 262,144-token window
+#     then misses the KV budget by 0.06 GiB (8.25 GiB needed, 8.19 GiB
+#     available);
 #   recipes/models/Qwen/Qwen4-35B-A3B.yaml, the default FP8 variant at the
 #     TP2 the XPU page documents for two of these cards
 #     (docs/models/hardware_supported_models/xpu.md): the base arguments;
 #     the default features with --enforce-eager, the XPU override form of
 #     the sibling recipe; and the default features at
-#     --gpu-memory-utilization 0.96, the engine's own remedy to a short
-#     budget at the largest value its startup check admits on these cards
-#     (a labelled adaptation). Each carries --max-model-len auto,
-#     the recipe's hardware-override lever: the engine at the tag requires
-#     one request of max_model_len to fit, and the 1,048,576-token window
-#     fits no two of these cards;
-#   recipes/models/Google/gemma-4-31B-it.yaml, its default features and
-#     XPU override on the base checkpoint the fork targets (D-20), with
-#     --quantization fp8: the XPU page lists the model as "BF16/Online
-#     FP8", and docs/features/quantization/online.md documents the path
-#     on XPU (weight-only on cards without native FP8).
+#     --gpu-memory-utilization 0.96 and --max-num-seqs 32, two labelled
+#     adaptations: the largest utilization the startup check admits on
+#     these cards, and the engine's own remedy -- the MTP graphs take 5.32
+#     and 4.97 GiB per card and leave 0.98 GiB and 0.61 GiB of KV cache,
+#     51 Mamba blocks on the binding side, where vllm/config/compilation.py
+#     at the tag raises for a full decode graph over 256 sequences and asks
+#     for at most that many. Each carries --max-model-len auto, the
+#     recipe's hardware-override lever: the engine at the tag requires one
+#     request of max_model_len to fit, and the 1,048,576-token window fits
+#     no two of these cards;
+#   recipes/models/Google/gemma-4-31B-it.yaml, its XPU override on the
+#     base checkpoint the fork targets (D-20), with
+#     --quantization fp8_per_tensor: the XPU page lists the model as
+#     "BF16/Online FP8", and docs/features/quantization/online.md documents
+#     the scheme and the flag (fp8 itself is deprecated at the tag). The
+#     base checkpoint carries no chat template, so the posture generates a
+#     plain completion; the recipe's chat features belong to the -it
+#     checkpoint.
 #
 # Usage (on the hardware host, detached; the log goes BESIDE the leg
 # directory, never inside it):
@@ -121,10 +131,10 @@ PROBE_ITERS=${VLLM_TEST_XPU_PROBE_ITERS:-20}
 BASE_URL=http://127.0.0.1:${PORT}
 POSTURE_TABLE=(
   qwen3.8-27b-fp8_tp2_eager
-  qwen3.8-27b-fp8_tp2_graph
+  qwen3.8-27b-fp8_tp2_graph_autolen
   qwen4-35b-a3b-fp8_tp2_autolen
   qwen4-35b-a3b-fp8_tp2_eager_autolen
-  qwen4-35b-a3b-fp8_tp2_gmu0.96_autolen
+  qwen4-35b-a3b-fp8_tp2_gmu0.96_maxseqs32_autolen
   gemma-4-31b_tp2_onlinefp8
 )
 PROBE_CONTAINER=vllm-xpu-allreduce-probe
@@ -238,9 +248,9 @@ posture_spec() {
       P_ARGS=(--tensor-parallel-size 2 --enforce-eager --enable-auto-tool-choice --tool-call-parser qwen3_coder --reasoning-parser qwen3 --mm-encoder-tp-mode data)
       P_ENV=(VLLM_USE_RUST_FRONTEND=1)
       ;;
-    qwen3.8-27b-fp8_tp2_graph)
+    qwen3.8-27b-fp8_tp2_graph_autolen)
       P_MODEL=$MODEL_MOUNT/qwen3.8-27b-fp8 P_KIND=chat P_EAGER=False
-      P_ARGS=(--tensor-parallel-size 2 --enable-auto-tool-choice --tool-call-parser qwen3_coder --reasoning-parser qwen3 --mm-encoder-tp-mode data)
+      P_ARGS=(--tensor-parallel-size 2 --enable-auto-tool-choice --tool-call-parser qwen3_coder --reasoning-parser qwen3 --mm-encoder-tp-mode data --max-model-len auto)
       P_ENV=(VLLM_USE_RUST_FRONTEND=1)
       ;;
     qwen4-35b-a3b-fp8_tp2_autolen)
@@ -253,14 +263,14 @@ posture_spec() {
       P_ARGS=(--tensor-parallel-size 2 --trust-remote-code --enable-prefix-caching --max-model-len auto --enforce-eager --enable-auto-tool-choice --tool-call-parser qwen4 --reasoning-parser qwen4 --speculative-config '{"method":"mtp","num_speculative_tokens":3,"index_share_for_mtp_iteration":true}')
       P_ENV=(VLLM_USE_RUST_FRONTEND=1)
       ;;
-    qwen4-35b-a3b-fp8_tp2_gmu0.96_autolen)
+    qwen4-35b-a3b-fp8_tp2_gmu0.96_maxseqs32_autolen)
       P_MODEL=$MODEL_MOUNT/qwen4-35b-a3b-fp8 P_KIND=chat P_EAGER=False
-      P_ARGS=(--tensor-parallel-size 2 --trust-remote-code --enable-prefix-caching --max-model-len auto --gpu-memory-utilization 0.96 --enable-auto-tool-choice --tool-call-parser qwen4 --reasoning-parser qwen4 --speculative-config '{"method":"mtp","num_speculative_tokens":3,"index_share_for_mtp_iteration":true}')
+      P_ARGS=(--tensor-parallel-size 2 --trust-remote-code --enable-prefix-caching --max-model-len auto --gpu-memory-utilization 0.96 --max-num-seqs 32 --enable-auto-tool-choice --tool-call-parser qwen4 --reasoning-parser qwen4 --speculative-config '{"method":"mtp","num_speculative_tokens":3,"index_share_for_mtp_iteration":true}')
       P_ENV=(VLLM_USE_RUST_FRONTEND=1)
       ;;
     gemma-4-31b_tp2_onlinefp8)
-      P_MODEL=$MODEL_MOUNT/gemma4-31b P_KIND=chat P_EAGER=True
-      P_ARGS=(--tensor-parallel-size 2 --quantization fp8 --enforce-eager --attention-backend flash_attn --trust-remote-code --gpu-memory-utilization 0.9 --no-enable-prefix-caching --max-num-batched-tokens 8192 --max-model-len 5120 --enable-auto-tool-choice --tool-call-parser gemma4 --chat-template examples/tool_chat_template_gemma4.jinja --reasoning-parser gemma4)
+      P_MODEL=$MODEL_MOUNT/gemma4-31b P_KIND=completion P_EAGER=True
+      P_ARGS=(--tensor-parallel-size 2 --quantization fp8_per_tensor --enforce-eager --attention-backend flash_attn --trust-remote-code --gpu-memory-utilization 0.9 --no-enable-prefix-caching --max-num-batched-tokens 8192 --max-model-len 5120)
       ;;
     *) return 1 ;;
   esac
@@ -277,8 +287,11 @@ generate() {
   if [ "$kind" = chat ]; then
     endpoint=chat/completions
     body=$(jq -nc --arg m "$model" '{model: $m, messages: [{role: "user", content: "Name three prime numbers and end with the word done."}], max_tokens: 64, temperature: 0}')
-    text_filter='(.choices[0].message.content // "") + (.choices[0].message.reasoning_content // "")'
+    # the chat protocol at the tag names the reasoning field "reasoning" and
+    # renames the deprecated "reasoning_content" on the way out; both are read
+    text_filter='(.choices[0].message.content // "") + (.choices[0].message.reasoning // "") + (.choices[0].message.reasoning_content // "")'
   else
+    endpoint=completions
     body=$(jq -nc --arg m "$model" '{model: $m, prompt: "The capital of Finland is", max_tokens: 16, temperature: 0}')
     text_filter='.choices[0].text // ""'
   fi
