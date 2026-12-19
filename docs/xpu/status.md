@@ -73,3 +73,4 @@ addresses; the machine-local facts are in the untracked `CLAUDE.local.md`.
 | 2026-12-19 | The plan's three revalidation sweeps and three naming passes; the upstream mirror refreshed to the then current `main` (`0de17f47d8`) so the collision checks read current bytes. |
 | 2026-12-19 | The second pass under D-16: twelve findings fixed at their bytes, the four gate twins; the mirror at `db6f004d7f`. |
 | 2026-12-19 | The third pass under D-17: directives D-17 to D-20, rules L1 and L23, the citation gate and its twin, the NVFP4 verdict, the gemma decision; the mirror at `1d65a268ae`. |
+| 2026-12-19 | The push record corrected: this page had said the commits were pushed to `origin` while that remote held none (the line was written from the intended flow, and `main` tracked the mirror, so no view measured the fork's remote). `main` pushed to `origin` and read back; the bare `HEAD` names `main`; `main` tracks `origin/main`; the read-back is a step of the workflow. |

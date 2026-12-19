@@ -118,6 +118,12 @@ hypothesis.
   and its context, never a truncated rendering.
 - **Event counts need transcript or banked-log evidence.** A "first time"
   or "N times" claim cites the lines it was counted from.
+- **A push claim is not a push.** A status line that said the commits were
+  pushed had been written from the intended flow while the fork's remote
+  held no commits: the branch tracked the upstream mirror, so `git status`
+  measured against the wrong remote and no gate read the fork's own. Write
+  the line after `git ls-remote origin` prints the commit that
+  `git rev-parse main` prints.
 
 ## Shells, Windows hosts, and transport
 

@@ -62,7 +62,10 @@ in [rules.md](rules.md) and [naming.md](naming.md).
    `python tools/vllm-xpu/check_citations.py`,
    `tools/vllm-xpu/patch_series.sh verify`), and the twin of any gate whose
    bytes changed, twice, byte-compared; commit with the right class; push to
-   both remotes.
+   both remotes, and read the remote back: `git ls-remote origin` prints
+   the commit that `git rev-parse main` prints. A line in
+   [status.md](status.md) that says the commits are pushed is written after
+   that read-back.
 
 If a bug or a failure appears, stop and prove its cause from the failing
 bytes before changing anything; [rules.md](rules.md) states the law and

@@ -475,6 +475,19 @@ second pass left and read the mirror at `1d65a268ae` (2026-12-19T11:04:02Z,
   hook failures are upstream's own on this host (the Windows-only type
   resolutions of the `ty` hook, the agent-file link check, the Dockerfile
   graph hook's missing `/bin/bash`).
+- The push record, found and corrected after the commits: the status page
+  said the commits were on `main` and pushed to `origin` while the fork's
+  remote held no commits (the bare repository had been created with the
+  global default branch name, its `HEAD` named a branch that did not exist,
+  and no push had been issued for this repository). The line had been
+  written from the intended flow; the fork's `main` tracked the upstream
+  mirror, so `git status` measured against the wrong remote and no view
+  showed the fork's own remote empty. Fixed at the bytes: `main` pushed to
+  `origin`, the bare `HEAD` names `main`, `main` tracks `origin/main`, and
+  the push step of [workflow.md](../workflow.md) and
+  [AGENTS.md](../AGENTS.md) reads the remote back (`git ls-remote origin`
+  prints the commit that `git rev-parse main` prints). The class is in
+  [trap-laws.md](../trap-laws.md).
 
 ## The citation gate
 
