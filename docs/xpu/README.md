@@ -10,7 +10,7 @@ and mechanisms, ships with upstream-style tests, and is deleted as soon as
 upstream closes the gap itself.
 
 Target models: `Qwen/Qwen3.8-27B-FP8` (dense, hybrid GDN attention, MTP),
-`Qwen/Qwen4-35B-A3B` and `Google/gemma-4-31B-it`. Target hardware: two Intel
+`Qwen/Qwen4-35B-A3B` and `google/gemma-4-31B`. Target hardware: two Intel
 Arc Pro B70 cards in one host.
 
 ## Quick start from a fresh clone
@@ -82,15 +82,23 @@ image only by the patch series applied to the source.
    tools/vllm-xpu/run_ci_tests.sh vllm-xpu:<upstream-tag>-<sha8> example v1 quantization
    ```
 
-1. Before pushing anything: the gates.
+1. Before pushing anything: the gates. Upstream's hook set needs `pre-commit`
+   once per checkout (`uv pip install pre-commit>=4.5.1` and
+   `pre-commit install`, as in [upstream's contributing guide](../contributing/README.md#linting));
+   the validator needs the `regex` module.
 
    ```bash
    pre-commit run                       # upstream's hook set
    python tools/vllm-xpu/validate_docs.py
    tools/vllm-xpu/leak_sweep.sh
    tools/vllm-xpu/legacy_sweep.sh
+   python tools/vllm-xpu/check_citations.py
    tools/vllm-xpu/patch_series.sh verify "$(git describe --tags --abbrev=0 --match 'v[0-9]*')"
    ```
+
+   Each gate has a whole-runner twin under `tools/vllm-xpu/` (`<gate>_twin.sh`)
+   that proves it over scratch fixtures; a twin is run twice, byte-compared,
+   when its gate's bytes change ([validation.md](validation.md#the-runner-twin)).
 
 The host needs a Linux kernel with the Intel compute driver for Battlemage
 cards and Docker; the image itself installs the Intel GPU compute runtime
@@ -116,7 +124,7 @@ and [the Docker page](../deployment/docker.md#run-a-vllm-recipes-configuration).
 | [`rig-manual.md`](rig-manual.md) | Operating the hardware host: legs, the hot chain, GPU-fault handling |
 | [`trap-laws.md`](trap-laws.md) | Technical laws learned from measured failures |
 | [`registry/`](registry/alignment-ledger.md) | The per-patch [alignment ledger](registry/alignment-ledger.md), the [environment-variable registry](registry/env-registry.md), the [donor inventory](registry/inventory.md), and the [reference numbers](registry/reference-numbers.md) |
-| `tools/vllm-xpu/` | The fork's tools: build, CI test runner, patch series, doc validation, leak sweep, legacy sweep |
+| `tools/vllm-xpu/` | The fork's tools: build, CI test runner, patch series, doc validation, leak sweep, legacy sweep, citation check, and each one's whole-runner twin (`*_twin.sh`) |
 | `results/` | Validation banks: one directory per leg, with a verdict and checksums |
 | `patches/` | The generated patch series (at certifications) |
 
@@ -137,6 +145,12 @@ vLLM upstream. In practice:
 - **Upstream's own gates.** Patches pass upstream's pre-commit hooks, carry
   bracket-tagged subjects and a `Signed-off-by`, and add tests that an
   Intel CI job under `.buildkite/intel_jobs/` collects.
+- **Validated from every angle.** A change is validated against the
+  upstream bytes, the dependency upstreams and their materials, and the
+  vendor documentation and technical publications, and must be technically
+  possible on the hardware ([rules.md](rules.md) L23). The citation gate
+  proves that every path, line, variable, and flag the fork's documents
+  cite exists.
 - **Retirement is part of the plan.** Every rebase onto a new release tag
   re-measures the stock baseline and deletes the patches upstream made
   redundant.

@@ -1,7 +1,7 @@
 # Patch workflow
 
 How a change is proposed, validated, landed, and retired in the fork. The
-laws behind each step are L1 to L4, L7, L8, and L22 in
+laws behind each step are L1 to L4, L7, L8, L22, and L23 in
 [rules.md](rules.md); the names are in [naming.md](naming.md).
 
 ## Choose the commit class first
@@ -29,8 +29,12 @@ tree: its docs index names a section that exists only on the fork's `main`.
 1. **Branch.** `git switch -c feat/xpu-<NN>-<slug> main`.
 1. **Read upstream first.** The base tag and `main`: what upstream does
    about the problem, by file and line; which issues and pull requests
-   touch it. The finding is the patch's "upstream read" and is recorded in
-   the [alignment ledger](registry/alignment-ledger.md).
+   touch it. Then the dependencies the change stands on (the kernels
+   package, LMCache, PyTorch XPU, Triton, the oneAPI toolchain) and the
+   vendor documentation and technical publications that show the change is
+   possible on the hardware (L23). The finding is the patch's "upstream
+   read", with its sources, and is recorded in the
+   [alignment ledger](registry/alignment-ledger.md).
 1. **Prove the gap.** A measurement or a failing test on the stock tree at
    the tag: the number or the bytes that show the gap. No patch without one.
 1. **Implement the minimal delta.** Upstream's names, locations, and
@@ -74,7 +78,7 @@ A series commit:
 [<Type>][<Scope>] <imperative subject, no period>
 
 Upstream gap: <path and line at the base tag, and what is missing there>
-Upstream read: <what the tag and main already do; the issues and PRs checked>
+Upstream read: <what the tag and main already do; the issues and PRs checked; the dependency and vendor sources that make the change possible>
 Change: <the minimal delta, and why this shape>
 Evidence: <the results/ bank that proves it>
 ```
@@ -89,10 +93,14 @@ A fork commit:
 
 The types are upstream's (`docs/contributing/README.md`, "PR Title and
 Classification"): `Bugfix`, `Feature`, `Perf`, `Refactor`, `CI` or `CI/Build`,
-`Test`, `Doc` or `Docs`, `Misc`. The scopes are upstream's: `XPU`, `Core`,
-`Model`, `Frontend`, `Rust Frontend`, `Kernel`, `Attention`, `Multimodal`,
-`Quantization`, `MoE`, `Spec Decode`, `KV Connector`, `KV Offload`. Every
-commit carries `Signed-off-by` and no other trailer.
+`Test`, `Doc` or `Docs`, `Misc`. The scopes are upstream's, complete: `Model`,
+`Frontend`, `Rust Frontend`, `Core`, `Kernel`, `Model Runner V2` or `MRV2`,
+`Attention`, `Multimodal`, `Quantization`, `MoE`, `Spec Decode`, `LoRA`,
+`KV Connector`, `KV Offload`, and the hardware scopes `ROCm`, `XPU`, `CPU`,
+`Hardware` with a vendor behind it (`[Hardware][Vendor]`). A type tag comes
+first and the scope tags after it, as upstream's examples order them
+(`[Bugfix][KV Offload] Fix block accounting`). Every commit carries
+`Signed-off-by` and no other trailer.
 
 ## The patch document
 
@@ -105,7 +113,9 @@ first patch. A patch whose document is incomplete does not land.
    and the root cause from bytes.
 1. **Upstream read**: file and line at the base tag and on `main`; the
    verdict (adopt upstream, absent upstream, fork-only by necessity); the
-   named gap.
+   named gap; the sources that make the change possible (the dependency
+   upstreams and materials, the vendor documents and publications), each
+   with a link (L23).
 1. **The change**: design, touched files, and the minimal-delta argument.
 1. **Names**: every environment variable, config field, and data type name
    introduced or used, with defaults and what each replaces.

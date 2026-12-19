@@ -16,7 +16,7 @@ Conventions used below:
 - The **predecessor's bars** are the numbers in
   [registry/reference-numbers.md](../registry/reference-numbers.md).
 - **All three models** means `Qwen/Qwen3.8-27B-FP8`, `Qwen/Qwen4-35B-A3B`,
-  and `Google/gemma-4-31B-it`.
+  and `google/gemma-4-31B` (the base checkpoint, D10).
 
 ## P0: Foundation (no patch lands)
 
@@ -26,8 +26,8 @@ Conventions used below:
 - **Steps.** Check the public repository daily for the `v0.36.0` GA tag. When
   it exists: fetch it into the local upstream mirror, `git fetch upstream
   --tags`, and move `main` to it (`git rebase --onto v0.36.0 v0.36.0rc1
-  main`; with no product patches yet only fork commits and the index-wiring
-  commit replay). Re-read every census line that named rc1 bytes.
+  main`; with no product patches yet only the fork commits and the two
+  wiring commits replay). Re-read every census line that named rc1 bytes.
 - **Output.** `main` on the GA tag; the ledger's base-tag line updated.
 - **Gate.** `git describe --tags --abbrev=0 --match 'v[0-9]*'` prints
   `v0.36.0`; the gates are green; pushed to both remotes. Until the tag
@@ -55,8 +55,17 @@ Conventions used below:
   1. `XPU_ATTN` against the FA2 routes: the head-512 full prefill (not
      covered, `xpu_attn.py:104`) and the head-256 sliding prefill (covered;
      measured at P3).
-  1. The XPU model runner's graph capture path against the graph output
-     safety and double-buffer units.
+  1. The graph capture path against the graph output safety and
+     double-buffer units. It is not in the XPU runner, which at the tag is a
+     62-line subclass of `GPUModelRunner`
+     (`vllm/v1/worker/xpu_model_runner.py`): the capture is the generic
+     runner's `capture_model` (`vllm/v1/worker/gpu/model_runner.py:1219`)
+     behind the XPU platform's wrapper (`vllm/platforms/xpu.py:393-394`), and
+     upstream runs the Qwen3.5 family on a breakable XPU graph by default
+     (`vllm/models/qwen3_5/__init__.py:7`,
+     `vllm/compilation/breakable_cudagraph.py`; the GDN core op breaks out of
+     the capture, `vllm/_xpu_ops.py:948-952`). The census decides which of
+     the predecessor's two units that implementation already covers.
   1. Upstream's XPU MTP fixes against the spec-decode units, including how
      `num_speculative_tokens` greater than one reuses the draft layer.
   1. `XPUFp8W8A16BlockLinearKernel` against the predecessor's block
@@ -65,21 +74,31 @@ Conventions used below:
      `vllm/model_executor/layers/quantization/online/` (`fp8_per_tensor`,
      `mxfp8`, `mxfp4`) dispatch on this hardware, and which linear backend
      `auto` resolves to for each.
-  1. `register_kv_cache_dtype` and `KVCacheDTypeHandler` against the MX KV
-     engine's quantize, dequantize, and native decode paths.
+  1. The KV-cache dtype registry against the MX KV engine's quantize,
+     dequantize, and native decode paths: `CacheDType` and the
+     `KV_CACHE_DTYPES` list (`vllm/config/cache.py`), the
+     `KVCacheDTypeHandler` protocol and `register_kv_cache_dtype`, and the
+     two readers upstream already wires (`is_known_kv_cache_dtype` in
+     `vllm/v1/attention/selector.py`, `get_kv_cache_dtype_handler` in
+     `vllm/v1/kv_cache_interface.py`). No handler is registered outside the
+     tests at the tag, so the registry is the upstream seat for the MX KV
+     dtypes, and the question is which handler methods the MX paths map to.
   1. `lmcache_integration/vllm_v1_adapter.py`, `OffloadingConnector`,
      `offloading/store_triggers/boundary.py`, and `ssm_conv_transfer_utils.py`
      against the adapter shadow, the mamba tier, and the two-head-size
      transfer.
   1. The per-file diff of the predecessor's Qwen4 package against
-     `vllm/models/qwen4_exp/xpu/`, and `host_staged_embedding.py` and
-     `ngram_embedding.py` against the n-gram table host offload.
+     `vllm/models/qwen4_exp/xpu/`, and
+     `vllm/models/qwen4_exp/xpu/host_staged_embedding.py` and
+     `vllm/models/qwen4_exp/xpu/ngram_embedding.py` against the n-gram
+     table host offload.
   1. The kernels package 0.1.18's operation inventory against the five
      kernel kits.
   1. The official LMCache 0.5.8 XPU wheel against the four wheel patches.
   1. Why upstream's recipe requires `--enforce-eager` on this hardware: the
-     recipe's note, the related issues and PRs, and the XPU model runner's
-     capture limits at the tag.
+     recipe's own sentence on its Intel XPU block ("`--enforce-eager` is
+     required on this backend"), the related issues and PRs, and the capture
+     limits of the breakable XPU graph at the tag (item 4).
   1. The XPU recipe posture upstream publishes for `Qwen/Qwen3.8-27B` on
      `arc_pro_b70` (read 2026-12-19: the base BF16 checkpoint,
      `--tensor-parallel-size 4 --enforce-eager`, `VLLM_USE_RUST_FRONTEND=1`,
@@ -87,6 +106,29 @@ Conventions used below:
      --reasoning-parser qwen3 --mm-encoder-tp-mode data`): what each flag is
      for at the tag, which of them the two-card host keeps, and why the
      recipe names the base checkpoint and not the FP8 one.
+  1. The XPU supported-models page at the tag
+     (`docs/models/hardware_supported_models/xpu.md:76-88`), which the plan
+     had not cited: it lists `Qwen/Qwen4-35B-A3B-FP8`, tested upstream on
+     four Arc Pro B60 at `--tensor-parallel-size 4` and two Arc Pro B70 at
+     `--tensor-parallel-size 2` with a BF16, FP8, or NVFP4 KV cache, and
+     `google/gemma-4-31B-it` (BF16, online FP8), the instruction-tuned
+     twin of the fork's base target; it names no `Qwen/Qwen3.8-27B`, so the
+     recipe site is that model's only upstream source. The NVFP4 read is
+     done (2026-12-19, D-19): the tag's NVFP4 paths on XPU are software
+     format conversions (the Qwen4 attention's NVFP4 KV cache,
+     `vllm/models/qwen4_exp/xpu/qsa.py:235-246` and
+     `vllm/models/qwen4_exp/xpu/ops/qsa_nvfp4.py`: packed E2M1 data with
+     E4M3 block scales, dequantized in the attention kernel; the n-gram
+     tables, `vllm/models/qwen4_exp/xpu/host_staged_embedding.py:101-108`),
+     tested on one Arc Pro B70
+     (`.buildkite/intel_jobs/models_language_intel.yaml:5-28`); no NVFP4
+     linear kernel is registered for XPU
+     (`vllm/model_executor/kernels/linear/__init__.py:642-663`), and the
+     online shorthands `nvfp4_per_token` and `nvfp4_weight_only` name
+     Blackwell and the platform's W4A16 kernel
+     (`vllm/config/quantization.py:312-321`). Recorded in the ledger row
+     XP-15 ([revalidation.md](revalidation.md#the-nvfp4-verdict)). No NVFP4
+     lane opens (L14, D11).
 
 - **Output.** The ledger with no pending row; the
   [environment registry](../registry/env-registry.md) and
@@ -129,11 +171,25 @@ Conventions used below:
 - **Steps.** For each model, with fresh boots per measurement: boot and
   identity, serve, the output battery (the fixed prompt set with per-prompt
   seeds) whose outputs become the reference bytes, decode single and
-  aggregate (token-true), prefill at 8K and 32K, the postures upstream's
-  recipes support at the tag (the FP8 checkpoint, `--kv-cache-dtype fp8`,
-  the MTP recipe for Qwen3.8), the non-text lane (one image, one video per
-  model with a vision tower), and boot time. Record the GPU state and the
-  kernel log before and after.
+  aggregate (token-true), prefill at 8K and 32K, and boot time. Two posture
+  sets are measured on the stock image: the posture upstream publishes for
+  the model (for Qwen3.8 its recipe's Intel XPU configuration, whose one
+  stated requirement is `--enforce-eager`, plus the recipe page's MTP note,
+  `--speculative-config` with method `mtp` and three speculative tokens; for
+  Qwen4 the FP8 checkpoint at `--tensor-parallel-size 2`, which upstream's
+  supported-models page says it tests on two Arc Pro B70; for gemma the
+  base checkpoint `google/gemma-4-31B`, whose only upstream reference is
+  the recipe of its instruction-tuned twin, so it has no upstream baseline
+  of its own: the battery drives it with plain-text completion prompts,
+  because the base checkpoint carries no chat template, and records the
+  decision whether an explicit `--chat-template` (`chat_template` in
+  `vllm/entrypoints/common/cli_args.py:88`) is ever used), and the fork's
+  target posture on the stock image (the FP8 checkpoint,
+  `--kv-cache-dtype fp8`, MTP with three draft tokens), so that every later
+  phase compares against stock in the posture it changes. The NVFP4 KV
+  cache is not measured (L14). The non-text lane (one image, one video per
+  model with a vision tower) runs once per model. Record the GPU state and
+  the kernel log before and after.
 - **Output.** `results/<date>-p0-stock-baseline/`: the verdict, the rates,
   the reference outputs with checksums, the toolchain listing.
 - **Gate.** The bank is complete and every lane has a recorded result (green,
@@ -146,19 +202,21 @@ Conventions used below:
   the governance set, the tools, the gates, the first commits.
 - **Steps.** The documents under `docs/xpu/`; the tools under
   `tools/vllm-xpu/` (build, CI test runner, patch series, doc validation,
-  leak sweep, legacy sweep); the wiring commits to upstream files, each one
-  line: the `typos` exclude entry for the verbatim directives
-  (`pyproject.toml`, XP-19), then the index wiring (root `AGENTS.md`,
-  `docs/.nav.yml`, `mkdocs.yaml`, XP-00) as the series' last commit; the
-  untracked local layer reduced to machine-local facts.
+  leak sweep, legacy sweep, citation check); the wiring commits to upstream
+  files, each one line: the `typos` exclude entry for the verbatim
+  directives (`pyproject.toml`, XP-19), then the index wiring (root
+  `AGENTS.md`, `docs/.nav.yml`, `mkdocs.yaml`, XP-00) as the series' last
+  commit; the untracked local layer reduced to machine-local facts.
 - **Output.** Everything in the "Where things live" table of
   [README.md](../README.md).
 - **Gate.** `pre-commit run`, `python tools/vllm-xpu/validate_docs.py`,
-  `tools/vllm-xpu/leak_sweep.sh`, `tools/vllm-xpu/legacy_sweep.sh`, and
+  `tools/vllm-xpu/leak_sweep.sh`, `tools/vllm-xpu/legacy_sweep.sh`,
+  `python tools/vllm-xpu/check_citations.py`, and
   `tools/vllm-xpu/patch_series.sh verify <tag>` are all green, and every
-  gate's twin (`tools/vllm-xpu/patch_series_twin.sh`) is green twice with
-  byte-identical output; the first commits are pushed to `origin` and, once
-  the owner has created it, to the GitHub fork.
+  gate's twin (`patch_series_twin.sh`, `validate_docs_twin.sh`,
+  `leak_sweep_twin.sh`, `legacy_sweep_twin.sh`, `check_citations_twin.sh`)
+  is green twice with byte-identical output; the first commits are pushed
+  to `origin` and, once the owner has created it, to the GitHub fork.
 
 ## P2: Platform, graph, and scheduler core
 
@@ -168,12 +226,17 @@ Conventions used below:
 - **Ledger IDs.** XP-03, XP-04; the elision and memoization units and the
   yield and async units ([registry/env-registry.md](../registry/env-registry.md))
   land here as code, without knobs, where the census proves them.
-- **Inputs.** The census rows; the stock baseline; the graph suite.
+- **Inputs.** The census rows (item 4, upstream's breakable XPU graph); the
+  stock baseline; the eager comparison of P0.2; the graph suite.
 - **Steps.** One series patch per proven gap, each with its unit test under
   `tests/v1/worker/` or `tests/platforms/`, collected by an Intel job under
   `.buildkite/intel_jobs/`. Measure the graph capture and replay behavior of
   the tag's own toolchain with the graph patches off, so the two are never
-  confounded.
+  confounded. The reference is that behavior, not eager execution: upstream
+  captures a breakable XPU graph for the Qwen3.5 family by default
+  (`vllm/models/qwen3_5/__init__.py:7`), selected through `cudagraph_mode`
+  and `use_breakable_cudagraph` (`vllm/config/compilation.py:767`,
+  auto-enabled on XPU at `vllm/config/vllm.py:192-193` and `:978-1000`).
 - **Tests and validation.** Upstream suites `graph`, `v1`, `server` in the
   image; the dense battery on `Qwen/Qwen3.8-27B-FP8`; one on and off leg
   per patch on the same image with fresh boots; the stock graph behavior
@@ -191,7 +254,9 @@ Conventions used below:
   routes where upstream has no equivalent.
 - **Ledger IDs.** XP-01, XP-02.
 - **Inputs.** The census of the launch configuration site and the warmup
-  entry points; the eager comparison of P0.2.
+  entry points; the eager comparison of P0.2; the stock gemma baseline of
+  P0.3 (the battery runner is one for all models; the gemma-specific work
+  is P9's).
 - **Steps.** XP-01 as one patch: the tuned table for the 2D prefill kernel
   in the form upstream's other backends register tuned configs, with the
   warmup that makes a tuned kernel's first compile safe, paid once per image
@@ -220,9 +285,12 @@ Conventions used below:
   split where proven.
 - **Tests and validation.** Spec-decode tests under `tests/v1/spec_decode/`
   and `tests/models/`; the suite `v1`; the MTP lane on Qwen3.8 with three
-  draft tokens: acceptance rate, decode rate, draft memory at boot, and
-  greedy output byte-identical with speculation on and off; the concurrent
-  long-prefill TTFT case.
+  draft tokens: acceptance rate, read from upstream's own counters
+  (`vllm:spec_decode_num_accepted_tokens` over
+  `vllm:spec_decode_num_draft_tokens`,
+  `vllm/v1/spec_decode/metrics.py:200-201`), decode rate, draft memory at
+  boot, and greedy output byte-identical with speculation on and off; the
+  concurrent long-prefill TTFT case.
 - **Gate.** Decode single at or above 84.56 tok/s and aggregate at or above
   280.23 tok/s with three draft tokens; draft memory at or below the
   predecessor's 0.93 GiB; greedy output byte-identical; no regression in the
@@ -243,8 +311,11 @@ Conventions used below:
   every online posture the way the tag does (the table below). The MX KV
   dtypes registered as `mxfp8`, `mxfp4`, and `mx_k8v4` handlers with
   quantize, dequantize, and decode in the attention backend, not in a
-  source transform; the kernel kits the census proves needed are deferred to
-  P8 and the lanes run on the kernels package's operations until then.
+  source transform, and each is also added to the attention backend's
+  `supported_kv_cache_dtypes` (`vllm/v1/attention/backends/xpu_attn.py:71-77`),
+  the list upstream's backends declare; the kernel kits the census proves
+  needed are deferred to P8 and the lanes run on the kernels package's
+  operations until then.
 - **Tests and validation.** Unit tests for every handler, extending
   upstream's `tests/config/test_kv_cache_dtype.py` (round trips, per head
   and per tensor strides, the floor canaries); the suites
@@ -252,8 +323,6 @@ Conventions used below:
   matrix per model, each posture with its oracle from the predecessor's
   banks and its decode and prefill rates:
 
-  | Axis | Posture | How it is named at the tag |
-  | ---- | ------- | --------------------------- |
   | Axis | Posture | How it is named at the tag |
   | ---- | ------- | --------------------------- |
   | Weights | FP8 checkpoint | `Qwen/Qwen3.8-27B-FP8`: the checkpoint's own quantization config selects the method; the tag's XPU FP8 linear kernels are `XPUFp8BlockLinearKernel` and `XPUFp8W8A16BlockLinearKernel` |
@@ -269,12 +338,21 @@ Conventions used below:
   | Both | MXFP4 and MXFP4 | `--quantization mxfp4` with `--kv-cache-dtype mxfp4` |
   | Both | FP8 and mixed | The FP8 checkpoint with `--kv-cache-dtype mx_k8v4` |
 
+  The three MX KV cache dtypes are not members of the tag's `CacheDType`
+  (`vllm/config/cache.py` lists `fp8`, the TurboQuant and Octave schemes,
+  NVFP4, and the per-head integer dtypes); the fork registers them through
+  `register_kv_cache_dtype` (XP-09), under names formed on upstream's own
+  pattern for a scheme with K and V widths (`turboquant_k8v4`,
+  `octave_k3v4`): scheme, underscore, the widths.
+
   The predecessor's online FP8 lane was `--quantization fp8` on the base
   checkpoint, which at the tag raises `Cannot find the config file for fp8`
   (`vllm/model_executor/model_loader/weight_utils.py:382`); upstream's
   deprecation message in `vllm/model_executor/layers/quantization/fp8.py`
-  names `fp8_per_tensor`, the per-tensor method the v0.30.0 base served
-  (`Fp8PerTensorOnlineLinearMethod`). The weight-only variants of the MX
+  (`fp8.py:109-110`) names `fp8_per_tensor`, the per-tensor method the
+  v0.30.0 base served (`Fp8PerTensorOnlineLinearMethod`, selected at
+  `fp8.py:192-195` there; `vllm/model_executor/layers/quantization/online/fp8.py:205`
+  at the tag). The weight-only variants of the MX
   schemes are expressed through the tag's own surfaces, never a new
   environment variable: an explicit `activation: null` in
   `--quantization-config` (an omitted activation is the scheme's default,
@@ -283,8 +361,10 @@ Conventions used below:
   (`docs/features/quantization/online.md`).
 
   The LMCache seats in the MX postures (L15), including the mixed-scheme
-  hang the predecessor deferred; NVFP4 stays closed with the refusal
-  recorded.
+  hang the predecessor deferred. NVFP4 stays closed by the owner's directive
+  (L14, D11); upstream's NVFP4 KV cache inside its Qwen4 XPU port is a
+  software format conversion, read at the census (P0.1 item 14) and
+  recorded, never re-cut.
 - **Gate.** The twelve postures green on every model, each at its oracle; no
   lane more than 5% below its FP8 reference; the LMCache seats in the MX
   postures green or banked open with the measurement and the root cause.
@@ -321,7 +401,9 @@ Conventions used below:
   new base, with upstream's XPU port adopted.
 - **Ledger IDs.** XP-15 to XP-18.
 - **Inputs.** The per-file census of the predecessor's package against
-  `vllm/models/qwen4_exp/xpu/`.
+  `vllm/models/qwen4_exp/xpu/`; the stock baseline of P0.3 in upstream's
+  tested posture (the FP8 checkpoint on two Arc Pro B70 at
+  `--tensor-parallel-size 2`, `docs/models/hardware_supported_models/xpu.md`).
 - **Steps.** Residual deltas only; the expert offload, the n-gram table host
   offload, and the draft quantization as separate patches where the census
   proves upstream lacks them; the telemetry unit stays a tool.
@@ -351,11 +433,19 @@ Conventions used below:
 
 - **Purpose.** The third model on the new base, and non-text serving on all
   three (L16).
-- **Inputs.** The decision on the gemma checkpoint (D10 in
-  [README.md](README.md)); the stock baseline of P0.3.
-- **Steps.** Gemma in upstream's recipe posture; the fragment markers and
-  the classifier baselines re-derived on the stock image; the vision and
-  video lanes per model with real media.
+- **Inputs.** The gemma checkpoint `google/gemma-4-31B`, the base model
+  (D10 in [README.md](README.md), directive D-20); the stock baseline of
+  P0.3.
+- **Steps.** The base model in the posture P0.3 fixed: plain-text
+  completion prompts (the base checkpoint has no chat template), driven
+  with upstream's recipe for its instruction-tuned twin
+  (`recipes/models/Google/gemma-4-31B-it.yaml`) as the architecture-level
+  reference only: the recipe's tool-call and reasoning parsers and its
+  chat template belong to the twin and are not used, while
+  `--language-model-only` is the recipe's text-only option and the vision
+  tower is served through the multimodal path; the repetition baselines
+  re-derived on the stock image; the vision and video lanes per model with
+  real media.
 - **Tests and validation.** The gemma battery: boot, serve, the output
   battery, decode and prefill rates, the quantization matrix of P5, the
   LMCache seat; the non-text lane per model: image

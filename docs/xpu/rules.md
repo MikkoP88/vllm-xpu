@@ -7,7 +7,8 @@ are in [directives.md](directives.md).
 ## L1: everything in line with upstream
 
 Every code change, patch, name, implementation, feature, test, tool, and
-document in this fork is in line with vLLM upstream.
+document in this fork is in line with vLLM upstream, always and from every
+angle (D-06, D-17).
 
 **Why.** The fork is a thin series on top of upstream; anything that deviates
 without a named reason is a rebase cost forever and a patch upstream will
@@ -17,6 +18,9 @@ never take.
 base tag) in its commit message and in the
 [alignment ledger](registry/alignment-ledger.md). `tools/vllm-xpu/patch_series.sh
 verify` passes. `pre-commit run` passes with upstream's own hook set.
+`python tools/vllm-xpu/check_citations.py` passes: every path, line,
+environment variable, and flag the fork's documents cite exists at the base
+tag or in the fork.
 
 ## L2: upstream is the first lookup
 
@@ -62,8 +66,11 @@ nothing else. `git log --merges <tag>..main` is empty.
 - Never `git add -A`; add by path. Banked logs are force-added by path.
 - Gates before every push: `pre-commit run`, `python tools/vllm-xpu/validate_docs.py`,
   `tools/vllm-xpu/leak_sweep.sh`, `tools/vllm-xpu/legacy_sweep.sh`,
+  `python tools/vllm-xpu/check_citations.py`,
   `tools/vllm-xpu/patch_series.sh verify <tag>`, and the currency check
-  once it exists. Push to `origin` and the GitHub fork.
+  once it exists. Push to `origin` and the GitHub fork. A gate's bytes
+  change only together with its whole-runner twin
+  (`tools/vllm-xpu/<gate>_twin.sh`) proven again (L19).
 - Windows checkouts run with `core.autocrlf=false` (repo-local); a tracked
   file checked out with CRLF line endings is a defect and breaks every shell
   script shipped to a Linux host.
@@ -148,11 +155,14 @@ line for itself (the hash of an empty file in line one is the tell).
 ## L11: the plan is revalidated three times
 
 Before execution starts, and again whenever a phase is materially rewritten,
-the plan passes three sweeps against the upstream bytes: a fact sweep (every
-cited file, flag, class, and number exists at the tag), a completeness sweep
-(every phase has inputs, outputs, tests, gates, and an owner directive it
-serves), and an adversarial sweep (ordering, gaps, contradictions, leftover
-legacy, portability for a fresh reader).
+the plan passes at least three comprehensive verification sweeps against the
+upstream repository and this one, each on thorough research of the bytes
+before a phase is finalized: the upstream and naming audit (every patch,
+knob, parameter, environment variable, code snippet, and cited note matches
+the bytes at the tag), the cleanliness and continuity audit (every legacy
+artifact purged; every agent directive, plan, guide, and rule intact and
+actionable), and the end-to-end phase and testing audit (every phase
+accurate, logically sequenced, and complete in its testing and validation).
 
 **Check.** [plan/revalidation.md](plan/revalidation.md) records each sweep's
 findings and the edits they caused.
@@ -174,7 +184,9 @@ places above, for the predecessor's names as whole names (the token list is
 in the script's header) and for the predecessor's leg-code shapes, and fails
 with the file and the line. A phrase that is allowed on a line, such as
 "Intel Arc" in the hardware's name, is listed with its reason in
-`tools/vllm-xpu/legacy_sweep.allow`.
+`tools/vllm-xpu/legacy_sweep.allow`. The sweep's whole-runner twin
+(`tools/vllm-xpu/legacy_sweep_twin.sh`) is the proof that each scope is
+seen.
 
 ## L13: names in line with upstream
 
@@ -188,8 +200,29 @@ the bytes at the tag and on `main`. Three verification passes are recorded.
 ## L14: quantization parity
 
 Each target model supports FP8, MXFP8, MXFP4, and the mixed K8/V4 MX scheme
-for both online quantization and the KV cache. NVFP4 is closed: the hardware
-cannot run it, and the FP8 KV cache is the permanent fallback. Do not reopen.
+for both online quantization and the KV cache. NVFP4 is closed by the
+owner's directive (D-09), and the FP8 KV cache is the permanent fallback. Do
+not reopen.
+
+**Why.** NVFP4 is an NVIDIA Blackwell format (E2M1 values with an E4M3
+scale per 16-value block and an FP32 per-tensor scale); its native compute
+exists there only, and the fork's hardware (Arc Pro B70, Xe2) has no FP4
+matrix instruction. Upstream's NVFP4 paths on XPU at the tag are software
+format conversions, not native compute: the Qwen4 attention's NVFP4 KV cache
+(`vllm/models/qwen4_exp/xpu/qsa.py:235-246`, dequantized in the attention
+kernel through `vllm/models/qwen4_exp/xpu/ops/qsa_nvfp4.py`) and the n-gram
+tables (`vllm/models/qwen4_exp/xpu/host_staged_embedding.py:101-108`), both
+CI-tested on one Arc Pro B70
+(`.buildkite/intel_jobs/models_language_intel.yaml:5-28`). No NVFP4 linear
+kernel is registered for the XPU platform
+(`vllm/model_executor/kernels/linear/__init__.py:642-663` lists CUDA and
+ROCm only), and the online shorthands `nvfp4_per_token` and
+`nvfp4_weight_only` name Blackwell and the platform's W4A16 kernel
+(`vllm/config/quantization.py:312-321`). The research is recorded in
+[plan/revalidation.md](plan/revalidation.md#the-nvfp4-verdict).
+
+**Check.** No patch touches an NVFP4 path; the ledger row XP-15 carries the
+read; a lane that would need one is refused at review.
 
 ## L15: LMCache on every model
 
@@ -233,17 +266,21 @@ session.
 **Check.** The leg's log carries its chain markers; the rig manual's
 checklists ([rig-manual.md](rig-manual.md)) are followed literally.
 
-## L19: runners are validated before they reach the hardware
+## L19: runners and gates are validated before they are trusted
 
-Every new or changed validation runner passes a local whole-runner twin that
-drives the runner end to end against stubbed tools, is proven both ways (it
-must fail when the condition it checks is broken), and is green twice with
-byte-identical output, before any run on the hardware host.
+Every new or changed validation runner or gate passes a local whole-runner
+twin (`tools/vllm-xpu/<subject>_twin.sh`) that drives the real bytes end to
+end over scratch fixtures and stubbed tools, is proven both ways (run with
+`--script` over a copy with one proof removed, exactly that arm must fail),
+and is green twice with byte-identical output, before any run on the
+hardware host and before the gate's bytes are committed.
 
 **Why.** A runner defect is discovered a boot cycle too late, and a gate that
 cannot fail proves nothing.
 
-**Check.** The twin's checks and its both-way proofs are banked with the leg.
+**Check.** The twin's checks and its both-way proofs are banked with the
+leg. The gate twins are `patch_series_twin.sh`, `validate_docs_twin.sh`,
+`leak_sweep_twin.sh`, `legacy_sweep_twin.sh`, and `check_citations_twin.sh`.
 
 ## L20: the working loop
 
@@ -262,3 +299,22 @@ currency check runs before every push once the first certificate exists.
 No runtime change lands outside a gated validation leg. A patch is proven on
 the hardware host in the posture it claims to improve before it reaches
 `main`.
+
+## L23: every change is validated comprehensively
+
+Every change and patch is validated so that it is in line with upstream and
+technically supported and possible on the hardware. Off-trail changes and
+bad patches are forbidden (D-18).
+
+**Why.** A change validated against one source only repeats the blind spot
+of that source; the tag, the dependencies, and the vendor documentation
+together are what make a change possible rather than merely writable.
+
+**Check.** The upstream read of the change ([workflow.md](workflow.md)) names
+its sources in three classes: the upstream bytes at the tag and on `main`
+with the issues and PRs that touch the problem; the dependency upstreams and
+their materials (the kernels package, LMCache, PyTorch XPU, Triton, the
+oneAPI toolchain); and valid external sources and technical publications
+(vendor architecture documents, papers). `python tools/vllm-xpu/check_citations.py`
+proves that every source the documents cite exists. A change whose
+possibility no source supports does not land.

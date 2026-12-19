@@ -42,8 +42,11 @@ in [rules.md](rules.md) and [naming.md](naming.md).
     `[Misc][XPU-Fork]`. They never enter the series.
 - `tools/vllm-xpu/patch_series.sh verify <tag>` proves the split and that the
   series applies cleanly on the tag and reproduces `main` on product paths.
-  Its twin, `tools/vllm-xpu/patch_series_twin.sh`, proves the gate itself
-  and is run after any change to it ([validation.md](validation.md)).
+  Every gate has a twin beside it (`patch_series_twin.sh`,
+  `validate_docs_twin.sh`, `leak_sweep_twin.sh`, `legacy_sweep_twin.sh`,
+  `check_citations_twin.sh`) that proves the gate itself; a twin is run
+  twice, byte-compared, after any change to its gate
+  ([validation.md](validation.md#the-runner-twin)).
 
 ## Session protocol
 
@@ -56,8 +59,10 @@ in [rules.md](rules.md) and [naming.md](naming.md).
    [alignment ledger](registry/alignment-ledger.md); run the gates
    (`pre-commit run`, `python tools/vllm-xpu/validate_docs.py`,
    `tools/vllm-xpu/leak_sweep.sh`, `tools/vllm-xpu/legacy_sweep.sh`,
-   `tools/vllm-xpu/patch_series.sh verify`); commit with the right class;
-   push to both remotes.
+   `python tools/vllm-xpu/check_citations.py`,
+   `tools/vllm-xpu/patch_series.sh verify`), and the twin of any gate whose
+   bytes changed, twice, byte-compared; commit with the right class; push to
+   both remotes.
 
 If a bug or a failure appears, stop and prove its cause from the failing
 bytes before changing anything; [rules.md](rules.md) states the law and
@@ -67,8 +72,12 @@ bytes before changing anything; [rules.md](rules.md) states the law and
 
 1. Measure stock upstream on the target hardware; write the gap down with
    numbers (the phase's baseline battery).
-1. Search upstream: the tag, `main`, open issues and recent PRs. Record the
-   finding as the patch's "upstream read".
+1. Search upstream: the tag, `main`, open issues and recent PRs; then the
+   dependency upstreams (the kernels package, LMCache, PyTorch XPU, Triton,
+   the oneAPI toolchain); then the vendor documentation and technical
+   publications. Record the finding as the patch's "upstream read", with its
+   sources, and state why the change is technically possible on the hardware
+   ([rules.md](rules.md) L23).
 1. Implement the minimal delta with upstream's names; add an upstream-style
    test under `tests/`, and add its path to a job in
    `.buildkite/intel_jobs/` or to a suite of

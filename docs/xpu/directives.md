@@ -3,10 +3,11 @@
 The directives the owner has issued for this project, with the effect each
 one has. The laws in [rules.md](rules.md) implement them; when a rule and a
 directive seem to disagree, the directive wins and the rule is corrected.
-Machine-local details are deliberately absent here: tracked files never
-carry addresses or identities.
+Tracked files never carry host addresses or identities; the only
+machine-local details on this page are the local paths inside the owner's
+verbatim words.
 
-The directives issued for this fork (D-01 to D-06, D-15) are quoted
+The directives issued for this fork (D-01 to D-06, D-15 to D-20) are quoted
 verbatim, in the owner's words. One marked *carried* was issued for the
 predecessor project and applies to this fork unchanged; where its words are
 quoted they are the words the owner wrote, and where the predecessor kept
@@ -131,9 +132,18 @@ method. Rule L2.
 
 The fork's models support the same quantization menu on both online
 quantization and the KV cache: FP8, MXFP8, MXFP4, and the mixed K8/V4 MX
-scheme. NVFP4 is closed: the hardware cannot run it, and the FP8 KV cache is
-the permanent fallback. Rule L14; the phases in
-[plan/phases.md](plan/phases.md).
+scheme. NVFP4 is closed, and the FP8 KV cache is the permanent fallback.
+Rule L14; the phases in [plan/phases.md](plan/phases.md).
+
+**Effect.** The closure stands until the owner revises it. Its reason is
+the upstream read at the base tag (2026-12-19, rules L2 and L14; D-19 asked
+for the research, recorded in
+[plan/revalidation.md](plan/revalidation.md#the-nvfp4-verdict)): the fork's
+hardware (the Arc Pro B70, Xe2) has no native FP4 matrix instruction, native
+NVFP4 compute is NVIDIA Blackwell only, upstream's NVFP4 paths on XPU are
+software format conversions (the Qwen4 attention's NVFP4 KV cache and the
+n-gram tables), and no NVFP4 linear kernel is registered for the XPU
+platform. The fork opens no NVFP4 lane and re-cuts none of those paths.
 
 ## D-10: LMCache support for every model (carried, summarized; first issued 2026-12-18)
 
@@ -188,3 +198,188 @@ Rule L19.
 <!-- markdownlint-enable MD034 -->
 
 **Effect.** Rule L20.
+
+## D-16: validate the plan with three deep sweeps (2026-12-19)
+
+<!-- markdownlint-disable MD034 -->
+
+> Run Conduct exhaustive deep research and analysis to validate a superior,
+> comprehensive master plan for the new vllm-xpu project
+> (C:\Projects\vllm-xpu). Strictly verify that every single requirement below
+> is honored:
+>
+> 1. Repository Architecture & Patch Migration
+> • Upstream Alignment: Establish the repository workflow to mirror our
+> current fork setup, connecting the local upstream repository
+> (C:\Projects\vllm, synced with https://github.com/vllm-project/vllm)
+> directly to C:\Projects\vllm-xpu.
+> • Selective & Clean Patching: Port only the necessary patches from the
+> existing fork into vllm-xpu. Every patch must be clean, complete, combined
+> where logical, and thoroughly documented.
+> • Feature & Performance Imports: Import all relevant patches that improve
+> performance, add missing features, or expand hardware/software support for
+> vllm-xpu.
+> • Strict Naming Convention: Ensure all code, naming conventions,
+> environment variables (ENV), CLI parameters, knobs, and comments are 100%
+> aligned with the latest vllm upstream standards and the new vllm-xpu
+> project structure.
+> 2. Documentation, AI Context & Legacy Cleanup
+> • Self-Contained AI Context: Ensure the master plan, directives, guides,
+> rules, policies, guidelines, CLAUDE.md / AGENTS.md files, and all
+> supporting documentation exist inside C:\Projects\vllm-xpu with superior,
+> comprehensive content aligned with vllm upstream. Any future AI agent
+> instance must be able to immediately understand, continue, update, or edit
+> the project without external context.
+> • Complete Legacy Purge: Strip out all obsolete guidelines, dead code, and
+> legacy artifacts from the old project (e.g., remove all w14 image
+> references and other outdated files). The repository must be clean so any
+> developer cloning the fork can immediately start implementing, developing,
+> and testing without friction.
+> 3. Three-Pass Deep Revalidation Protocol
+> Once the master plan is drafted, execute a minimum of three (3)
+> comprehensive verification sweeps against the local upstream repository
+> (C:\Projects\vllm) and the new project (C:\Projects\vllm-xpu):
+> • Sweep 1 – Upstream & Naming Audit: Cross-check every single patch, knob,
+> parameter, ENV variable, code snippet, and note to confirm exact alignment
+> with vllm upstream.
+> • Sweep 2 – Cleanliness & Continuity Audit: Verify that all legacy
+> artifacts are completely purged and that all AI agent directives
+> (CLAUDE.md, plans, guides) are intact and actionable.
+> • Sweep 3 – End-to-End Phase & Testing Audit: Confirm every phase of the
+> master plan is accurate, logically sequenced, superior in quality, and
+> includes complete testing and validation procedures.
+> Do not cut corners—perform thorough, deep research and analysis before
+> finalizing each phase.
+
+<!-- markdownlint-enable MD034 -->
+
+**Effect.** The three sweeps are run again over the whole repository and
+the mirror's current head, under the names the owner gave them, and each
+one's findings and the edits they caused are recorded in a dated section of
+[plan/revalidation.md](plan/revalidation.md). The first revalidation (D-03,
+D-05) and this one together are the record L11 points at; a phase is
+finalized only after the research behind its sweep is done. Rule L11.
+
+The directive was issued twice more on 2026-12-19 while the second pass was
+running, the last time with the major directive restated as its preface
+(D-17); its three requirements were the same words each time.
+
+## D-17: the sweeps re-run under the major directive (2026-12-19)
+
+<!-- markdownlint-disable MD034 -->
+
+> run sweep at least three time, MAJOR DIRECTIVE IS "vllm-xpu project
+> has to be always aligned from every angle in line upstream
+> vllm(https://github.com/vllm-project/vllm)" ->
+>
+> Run deep research and analysis to validate vllm-xpu is in line upstream
+> vllm(https://github.com/vllm-project/vllm) is aligned from every angle,
+> comprehensive master plan for the new vllm-xpu project
+> (C:\Projects\vllm-xpu). Strictly verify that every single requirement below
+> is honored:
+>
+> 1. Repository Architecture & Patch Migration
+> • Upstream Alignment: Establish the repository workflow to mirror our
+> current fork setup, connecting the local upstream repository
+> (C:\Projects\vllm, synced with https://github.com/vllm-project/vllm)
+> directly to C:\Projects\vllm-xpu.
+> • Selective & Clean Patching: Port only the necessary patches from the
+> existing fork into vllm-xpu. Every patch must be clean, complete, combined
+> where logical, and thoroughly documented.
+> • Feature & Performance Imports: Import all relevant patches that improve
+> performance, add missing features, or expand hardware/software support for
+> vllm-xpu.
+> • Strict Naming Convention: Ensure all code, naming conventions,
+> environment variables (ENV), CLI parameters, knobs, and comments are 100%
+> aligned with the latest vllm upstream standards and the new vllm-xpu
+> project structure.
+> 2. Documentation, AI Context & Legacy Cleanup
+> • Self-Contained AI Context: Ensure the master plan, directives, guides,
+> rules, policies, guidelines, CLAUDE.md / AGENTS.md files, and all
+> supporting documentation exist inside C:\Projects\vllm-xpu with superior,
+> comprehensive content aligned with vllm upstream. Any future AI agent
+> instance must be able to immediately understand, continue, update, or edit
+> the project without external context.
+> • Complete Legacy Purge: Strip out all obsolete guidelines, dead code, and
+> legacy artifacts from the old project (e.g., remove all w14 image
+> references and other outdated files). The repository must be clean so any
+> developer cloning the fork can immediately start implementing, developing,
+> and testing without friction.
+> 3. Three-Pass Deep Revalidation Protocol
+>
+> Once the master plan is drafted, execute a minimum of three (3)
+> comprehensive verification sweeps against the local upstream repository
+> (C:\Projects\vllm) and the new project (C:\Projects\vllm-xpu):
+> • Sweep 1 – Upstream & Naming Audit: Cross-check every single patch,
+> knob, parameter, ENV variable, code snippet, and note to confirm exact
+> alignment with vllm upstream.
+> • Sweep 2 – Cleanliness & Continuity Audit: Verify that all legacy
+> artifacts are completely purged and that all AI agent directives
+> (CLAUDE.md, plans, guides) are intact and actionable.
+> • Sweep 3 – End-to-End Phase & Testing Audit: Confirm every phase of the
+> master plan is accurate, logically sequenced, superior in quality, and
+> includes complete testing and validation procedures.
+> Do not cut corners—perform thorough, deep research and analysis before
+> finalizing each phase.
+
+<!-- markdownlint-enable MD034 -->
+
+**Effect.** The major directive in its strongest form ("always aligned from
+every angle") is the first law of the fork ([rules.md](rules.md) L1). The
+three sweeps run a second and a third time over the final bytes and the
+mirror's current head, and each run's findings and the edits they caused are
+recorded in a dated section of [plan/revalidation.md](plan/revalidation.md).
+The mechanical part of every sweep from here on is the citation gate
+(`tools/vllm-xpu/check_citations.py` with its twin), which fails when a
+document cites a path, a line, a name, or a flag that does not exist at the
+base tag or in the fork. Rules L1, L11, L13, L23.
+
+## D-18: every change validated comprehensively (2026-12-19)
+
+<!-- markdownlint-disable MD034 -->
+
+> Add MAJOR DIRECTIVE -> "Every change and patch has to be validated
+> comprehensively so all changes are in line upstream
+> vllm(https://github.com/vllm-project/vllm) and are technically supported
+> and possible. Every off trail and bad patch are forbidden. Every Patch and
+> changes has to be evaluate using upstream, valid external sources, valid
+> technical publish, dependency materials and dependency upstreams"
+
+<!-- markdownlint-enable MD034 -->
+
+**Effect.** Rule L23. Every change's validation record names three source
+classes: (1) the upstream bytes at the tag and on `main`, with the issues and
+PRs that touch the problem; (2) the dependency upstreams and their materials
+— the kernels package, LMCache, PyTorch XPU, Triton, the oneAPI toolchain;
+(3) valid external sources and technical publications — the vendor
+architecture documents and papers. A change must be technically supported
+and possible on the hardware; off-trail changes and bad patches are
+forbidden. The step sits in the patch protocol of [AGENTS.md](AGENTS.md) and
+[workflow.md](workflow.md); the ledger row and the upstream read carry the
+record.
+
+## D-19: is NVFP4 possible on XPU? (2026-12-19)
+
+> Also i think any XPU lane cannot support any implementations of NVFP4,
+> because NVFP4 is only for Nvidia. Do deep research for validating this.
+
+**Effect.** The research is recorded in
+[plan/revalidation.md](plan/revalidation.md#the-nvfp4-verdict). Native NVFP4
+compute is NVIDIA Blackwell only, which is the part of the premise that
+holds; upstream's NVFP4 paths on XPU are software format conversions with no
+NVFP4 linear kernel, and no XPU lane has native NVFP4 compute. D-09's reason
+is corrected to these facts; the closure itself is the owner's to keep. Rule
+L14.
+
+## D-20: the gemma checkpoint is the base model (2026-12-19)
+
+> also master plan has wrong mode "Google/gemma-4-31B-it" why ? why not
+> "Google/gemma-4-31B"?
+
+**Effect.** D10 in [plan/README.md](plan/README.md) is reversed: the gemma
+target is `google/gemma-4-31B`, the base checkpoint the owner's directives
+named and the predecessor certified. The instruction-tuned twin (`-it`) is
+upstream's recipe, XPU-page and test model of the same architecture, and
+the fork's reference for it. The research is recorded in
+[plan/revalidation.md](plan/revalidation.md#the-gemma-checkpoint); the
+spelling follows the canonical lowercase repository id.

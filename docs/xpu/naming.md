@@ -6,8 +6,9 @@ and the map from the predecessor's names to the fork's. The three
 verification passes are recorded in
 [plan/revalidation.md](plan/revalidation.md).
 
-All references are to the upstream tree at the base tag (`v0.36.0` line);
-re-check them on `main` at every rebase.
+All references are to the upstream tree at the base tag (`v0.36.0rc1`, of
+the `v0.36.0` line, until the GA tag exists); re-check them on `main` at
+every rebase.
 
 ## Rules
 
@@ -20,8 +21,10 @@ re-check them on `main` at every rebase.
    environment variable exists only for behavior a config field cannot
    express, and follows upstream's declaration convention in `vllm/envs.py`:
    a typed constant in the `if TYPE_CHECKING:` block plus the matching
-   lambda in the `environment_variables` dictionary, between the markers the
-   documentation generator reads.
+   lambda in the `environment_variables` dictionary, both between the
+   markers the documentation generator reads (`# --8<-- [start:env-vars-definition]`
+   at `envs.py:591` and `[end:env-vars-definition]` at `envs.py:2547`; the
+   block is included verbatim by `docs/configuration/env_vars.md:11`).
 1. **Environment variables are `VLLM_XPU_<THING>`**, spelled in words the way
    the existing ones are (`VLLM_XPU_PP_MICROBATCH`,
    `VLLM_XPU_SUPPORT_FP8_QUERY`, `VLLM_XPU_USE_SAMPLER_KERNEL`,
@@ -34,8 +37,8 @@ re-check them on `main` at every rebase.
    tables, the rename map on this page, and the verbatim directives in
    [directives.md](directives.md). `tools/vllm-xpu/legacy_sweep.sh` proves
    it. Note that `arc` is already an upstream name, the adaptive-replacement
-   cache policy under `vllm/v1/kv_offload/`: it never means Intel Arc in
-   this tree.
+   cache policy `ARCCachePolicy` in `vllm/v1/kv_offload/cpu/policies/arc.py`:
+   it never means Intel Arc in this tree.
 1. **Code lives where upstream puts it.**
 
    | Kind | Upstream home |
@@ -57,9 +60,11 @@ re-check them on `main` at every rebase.
 1. **KV cache dtype names follow `CacheDType`**: a scheme name in lowercase
    with underscores, a mixed K/V scheme as `<scheme>_k<kbits>v<vbits>`
    (the pattern of `turboquant_k8v4`).
-1. **Commits and branches.** Series commits carry upstream's bracket tags
-   (`[Perf][XPU]`, `[Bugfix][XPU]`, `[Feature][XPU][Quantization]`); fork
-   commits carry `[<Type>][XPU-Fork]`. Branches `feat/xpu-<NN>-<slug>`,
+1. **Commits and branches.** Series commits carry upstream's bracket tags in
+   the order upstream's examples write them, a type tag then the `[XPU]`
+   scope tag (`[Perf][XPU]`, `[Bugfix][XPU]`,
+   `[Feature][XPU][Quantization]`); fork commits carry `[<Type>][XPU-Fork]`.
+   Branches `feat/xpu-<NN>-<slug>`,
    releases `rel/xpu-v<tag>-b70-cert<N>`. Image tags
    `vllm-xpu:<upstream-tag>-<sha8>` for a development build and
    `vllm-xpu:<upstream-tag>-b70-cert<N>` for a certificate.
@@ -86,10 +91,10 @@ re-check them on `main` at every rebase.
 | Thing | Names at the tag | Where |
 | ----- | ---------------- | ----- |
 | Attention backends (`--attention-backend`) | `FLASH_ATTN` (the XPU default), `XPU_ATTN`, `TRITON_ATTN`, `TRITON_FLASH_ATTN`, `XPU_MLA_SPARSE` | `vllm/v1/attention/backends/registry.py` |
-| Graph mode | `cudagraph_mode` in `--compilation-config`: `NONE`, `PIECEWISE`, `FULL`, `FULL_DECODE_ONLY`, `FULL_AND_PIECEWISE` | `vllm/config/compilation.py` (`CUDAGraphMode`) |
+| Graph mode | `cudagraph_mode` in `--compilation-config`: `NONE`, `PIECEWISE`, `FULL`, `FULL_DECODE_ONLY`, `FULL_AND_PIECEWISE`; `use_breakable_cudagraph` with the environment variable `VLLM_USE_BREAKABLE_CUDAGRAPH`, on by default on XPU for the Qwen3.5 family and the Qwen4 architectures | `vllm/config/compilation.py:767` (`CUDAGraphMode`, `use_breakable_cudagraph`), `vllm/envs.py:201`, `vllm/config/vllm.py:192-193` |
 | Linear kernels | `--linear-backend` (`auto`, `xpu`, `xpu_woq`, `torch`, ...) | `vllm/config/kernel.py` (`LinearBackend`) |
-| KV cache dtype | `--kv-cache-dtype` values of `CacheDType`; a new value registers through `register_kv_cache_dtype` with a `KVCacheDTypeHandler` | `vllm/config/cache.py` |
-| Online quantization | `--quantization` shorthands `fp8_per_tensor`, `fp8_per_block`, `fp8_per_channel`, `mxfp8`, `mxfp4` (`_ONLINE_SHORTHANDS`); the full schema under `--quantization online --quantization-config` (`QuantizationConfigArgs`, `QuantSpec`): an omitted activation is the scheme's default, `activation: null` requests unquantized activations; keys `kMxfp8Static`, `kMxfp4Static`, `kFp8Static128BlockSym` | `vllm/config/quantization.py`, `vllm/model_executor/layers/quantization/online/`, `.../utils/quant_utils.py`, `docs/features/quantization/online.md` |
+| KV cache dtype | `--kv-cache-dtype` values of `CacheDType` (the mutable list `KV_CACHE_DTYPES`); a new value registers through `register_kv_cache_dtype` with a `KVCacheDTypeHandler` and is read through `is_known_kv_cache_dtype` and `get_kv_cache_dtype_handler`; each attention backend declares the dtypes it accepts (`supported_kv_cache_dtypes`: `auto`, `float16`, `bfloat16`, `fp8`, `fp8_e4m3` for `XPU_ATTN`) | `vllm/config/cache.py`, read in `vllm/v1/attention/selector.py` and `vllm/v1/kv_cache_interface.py`; `vllm/v1/attention/backends/xpu_attn.py:71-77` |
+| Online quantization | `--quantization` shorthands out of `_ONLINE_SHORTHANDS`: the fork's `fp8_per_tensor`, `fp8_per_block`, `fp8_per_channel`, `mxfp8`, `mxfp4`; the full schema under `--quantization online --quantization-config` (`QuantizationConfigArgs`, `QuantSpec`): an omitted activation is the scheme's default, `activation: null` requests unquantized activations; keys `kMxfp8Static`, `kMxfp4Static`, `kFp8Static128BlockSym` | `vllm/config/quantization.py:278-327`, `vllm/model_executor/layers/quantization/online/`, `.../utils/quant_utils.py`, `docs/features/quantization/online.md` |
 | Speculative decoding | `--speculative-config` with `method` in `mtp`, `qwen3_5_mtp`, `eagle`, `eagle3`, `extract_hidden_states`, `dflash`, `dspark`, `ngram` | `vllm/config/speculative.py` |
 | KV transfer and offload | `--kv-transfer-config` (`kv_connector`, `kv_connector_extra_config`); connectors `LMCacheConnectorV1`, `OffloadingConnector`; LMCache integration `vllm_v1_adapter.py` | `vllm/config/kv_transfer.py`, `vllm/distributed/kv_transfer/kv_connector/v1/` |
 | Platform classes | `XPUPlatformBase`, `ZesXPUPlatform`, `NonZesXPUPlatform`, `XPUWorker` | `vllm/platforms/xpu.py`, `vllm/v1/worker/xpu_worker.py` |
@@ -98,11 +103,15 @@ re-check them on `main` at every rebase.
 | XPU environment variables | `VLLM_XPU_PP_MICROBATCH`, `VLLM_XPU_SUPPORT_FP8_QUERY`, `VLLM_XPU_USE_SAMPLER_KERNEL`, `VLLM_XPU_INC_WNA16_BACKEND` | `vllm/envs.py` |
 | XPU test suites | `example`, `v1`, `server`, `w8a8-fp8-linear`, `quantization`, `compressed-tensors-fp8`, `graph` | `.buildkite/scripts/hardware_ci/run-intel-ci-test.sh` |
 | XPU CI | the Intel job files, the hardware tests file, and the test-image build | `.buildkite/intel_jobs/<area>_intel.yaml`, `.buildkite/hardware_tests/intel_xpu_ci/test-intel.yaml`, `.buildkite/image_build/image_build_xpu.sh` |
-| Commit tags | `[XPU]`, `[Bugfix][XPU]`, `[Perf][XPU]`, `[XPU][CI]`, `[CI][XPU]` | `docs/contributing/README.md` |
+| Commit tags | `[XPU]` is a hardware scope tag behind a type tag: `[Bugfix][XPU]`, `[Perf][XPU]`, `[Feature][XPU]`; the type tags are `[Bugfix]`, `[Feature]`, `[Perf]`, `[Refactor]`, `[CI]` or `[CI/Build]`, `[Test]`, `[Doc]` or `[Docs]`, `[Misc]` | `docs/contributing/README.md` (PR titles); upstream's history holds both orders of `[CI]` and `[XPU]`, the fork writes the documented one |
 
 A name that upstream had at an older tag and removed is not reused:
 `VLLM_XPU_ENABLE_XPU_GRAPH` existed at `v0.30.0` and is gone; graphs are
-selected through `cudagraph_mode` now.
+selected through `cudagraph_mode` now. A name upstream has but the fork does
+not use is not borrowed either: the online shorthands `nvfp4_per_token` and
+`nvfp4_weight_only` exist at the tag for Blackwell and the platform's W4A16
+kernel and no NVFP4 linear kernel is registered for XPU, so the fork's
+closed NVFP4 lane (D-09, L14) names neither.
 
 ## Names the fork may introduce
 
@@ -167,7 +176,7 @@ outside this table.
 | `mamba_lmcache_glue.py`, `mamba_hybrid_snap_glue.py`, `lmcache_hma_connector.py`, `lmc_mx_boot_gate.py`, `lmcint/` | `lmcache_integration/`, `offloading_connector.py`, `kv_offload/` | adopt the upstream connectors; re-cut only what they lack |
 | `qwen4/`, `qwen4_moe_config.py` | `vllm/models/qwen4_exp/xpu/` | adopt upstream; per-feature comparison for the rest |
 | `skinny_m.py` | the kernels package, `vllm-xpu-kernels` | measured gap only |
-| `esimd_fa/` | `flash_attn.py` with the kernels package's SYCL attention | retire unless a measured gap |
+| `esimd_fa/` | `vllm/v1/attention/backends/flash_attn.py` with the kernels package's SYCL attention | retire unless a measured gap |
 | dtype name `mxk8v4` | the `CacheDType` pattern `turboquant_k8v4` | `mx_k8v4` |
 | `ARC_MODEL`, `ARC_GRAPH`, `ARC_SPEC`, `ARC_FP8`, `ARC_QUANT` (runner knobs) | the engine arguments themselves | scripts pass `--model`, `--kv-cache-dtype`, `--quantization` (the online FP8 lane as `fp8_per_tensor`; `fp8` raises at the tag), `--speculative-config`, `--compilation-config` |
 | images `vllm-arc:<tag>-...`, containers `arc-<leg>` | upstream image naming `vllm/vllm-openai-xpu:<tag>` and `vllm/vllm:<tag>-xpu` (`docs/deployment/docker.md`) | `vllm-xpu:<tag>-<sha8>`, container `vllm-xpu-<leg>` |

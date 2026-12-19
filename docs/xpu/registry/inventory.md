@@ -97,7 +97,7 @@ imported, `TOOL` is kept as test or diagnostic tooling.
 | ---- | ----- | ------------------- | ------- | -------- |
 | model, model state, MTP, sparse attention, PLE layer, indexer, hyper-connection, its operations (together) | about 7,900 | `vllm/models/qwen4_exp/xpu/` at the tag, the same lineage (similarity 0.68 to 0.80 on the shared files); per-file diff pending | ADOPT + diff | XP-15 |
 | expert offload | 2,656 | census pending | FEAT | XP-16 |
-| n-gram table host offload (two files) | 388 | `host_staged_embedding.py` and `ngram_embedding.py` exist in the tag; coverage pending | FEAT | XP-17 |
+| n-gram table host offload (two files) | 388 | `vllm/models/qwen4_exp/xpu/host_staged_embedding.py` and `ngram_embedding.py` exist in the tag; coverage pending | FEAT | XP-17 |
 | draft quantization | 564 | `vllm/models/qwen4_exp/xpu/mtp.py`; census pending | PERF | XP-18 |
 | telemetry | 782 | `vllm/profiler/` | TOOL | decided at P7 |
 | MoE config | 71 | census pending | SUPP, MERGE | XP-15 |
