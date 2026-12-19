@@ -42,6 +42,8 @@ in [rules.md](rules.md) and [naming.md](naming.md).
     `[Misc][XPU-Fork]`. They never enter the series.
 - `tools/vllm-xpu/patch_series.sh verify <tag>` proves the split and that the
   series applies cleanly on the tag and reproduces `main` on product paths.
+  Its twin, `tools/vllm-xpu/patch_series_twin.sh`, proves the gate itself
+  and is run after any change to it ([validation.md](validation.md)).
 
 ## Session protocol
 

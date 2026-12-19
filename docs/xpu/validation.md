@@ -138,3 +138,11 @@ stub HTTP client, a stub device monitor), with one arm per gate:
 The twin is itself proven both ways (an arm that is expected to fail does
 fail) and is green twice with byte-identical verdict lines. The twin and its
 output are banked with the leg.
+
+The repository gates carry twins of the same shape, so a proof is repeated
+and never remembered: `tools/vllm-xpu/patch_series_twin.sh` runs a
+byte-identical copy of the real gate over scratch repositories, one positive
+and one negative arm per proof the gate makes. After any change to a gate,
+its twin is run twice and byte-compared before the gate is trusted again;
+with `--script <path>` the twin runs over other bytes, which is how a twin is
+itself proven to see a known defect.

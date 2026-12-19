@@ -28,8 +28,12 @@ set -euo pipefail
 REPO_ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 cd "$REPO_ROOT"
 
-CMD="${1:?usage: patch_series.sh gen|verify <base-tag>}"
-BASE="${2:?base tag required (an upstream release tag, e.g. v0.36.0)}"
+if [ $# -lt 2 ]; then
+  echo "usage: patch_series.sh gen|verify <base-tag> (an upstream release tag, e.g. v0.36.0)" >&2
+  exit 2
+fi
+CMD="$1"
+BASE="$2"
 SERIES_DIR=patches
 FORK_PATHS=(docs/xpu tools/vllm-xpu results patches)
 EXCLUDES=()
@@ -89,7 +93,11 @@ check_mixed_and_subjects() {
     esac
     if [ "$kinds" = product ]; then
       subject=$(git log -1 --format=%s "$c")
-      if ! [[ "$subject" =~ ^\[[^]]]+\] ]]; then
+      # The tag is matched with bracket expressions. Bash consumes the
+      # backslash of `\]` in an unquoted `[[ =~ ]]` pattern word, so
+      # an escaped bracket is not written the way it is processed; `[[]` and
+      # `[]]` are, and a mistyped bracket in a pattern fails every subject.
+      if ! [[ "$subject" =~ ^[[][A-Za-z0-9/]+[]] ]]; then
         echo "FAIL subject: $c '$subject' lacks a bracketed tag"
         bad=1
       fi

@@ -58,6 +58,20 @@ hypothesis.
   and would have failed upstream's own words. Extend upstream's own
   configuration, and prove a configuration fix against upstream's bytes,
   not only against the file it was written for.
+- **A gate is never trusted before its passing arm has run.** The series
+  gate's subject pattern held one bracket too many (`^\[[^]]+]\]`: a
+  bracket expression, a literal bracket, and a quantifier, which matches
+  only a one-character tag), so it failed every subject, and nothing had
+  ever run it over a tagged product commit before the first one landed. The
+  first cause written for it was also wrong: a summary's rendering of the
+  line had dropped a bracket, and the backslash bash consumes from `\]` in
+  an unquoted `[[ =~ ]]` pattern word was blamed, until a probe of the
+  well-formed escaped pattern over the real subjects matched every one and
+  `od -c` of the line showed the third bracket. Read a pattern's bytes,
+  never a rendering of them; write a literal bracket as a bracket expression
+  (`[[]`, `[]]`), which is processed the way it is written; and prove every
+  gate with its twin, green over the fixed bytes and red over the broken
+  ones, before it gates anything.
 
 ## Measurement
 
