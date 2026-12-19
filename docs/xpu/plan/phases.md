@@ -98,14 +98,19 @@ Conventions used below:
   1. Why upstream's recipe requires `--enforce-eager` on this hardware: the
      recipe's own sentence on its Intel XPU block ("`--enforce-eager` is
      required on this backend"), the related issues and PRs, and the capture
-     limits of the breakable XPU graph at the tag (item 4).
+     limits of the breakable XPU graph at the tag (item 4). Done
+     (2026-12-19): the sentence is the state of an image older than the
+     graph default of PR #51600, which is in the tag's history; the stock
+     posture and its capture limits are recorded in the ledger
+     ([alignment-ledger.md](../registry/alignment-ledger.md#the-stock-posture-at-the-tag)).
   1. The XPU recipe posture upstream publishes for `Qwen/Qwen3.8-27B` on
      `arc_pro_b70` (read 2026-12-19: the base BF16 checkpoint,
      `--tensor-parallel-size 4 --enforce-eager`, `VLLM_USE_RUST_FRONTEND=1`,
      `--enable-auto-tool-choice --tool-call-parser qwen3_coder
      --reasoning-parser qwen3 --mm-encoder-tp-mode data`): what each flag is
      for at the tag, which of them the two-card host keeps, and why the
-     recipe names the base checkpoint and not the FP8 one.
+     recipe names the base checkpoint and not the FP8 one. Done (2026-12-19),
+     the same ledger section (the serve-flags table and the variant read).
   1. The XPU supported-models page at the tag
      (`docs/models/hardware_supported_models/xpu.md:76-88`), which the plan
      had not cited: it lists `Qwen/Qwen4-35B-A3B-FP8`, tested upstream on

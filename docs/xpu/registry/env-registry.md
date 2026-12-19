@@ -29,10 +29,14 @@ Read from `vllm/envs.py` at the base tag.
 | `VLLM_XPU_USE_SAMPLER_KERNEL` | `1` | Fused XPU top-p/top-k sampling kernel; `0` disables it |
 | `VLLM_XPU_INC_WNA16_BACKEND` | `auto` (one of `auto`, `ark`, `w4a16`, `w4a8`) | Kernel backend for INC weight-only intN linear layers on XPU |
 | `VLLM_LOGGING_LEVEL` | `INFO` | Python log level of every vLLM logger; the diagnostics' switch |
+| `VLLM_USE_BREAKABLE_CUDAGRAPH` | unset: on by default for the Qwen3.5 family and the Qwen4 architectures on XPU (`vllm/config/vllm.py:192-194`, `:977-1001`) | The breakable XPU graph; `0` opts out and `1` forces it on. The fork's postures leave it unset, and a graph-off posture is the engine argument (`--enforce-eager`, or `cudagraph_mode` `NONE`), never the variable |
+| `VLLM_USE_RUST_FRONTEND` | `False` (`vllm/envs.py:187`); automatic on `main` (line 189 there) | Selects the Rust serve frontend (`vllm/entrypoints/cli/serve.py:80-82`), never the engine. Upstream's Qwen3.8-27B recipe sets it to `1`; the fork keeps it in the recipe posture, as published, and leaves it unset in its own postures |
 
 A variable upstream had at an older tag and removed is not revived:
 `VLLM_XPU_ENABLE_XPU_GRAPH` (present at v0.30.0) is gone; graphs are
-selected through `--compilation-config '{"cudagraph_mode": ...}'`.
+selected through `--compilation-config '{"cudagraph_mode": ...}'`, the
+breakable switch above, or `--enforce-eager`. The stock graph posture is
+censused in the ledger ([alignment-ledger.md](alignment-ledger.md#the-stock-posture-at-the-tag)).
 
 ## Predecessor variables and their disposition
 

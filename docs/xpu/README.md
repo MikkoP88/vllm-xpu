@@ -48,7 +48,11 @@ image only by the patch series applied to the source.
    `--tensor-parallel-size 4`; on this fork's two-card host the same posture
    is `--tensor-parallel-size 2`. The plan's baseline phase
    ([plan/phases.md](plan/phases.md), P0.3) measures this posture on the
-   stock image before any patch lands.
+   stock image before any patch lands. At this tag the model captures a
+   breakable XPU graph by default; the recipe's eager requirement predates
+   that default ([the census](registry/alignment-ledger.md#the-stock-posture-at-the-tag)),
+   and the build spike (P0.2) runs the posture with and without
+   `--enforce-eager`.
 
    ```bash
    docker run --rm --device /dev/dri \

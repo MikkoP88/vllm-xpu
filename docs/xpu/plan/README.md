@@ -98,13 +98,15 @@ the tree carries, among others:
 - The model recipes: `Google/gemma-4-31B-it` verified on `arc_pro_b60` and
   `arc_pro_b70` with no base arguments
   (`recipes/models/Google/gemma-4-31B-it.yaml:20-30`); `Qwen/Qwen3.8-27B`
-  verified on `arc_pro_b70` (`recipes/models/Qwen/Qwen3.8-27B.yaml:32`),
-  where the XPU override adds `--enforce-eager` (`:295-299`).
+  verified on `arc_pro_b70` (`recipes/models/Qwen/Qwen3.8-27B.yaml:31-32`),
+  where the XPU override adds `--enforce-eager`
+  (`recipes/models/Qwen/Qwen3.8-27B.yaml:295-298`); the census of why is in
+  the ledger ([alignment-ledger.md](../registry/alignment-ledger.md#the-stock-posture-at-the-tag)).
 - The breakable XPU graph: `use_breakable_cudagraph`
   (`vllm/config/compilation.py:767`), `VLLM_USE_BREAKABLE_CUDAGRAPH`
   (`vllm/envs.py:201`), on by default on XPU for the Qwen3.5 family and the
-  Qwen4 architectures (`vllm/config/vllm.py:96`, `:192-193`), auto-enabled
-  with the compile mode set to none (`:978-1000`).
+  Qwen4 architectures (`vllm/config/vllm.py:96`, `:192-194`), auto-enabled
+  with the compile mode set to none (`vllm/config/vllm.py:977-1001`).
 - NVFP4 on XPU as software format conversions only: the Qwen4 attention's
   NVFP4 KV cache (`vllm/models/qwen4_exp/xpu/qsa.py:183-188`, `:235-246`;
   `vllm/models/qwen4_exp/xpu/ops/qsa_nvfp4.py`) and the n-gram tables
