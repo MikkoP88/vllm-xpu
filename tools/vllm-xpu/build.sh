@@ -13,7 +13,12 @@
 # base of the patch series; a fork release tag rel/xpu-... is never the base)
 # and <sha8> the HEAD commit. A tree with uncommitted changes to tracked files
 # is refused unless FORCE=1: an image must be rebuildable from a commit.
-# MAX_JOBS defaults to 16, as in upstream's CI build.
+#
+# The wheel's build parallelism is upstream's own: setup.py reads the MAX_JOBS
+# environment variable (unset: one job per CPU), inside the build container.
+# The two --build-arg lines below are upstream's build line verbatim
+# (.buildkite/image_build/image_build_xpu.sh passes the same two); the XPU
+# Dockerfile declares neither name, so both go unconsumed and set nothing.
 set -euo pipefail
 REPO_ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 cd "$REPO_ROOT"
@@ -49,10 +54,12 @@ if [ -n "$(git status --porcelain --untracked-files=no)" ]; then
 fi
 IMAGE="${IMAGE:-vllm-xpu:${BASE_TAG}-${SHA8}${DIRTY}}"
 
-echo "build.sh: $IMAGE (base $BASE_TAG, commit $COMMIT, max_jobs ${MAX_JOBS:-16})"
+echo "build.sh: $IMAGE (base $BASE_TAG, commit $COMMIT)"
+# Upstream's build line, verbatim (image_build_xpu.sh, the no-base-image
+# fallback): the Dockerfile declares neither arg, so neither changes the image.
 docker build \
   --file docker/Dockerfile.xpu \
-  --build-arg "max_jobs=${MAX_JOBS:-16}" \
+  --build-arg max_jobs=16 \
   --build-arg "buildkite_commit=${COMMIT}" \
   "${BUILD_ARGS[@]}" \
   --tag "$IMAGE" \

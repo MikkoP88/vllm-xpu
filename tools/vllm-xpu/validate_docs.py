@@ -5,7 +5,10 @@
 Checks every fork-owned markdown page the way a renderer or a fresh
 reader would: links and anchors resolve, tables are well formed, heading
 levels do not jump, code fences balance, the format is clean, and every
-entry of docs/xpu/.nav.yml points at a file that exists.
+entry of docs/xpu/.nav.yml points at a file that exists. The fork's
+AGENTS.md stays under upstream's 300-line guide budget and the upstream
+root AGENTS.md (an upstream file the fork's wiring commit adds one line to)
+under 200.
 
 Usage:
     python tools/vllm-xpu/validate_docs.py [options]
@@ -165,13 +168,30 @@ def check_file(path: Path, root: Path, f: Findings) -> None:
     if "\t" in text:
         f.err(rel, 0, "tab characters present (use spaces)")
 
-    # Agent-guide line budget (the fork's own entry guide + the upstream root).
+    # Agent-guide line budget of the fork's own entry guide. (The upstream
+    # root guide is an upstream file the fork's wiring commit adds one line
+    # to; only its budget is the fork's to hold: check_root_budget.)
     if rel == FORK_DOC_ROOT / "AGENTS.md" and len(lines) > AGENT_GUIDE_BUDGET:
         f.err(rel, 0, f"{len(lines)} lines > {AGENT_GUIDE_BUDGET} budget")
-    if rel == Path("AGENTS.md") and len(lines) > ROOT_AGENT_GUIDE_BUDGET:
-        f.err(rel, 0, f"{len(lines)} lines > {ROOT_AGENT_GUIDE_BUDGET} budget")
 
     f.note_pass(rel)
+
+
+def check_root_budget(root: Path, f: Findings) -> None:
+    """Hold the upstream root AGENTS.md under its budget.
+
+    Its content is upstream's and is never checked here (the fork adds one
+    guide-list line to it); only the line budget of the file the fork
+    touches is the fork's to hold.
+    """
+    path = root / "AGENTS.md"
+    if not path.is_file():
+        return
+    n_lines = len(path.read_text(encoding="utf-8", errors="replace").splitlines())
+    if n_lines > ROOT_AGENT_GUIDE_BUDGET:
+        f.err(
+            Path("AGENTS.md"), 0, f"{n_lines} lines > {ROOT_AGENT_GUIDE_BUDGET} budget"
+        )
 
 
 def check_target(
@@ -189,15 +209,17 @@ def check_target(
         return
 
     file_part, _, anchor = target.partition("#")
+    # Targets are relative to the page, and the page is under --root (never
+    # the process cwd: --root must mean what it says).
     if file_part:
-        resolved = (rel.parent / file_part).resolve()
+        resolved = (root / rel.parent / file_part).resolve()
         if not resolved.exists():
             f.err(rel, line, f"{'image' if image else 'link'} target missing: {target}")
             return
         is_md = resolved.is_file() and resolved.suffix == ".md"
         if anchor and is_md and anchor not in file_anchors(resolved):
             f.err(rel, line, f"anchor #{anchor} not found in {file_part}")
-    elif anchor and anchor not in file_anchors(rel.resolve()):
+    elif anchor and anchor not in file_anchors((root / rel).resolve()):
         f.err(rel, line, f"anchor #{anchor} not found in this file")
 
 
@@ -233,10 +255,11 @@ def main() -> int:
 
     fork_docs = sorted((root / FORK_DOC_ROOT).rglob("*.md"))
     if not fork_docs:
-        print(f"validate_docs: no docs under {FORK_DOC_ROOT}")
+        print(f"validate_docs: no docs under {FORK_DOC_ROOT.as_posix()}")
         return 1
     for p in fork_docs:
         check_file(p, root, f)
+    check_root_budget(root, f)
     nav_n = check_nav(root, f)
 
     checked = len(fork_docs)
