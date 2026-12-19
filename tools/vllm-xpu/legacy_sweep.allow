@@ -1,0 +1,9 @@
+# tools/vllm-xpu/legacy_sweep.allow -- lines that may carry a name.
+#
+# A line without a TAB is a phrase, plain text and case-insensitive, removed
+# from every line before the name test. A line of the form
+#   <path ERE> <TAB> <line ERE> <TAB> <reason>
+# skips the matching lines of the matching files; each prints as ALLOWED.
+intel arc
+arc pro
+arc_pro_b70

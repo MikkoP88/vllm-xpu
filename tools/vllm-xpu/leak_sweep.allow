@@ -1,0 +1,10 @@
+# tools/vllm-xpu/leak_sweep.allow -- false positives, each with a reason.
+# One entry per line: <pattern name> <TAB> <path ERE> <TAB> <reason>.
+# The name is one of the sweep's pattern names (rfc1918, root-at-host,
+# private-key, sshpass, password-assign, token-prefix, local); the path
+# matches the whole repository-relative path. One pattern, one file: a
+# hit under any other pattern still fires. An entry without a reason is
+# a defect: an allowlist that hides a real leak is worse than a noisy
+# sweep.
+sshpass	^tools/vllm-xpu/leak_sweep\.sh$	the sweep's own pattern list and comments name what it matches
+sshpass	^tools/vllm-xpu/leak_sweep\.allow$	the allow file names the pattern its entries allow
