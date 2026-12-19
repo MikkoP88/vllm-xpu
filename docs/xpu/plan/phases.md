@@ -155,9 +155,10 @@ Conventions used below:
   [README.md](../README.md).
 - **Gate.** `pre-commit run`, `python tools/vllm-xpu/validate_docs.py`,
   `tools/vllm-xpu/leak_sweep.sh`, `tools/vllm-xpu/legacy_sweep.sh`, and
-  `tools/vllm-xpu/patch_series.sh verify <tag>` are all green; the first
-  commits are pushed to `origin` and, once the owner has created it, to the
-  GitHub fork.
+  `tools/vllm-xpu/patch_series.sh verify <tag>` are all green, and every
+  gate's twin (`tools/vllm-xpu/patch_series_twin.sh`) is green twice with
+  byte-identical output; the first commits are pushed to `origin` and, once
+  the owner has created it, to the GitHub fork.
 
 ## P2: Platform, graph, and scheduler core
 
