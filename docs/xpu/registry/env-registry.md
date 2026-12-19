@@ -1,0 +1,75 @@
+# Environment variable registry
+
+Every environment variable the fork adds, reuses, or refuses, in one place.
+A variable that is not here does not exist for the fork: an unlisted variable
+in a launch script fails review ([rules.md](../rules.md) L7). The rules that
+govern names are in [naming.md](../naming.md).
+
+A user-facing knob is an engine argument first. A variable exists only for
+behavior a config field cannot express, is named `VLLM_XPU_<THING>`, and is
+declared at both of `vllm/envs.py`'s sites: a typed constant in the
+`if TYPE_CHECKING:` block and the `environment_variables` entry.
+
+## Variables the fork adds
+
+None yet. A phase that proves it needs one adds a row here in the same
+change, with the upstream read that shows no config field covers it.
+
+| Name | Default | Declared at | Semantics | Evidence | Predecessor name |
+| ---- | ------- | ----------- | --------- | -------- | ---------------- |
+
+## Upstream variables the fork reuses verbatim
+
+Read from `vllm/envs.py` at the base tag.
+
+| Name | Default | Meaning |
+| ---- | ------- | ------- |
+| `VLLM_XPU_PP_MICROBATCH` | `1` | Pipeline-parallel decode microbatching on XPU; `0` disables it |
+| `VLLM_XPU_SUPPORT_FP8_QUERY` | unset (`None`) | Whether XPU attention takes an FP8 query; when unset, on for Xe3p only (`XPUPlatformBase.support_fp8_query`, `vllm/platforms/xpu.py`) |
+| `VLLM_XPU_USE_SAMPLER_KERNEL` | `1` | Fused XPU top-p/top-k sampling kernel; `0` disables it |
+| `VLLM_XPU_INC_WNA16_BACKEND` | `auto` (one of `auto`, `ark`, `w4a16`, `w4a8`) | Kernel backend for INC weight-only intN linear layers on XPU |
+| `VLLM_LOGGING_LEVEL` | `INFO` | Python log level of every vLLM logger; the diagnostics' switch |
+
+A variable upstream had at an older tag and removed is not revived:
+`VLLM_XPU_ENABLE_XPU_GRAPH` (present at v0.30.0) is gone; graphs are
+selected through `--compilation-config '{"cudagraph_mode": ...}'`.
+
+## Predecessor variables and their disposition
+
+The predecessor declared 22 variables in its `envs.py` and read more inline.
+None enters the fork under its old name; the third column is the upstream
+mechanism that replaces it, and the phase that proves the replacement is the
+evidence.
+
+| Predecessor variable | What it did | Replaced by | Phase |
+| -------------------- | ----------- | ----------- | ----- |
+| `ARC_MXFP8_MODE` | MXFP8 weight-only mode (`w8a16`) | `--quantization mxfp8` with `--quantization-config`; an omitted activation is the scheme's default, `activation: null` requests weight-only (`vllm/config/quantization.py:116`) | P5 |
+| `ARC_MXFP4_MODE` | MXFP4 weight-only mode (`w4a16`) | `--quantization mxfp4`; the activation dtype follows `--linear-backend` (`docs/features/quantization/online.md`) | P5 |
+| `VLLM_ARC_FP8_W8A16_DISABLE` | Disable the FP8 weight-only linear | kernel selection through each kernel's own implementation checks | P5 |
+| `VLLM_ARC_WARMUP_DISABLE` | Skip the boot warmup | the warmup framework (`vllm/model_executor/warmup/`); a measurement toggles warmup locally, never as a product knob | P3 |
+| `VLLM_ARC_GRAPH_EXEC_DB` | Double-buffer the captured graph execution | `cudagraph_mode` and the XPU model runner | P2 |
+| `VLLM_ARC_XG_COMPACT`, `VLLM_ARC_COMPACT_GDN` | Compact graph capture for the hybrid model | the model runner's capture | P2 |
+| `VLLM_ARC_GDN_FASTPATH_DISABLE` | Disable the GDN metadata fast path | the model runner's metadata path | P4 |
+| `VLLM_ARC_R35_TAIL_SPLIT`, `VLLM_ARC_TQ_MQ_SPLITS`, `VLLM_ARC_TQ_SPEC_FIX` | Scheduler tail split; spec-decode attention splits; spec-decode fix | `vllm/v1/core/sched/`, upstream's XPU MTP fixes | P4 |
+| `VLLM_ARC_TQ_VERIFY_MODE` | Speculative verify mode | a test, not a knob | P4 |
+| `VLLM_ARC_LOOKUP_ELIDE`, `VLLM_ARC_LOOKUP_MEMO` | Attention and MTP lookup elision and memoization | the attention and MTP paths | P2 |
+| `VLLM_ARC_GMU_RELAX` | Relax the memory-utilization headroom | `--gpu-memory-utilization` and the platform's headroom | P2 |
+| `VLLM_ARC_YIELD_TOKENS`, `VLLM_ARC_ASYNC` | Scheduler yield and async output | the scheduler's async output path | P2 |
+| `VLLM_ARC_LMC_ASYNC_STORE`, `VLLM_ARC_LMC_EVSYNC`, `VLLM_ARC_LMC_HMA`, `VLLM_ARC_LMC_MAMBA_SNAP`, `VLLM_ARC_LMC_MX_GATE`, `VLLM_ARC_LMC_TORCH_KV`, `VLLM_ARC_LMC_KVTAG` | LMCache store, eviction sync, hybrid memory allocator, mamba snapshot, MX gate, torch KV transfer, KV tag | `--kv-transfer-config` (`kv_connector`, `kv_connector_extra_config`), `LMCacheConnectorV1`, `OffloadingConnector`; a setting that survives becomes a `kv_connector_extra_config` key with an upstream-style name | P6 |
+| `LMC_BOUNDARY_KEEP`, `LMC_BOUNDARY_CAP` (inline) | Mamba boundary capture registry limits | the boundary store trigger of `OffloadingConnector` | P6 |
+| `ARC_SKINNY_M` | Skinny-M GEMM dispatch | the linear kernel wrappers | P8 |
+| `ARC_TRACE_FLIP`, `ARC_STEP_TRACE`, `ARC_STEP_TRACE_FILE`, `ARC_AR_TRACE`, `ARC_AR_TRACE_FILE`, `ARC_SNAP_PROBE`, `ARC_MXKV_*` (about 27 debug knobs), `ARC_LMC`, `ARC_LMC_MX_*`, `ARC_GRAPH_*`, `ARC_FP8_CONT`, `ARC_PLE_CACHE_GB`, `ARC_INDEXER_KV_DTYPE`, `ARC_DENSE_FA_ESIMD_SO` | Traces, probes, and dumps | `vllm/profiler/`, the torch profiler, `VLLM_LOGGING_LEVEL`; whatever remains is tooling under `tools/vllm-xpu/` with the `VLLM_TEST_XPU_` prefix, never product code | P1 onward |
+
+## Tooling variables
+
+Validation runners may read variables of their own, named
+`VLLM_TEST_XPU_<THING>`: upstream's test-time family is `VLLM_TEST_<THING>`
+(`VLLM_TEST_DEVICE`, set to `xpu` by every Intel job; `VLLM_TEST_COMMANDS`,
+the command list a job passes into the image; `VLLM_TEST_MODEL`), and the
+`VLLM_TEST_XPU_` prefix has no upstream variable at the tag or on `main`.
+They are documented in the runner's header and are never read by anything
+under `vllm/`.
+
+| Name | Read by | Meaning |
+| ---- | ------- | ------- |
+| `VLLM_TEST_XPU_HOST` | the runners that drive the hardware host | The host to reach, as `user@host`; never a default and never written into a tracked file |
