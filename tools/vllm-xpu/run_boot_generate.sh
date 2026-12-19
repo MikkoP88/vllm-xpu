@@ -156,12 +156,13 @@ served_id() {
   curl -s -m 10 "$BASE_URL/v1/models" 2>/dev/null | jq -r '.data[0].id // empty' 2>/dev/null
 }
 
-# The used memory of one card in MiB, as xpu-smi's MEMORY dump prints it
-# (the data line's fifth field); empty when the read failed, which the
-# quiesce treats as "not free", never as zero.
+# The used memory of one card in whole MiB, as xpu-smi's MEMORY dump prints
+# it: the data line's fifth field is a fraction (43.08203125 for 43 MiB), so
+# the reader truncates it to the whole number; empty when the read failed,
+# which the quiesce treats as "not free", never as zero.
 mem_used_mib() {
   xpu-smi dump --device "$1" --metrics MEMORY --number 1 2>/dev/null \
-    | tail -1 | awk -F',' '{gsub(/[[:space:]]/, "", $5); print $5}'
+    | tail -1 | awk -F',' '$5 ~ /[0-9]/ {printf "%d", $5}'
 }
 
 # Wait until both cards are below MEM_FREE_MIB, then settle. The log
