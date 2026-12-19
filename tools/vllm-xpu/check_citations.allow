@@ -1,0 +1,50 @@
+# Citations the base tag cannot know, one token per line, each with the
+# reason it is allowed. Read by tools/vllm-xpu/check_citations.py. A token
+# here is accepted wherever a fork document cites it; a line written
+# !path is a citation of absence: the gate fails when that path exists at
+# the tag or in the fork.
+
+# Planned fork files, created by the phase named in plan/phases.md
+docs/xpu/changelog.md
+docs/xpu/patches/
+patches/
+results/
+tools/vllm-xpu/run_boot_generate.sh
+tools/vllm-xpu/run_boot_generate_twin.sh
+tools/vllm-xpu/run_battery.sh
+tools/vllm-xpu/run_battery_twin.sh
+
+# Produced at validation time: the verdict file every bank directory
+# carries (the results convention in docs/xpu/validation.md)
+VERDICT.md
+
+# Untracked machine-local files, never in a clone
+CLAUDE.local.md
+tools/vllm-xpu/leak_sweep.local
+
+# Container image names, not paths (docs/deployment/docker.md:33-34 at
+# the tag writes both without a tag)
+vllm/vllm-xpu
+vllm/vllm-openai-xpu
+
+# Flags of other tools the documents quote: docker run, pre-commit
+--device
+--entrypoint
+--files
+--ipc
+--privileged
+--rm
+--shm-size
+
+# A fork runner's variable of the tooling family VLLM_TEST_XPU_<THING>
+# (registry/env-registry.md); no upstream variable carries the prefix,
+# and the runners that read it land with P0
+VLLM_TEST_XPU_HOST
+
+# A predecessor environment variable removed upstream; recorded as not
+# reused in naming.md and in the environment registry
+VLLM_XPU_ENABLE_XPU_GRAPH
+
+# Cited as absent
+!tests/platform/
+!_typos.toml

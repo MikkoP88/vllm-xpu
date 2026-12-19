@@ -4,6 +4,12 @@
 # from every line before the name test. A line of the form
 #   <path ERE> <TAB> <line ERE> <TAB> <reason>
 # skips the matching lines of the matching files; each prints as ALLOWED.
+# This file is swept like any other fork file: a phrase line is removed
+# before the test, but a line pattern that spelled a name out would be a
+# hit here, so it spells the name as a bracket expression (rad[i]ance).
 intel arc
 arc pro
+# Upstream's recipe keys for the two Intel cards (the hardware_overrides
+# blocks of recipes/models/*.yaml)
+arc_pro_b60
 arc_pro_b70
