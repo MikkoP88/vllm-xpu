@@ -31,6 +31,8 @@
 #   POS_DETERMINISTIC  a second POS_GREEN run prints the same bytes
 #   POS_GREEN_ARGS    (with POS_GREEN) every posture is served with the
 #                      arguments its name claims
+#   POS_REASONING_FIELD (with POS_GREEN) an answer whole in the chat
+#                      protocol's "reasoning" field is a real generation
 #   NEG_IMAGE_UNSET    a required input missing: refused, device untouched
 #   NEG_OUT_NOT_EMPTY  the leg directory holds a file
 #   NEG_IMAGE_MISSING  the image is absent
@@ -70,6 +72,9 @@
 #                      model root (the second host launch's bytes): every
 #                      posture's engine exits at once under this stub, and
 #                      no container line carries the mount
+#   DEFECT_REASONING_FIELD a copy of the runner whose text filter reads
+#                      "content" and "reasoning_content" only (the fourth
+#                      host launch's bytes) judges that answer empty
 # Exit 0 = every arm as expected; exit 1 = an arm deviated. The output of
 # a green run is deterministic, so two runs are compared byte for byte
 # before the runner or this twin is committed (L19).
@@ -296,6 +301,8 @@ case "$url" in
     if [ -z "$model" ]; then fail=1
     elif { [ "$up" = 1 ] && grep -q "^$current$" "$ST/gen_fail" 2>/dev/null; } || { [ "$up" = 0 ] && [ -e "$ST/gen_fail_reference" ]; }; then
       body='{"choices":[{"message":{"content":"","reasoning_content":""}}],"usage":{"completion_tokens":0}}'
+    elif [ "$up" = 1 ] && grep -q "^$current$" "$ST/gen_reasoning" 2>/dev/null; then
+      body='{"choices":[{"message":{"content":null,"reasoning":"2, 3, 5 done."}}],"usage":{"completion_tokens":8}}'
     else body='{"choices":[{"message":{"content":"2, 3, 5 done.","reasoning_content":""}}],"usage":{"completion_tokens":8}}'; fi
     ;;
   */v1/completions)
@@ -387,10 +394,10 @@ mk_state() {  # a fresh state: the reference engine up, the canned logs in place
   echo reference-stub >"$ST/reference_name"
   echo "$1" >"$ST/reference_model"
   canned_log qwen3.8-27b-fp8_tp2_eager "/models/qwen3.8-27b-fp8" True NONE auto
-  canned_log qwen3.8-27b-fp8_tp2_graph "/models/qwen3.8-27b-fp8" False PIECEWISE auto
+  canned_log qwen3.8-27b-fp8_tp2_graph_autolen "/models/qwen3.8-27b-fp8" False PIECEWISE auto
   canned_log qwen4-35b-a3b-fp8_tp2_autolen "/models/qwen4-35b-a3b-fp8" False PIECEWISE auto
   canned_log qwen4-35b-a3b-fp8_tp2_eager_autolen "/models/qwen4-35b-a3b-fp8" True NONE auto
-  canned_log qwen4-35b-a3b-fp8_tp2_gmu0.96_autolen "/models/qwen4-35b-a3b-fp8" False PIECEWISE auto
+  canned_log qwen4-35b-a3b-fp8_tp2_gmu0.96_maxseqs32_autolen "/models/qwen4-35b-a3b-fp8" False PIECEWISE auto
   canned_log gemma-4-31b_tp2_onlinefp8 "/models/gemma4-31b" True NONE auto
 }
 
@@ -482,10 +489,10 @@ if [ "$stub_ok" = 1 ]; then echo "STUBS_ON_PATH: _OK"; ok=$((ok + 1)); else bad=
 # ---- the arms -----------------------------------------------------------------
 
 EAGER=qwen3.8-27b-fp8_tp2_eager
-GRAPH=qwen3.8-27b-fp8_tp2_graph
+GRAPH=qwen3.8-27b-fp8_tp2_graph_autolen
 QWEN4=qwen4-35b-a3b-fp8_tp2_autolen
 QWEN4_EAGER=qwen4-35b-a3b-fp8_tp2_eager_autolen
-QWEN4_96=qwen4-35b-a3b-fp8_tp2_gmu0.96_autolen
+QWEN4_96=qwen4-35b-a3b-fp8_tp2_gmu0.96_maxseqs32_autolen
 GEMMA=gemma-4-31b_tp2_onlinefp8
 NONE=NONE
 PIECEWISE=PIECEWISE
@@ -595,11 +602,11 @@ while read -r name wanted; do
   done
 done <<EOF
 $EAGER model=/models/qwen3.8-27b-fp8 --enforce-eager
-$GRAPH model=/models/qwen3.8-27b-fp8
+$GRAPH model=/models/qwen3.8-27b-fp8 --max-model-len auto
 $QWEN4 model=/models/qwen4-35b-a3b-fp8 --max-model-len auto
 $QWEN4_EAGER model=/models/qwen4-35b-a3b-fp8 --max-model-len auto --enforce-eager
-$QWEN4_96 model=/models/qwen4-35b-a3b-fp8 --max-model-len auto --gpu-memory-utilization 0.96
-$GEMMA model=/models/gemma4-31b --quantization fp8 --enforce-eager --gpu-memory-utilization 0.9
+$QWEN4_96 model=/models/qwen4-35b-a3b-fp8 --max-model-len auto --gpu-memory-utilization 0.96 --max-num-seqs 32
+$GEMMA model=/models/gemma4-31b --quantization fp8_per_tensor --enforce-eager --gpu-memory-utilization 0.9
 EOF
 for name in $GRAPH $QWEN4 $QWEN4_96; do
   if grep -qxF -- --enforce-eager "$LEG/$name/posture.txt" 2>/dev/null; then
@@ -874,6 +881,36 @@ else
     echo "DEFECT_NO_MOUNT_LINE: FAIL -- $n_mounted container lines carry the model mount"
     bad=$((bad + 1))
   fi
+fi
+
+echo "== POS_REASONING_FIELD: an answer whole in the reasoning field is a real generation"
+# The chat protocol at the tag names the field "reasoning" and renames the
+# deprecated "reasoning_content" on the way out: the fourth host launch's
+# gemma answer came whole in it, and a reader of the other two names judged
+# the generation empty.
+mk_state reference-model
+echo "$GRAPH" >"$ST/gen_reasoning"
+run reasoning_field
+expect POS_REASONING_FIELD 0 "GENERATE_${GRAPH}_OK n_ok=1" 'RUNNER_SUMMARY ok=47 fail=0'
+
+echo "== DEFECT_REASONING_FIELD: a runner that reads content and reasoning_content only is seen"
+# The copy restores the earlier text filter; the count assertion pins the
+# substitution to exactly that line, or the proof is about other bytes.
+# shellcheck disable=SC2016
+sed -e 's/(.choices\[0\].message.reasoning \/\/ "") + //' "$REPO_RUNNER" >"$WORK/oldfilter.sh"
+# shellcheck disable=SC2016
+n_oldfilter=$(grep -c 'message\.reasoning //' "$WORK/oldfilter.sh")
+if cmp -s "$REPO_RUNNER" "$WORK/oldfilter.sh" || [ "$n_oldfilter" -ne 0 ]; then
+  echo "DEFECT_REASONING_FIELD: FAIL -- the copy still reads the reasoning field in $n_oldfilter lines"
+  bad=$((bad + 1))
+else
+  cp tools/vllm-xpu/allreduce_probe.py "$WORK/"
+  mk_state reference-model
+  echo "$GRAPH" >"$ST/gen_reasoning"
+  SCRIPT="$WORK/oldfilter.sh"
+  run oldfilter
+  SCRIPT=$REPO_RUNNER
+  expect DEFECT_REASONING_FIELD 1 "GENERATE_${GRAPH}: FAIL empty_text tokens=8" 'RUNNER_SUMMARY ok=46 fail=1' 'REFERENCE_RESTORED_OK'
 fi
 
 echo "TWIN: $ok ok, $bad failed"
