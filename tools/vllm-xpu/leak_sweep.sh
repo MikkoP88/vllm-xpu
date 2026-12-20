@@ -32,6 +32,9 @@
 # - Generic public IPv4 is NOT matched: dotted-quad version strings
 #   are indistinguishable from it by shape; check one explicitly if
 #   the need ever arises.
+# - The fork scope can outrun one command line (Windows caps it at
+#   32,767 characters): every pass scans it in batches of paths
+#   (BATCH_CHARS below), and a batch that fails to run is a scan error.
 set -uo pipefail
 cd "$(git rev-parse --show-toplevel)" || exit 2
 
@@ -77,21 +80,43 @@ scope_file() {  # $1 = tracked|staged -> NUL-separated fork-changed pathspec in 
   fi
 }
 
+# One git grep takes its pathspecs on the command line only (it has no
+# --pathspec-from-file option), and Windows caps one command line at 32,767
+# characters. The first bank put the fork scope over it: 439 files, 32.6 KiB
+# of paths, and the longest pattern made bash refuse the command (exit 126) --
+# a scan error and never "clean", but a gate that could not read its own bank.
+# The list is read here and walked in batches of at most BATCH_CHARS
+# characters of paths: half the cap, room for any pattern.
+BATCH_CHARS=16000
+
 scan() {  # scan <mode> <ERE> -> emits path:line:match; exit 0 a match, 1 none, 2+ an error
-  local -a paths=()
+  local -a paths=() batch=()
+  local batched=0 status=1 p
   case "$1" in
     untracked) git ls-files --others --exclude-standard -z >"$TMP/paths" ;;
     staged | tracked) scope_file "$1" ;;
   esac
   [ -s "$TMP/paths" ] || return 1
-  # git grep takes its pathspecs on the command line only (it has no
-  # --pathspec-from-file option), so the NUL-separated list is read here.
   mapfile -d '' -t paths <"$TMP/paths"
+  for p in "${paths[@]}"; do
+    batch+=("$p") batched=$((batched + ${#p} + 1))
+    [ "$batched" -lt "$BATCH_CHARS" ] || scan_batch "$1" "$2" || return "$?"
+  done
+  [ "${#batch[@]}" -eq 0 ] || scan_batch "$1" "$2" || return "$?"
+  return "$status"
+}
+
+scan_batch() {  # scan_batch <mode> <ERE>: one git grep over the paths held in `batch`, then empties it; a match records status 0, a failed scan returns its status
+  local rc=0
   case "$1" in
-    staged) git grep --cached -nI -E -e "$2" -- "${paths[@]}" ;;
-    tracked) git grep -nI -E -e "$2" -- "${paths[@]}" ;;
-    untracked) git grep --no-index -nI -E -e "$2" -- "${paths[@]}" ;;
-  esac
+    staged) git grep --cached -nI -E -e "$2" -- "${batch[@]}" ;;
+    tracked) git grep -nI -E -e "$2" -- "${batch[@]}" ;;
+    untracked) git grep --no-index -nI -E -e "$2" -- "${batch[@]}" ;;
+  esac || rc=$?
+  batch=() batched=0
+  [ "$rc" -le 1 ] || return "$rc"
+  [ "$rc" -eq 0 ] && status=0
+  return 0
 }
 
 sweep() {  # sweep <name> <ERE> <mode>

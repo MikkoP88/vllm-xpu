@@ -29,6 +29,9 @@
 #   NEG_SCANERR      an invalid site pattern: SCAN ERROR, exit 2
 #   NEG_NOBASE       no release tag, the probe untracked: a hit, base <none>
 #   POS_NOBASE       no release tag, nothing to find: clean, base <none>
+#   NEG_MANYFILES    a committed fork scope longer than one command line, the
+#                    probe in its last file: a tracked and a staged hit
+#   POS_MANYFILES_CLEAN  the same scope, the probe removed: clean
 # Exit 0 = every arm as expected; exit 1 = an arm deviated. The output of a
 # green run is deterministic (no path outside the scratch repository and no
 # hash is printed), so two runs are compared byte for byte before the sweep
@@ -98,6 +101,22 @@ commit_doc() {  # commit_doc <line>...: the fork document, committed on top of t
 allow_doc() {  # allow_doc: an allow entry for the fork document, in the scratch copy of the allow file
   printf 'rfc1918\t^docs/xpu/README\\.md$\ttwin fixture: the address is built at run time\n' \
     >>"$R/tools/vllm-xpu/leak_sweep.allow"
+}
+
+# A fork scope longer than one command line: 520 committed documents with
+# 70-character paths (36,400 characters; Windows caps a command line at
+# 32,767). The probe goes into the last document by sort order, so a sweep
+# that scanned only its first batch would miss it.
+MANY=docs/xpu/bank/results-2026-12-19-p0-build-spike-launch5
+many_files() {  # many_files [probe]: 520 committed documents, the probe in the last one when asked
+  local i
+  mkdir -p "$R/$MANY"
+  for i in $(seq -f '%03g' 0 519); do
+    echo "a document" >"$R/$MANY/posture-$i.json"
+  done
+  [ -z "${1:-}" ] || printf 'host %s\n' "$PROBE" >"$R/$MANY/posture-519.json"
+  git -C "$R" add "$MANY"
+  git -C "$R" commit -q -m "Twin bank"
 }
 
 show_out() {  # the captured output, indented, under a failing arm's verdict line
@@ -248,6 +267,30 @@ rm "$R/docs/xpu/notes.md"
 run
 expect POS_NOBASE 0 \
   "leak_sweep: clean (tracked + untracked + staged passes; base <none>)." \
+  "!HIT" "!SCAN ERROR"
+
+# NEG_MANYFILES: the scope of the first bank, longer than one command line.
+# The bytes that handed the whole list to one git grep could not run it at all
+# on Windows (exit 126, SCAN ERROR, exit 2). A host without the cap passes
+# those bytes here too, so the arm is proven both ways on Windows.
+mk_repo
+many_files probe
+run
+expect NEG_MANYFILES 1 \
+  "HIT     [tracked:rfc1918] $MANY/posture-519.json:1:host $PROBE" \
+  "HIT     [staged:rfc1918] $MANY/posture-519.json:1:host $PROBE" \
+  "!HIT     [untracked:" \
+  "!SCAN ERROR" \
+  "leak_sweep: 2 hit(s) -- scrub, or allowlist with a reason; do not push."
+
+# POS_MANYFILES_CLEAN continues on that repository: the probe removed from the
+# last document and committed, a long scope with nothing to find is clean.
+echo "a document" >"$R/$MANY/posture-519.json"
+git -C "$R" add "$MANY"
+git -C "$R" commit -q -m "Twin bank, clean"
+run
+expect POS_MANYFILES_CLEAN 0 \
+  "leak_sweep: clean (tracked + untracked + staged passes; base $TAG)." \
   "!HIT" "!SCAN ERROR"
 
 echo "TWIN: $ok ok, $bad failed"
