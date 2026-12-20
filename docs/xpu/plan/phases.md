@@ -188,7 +188,10 @@ Conventions used below:
   of its own: the battery drives it with plain-text completion prompts,
   because the base checkpoint carries no chat template, and records the
   decision whether an explicit `--chat-template` (`chat_template` in
-  `vllm/entrypoints/common/cli_args.py:88`) is ever used), and the fork's
+  `vllm/entrypoints/common/cli_args.py:88`) is ever used — decided
+  2026-12-20: the gemma postures pass
+  `examples/tool_chat_template_gemma4.jinja`, upstream's own file for the
+  architecture, for the non-text lane alone), and the fork's
   target posture on the stock image (the FP8 checkpoint,
   `--kv-cache-dtype fp8`, MTP with three draft tokens), so that every later
   phase compares against stock in the posture it changes. The NVFP4 KV
@@ -457,8 +460,9 @@ Conventions used below:
   completion prompts (the base checkpoint has no chat template), driven
   with upstream's recipe for its instruction-tuned twin
   (`recipes/models/Google/gemma-4-31B-it.yaml`) as the architecture-level
-  reference only: the recipe's tool-call and reasoning parsers and its
-  chat template belong to the twin and are not used, while
+  reference only: the recipe's tool-call and reasoning parsers belong to
+  the twin and are not used, its chat template is the non-text lane's route
+  alone (the decision P0.3 recorded; the base release ships none), while
   `--language-model-only` is the recipe's text-only option and the vision
   tower is served through the multimodal path; the repetition baselines
   re-derived on the stock image; the vision and video lanes per model with

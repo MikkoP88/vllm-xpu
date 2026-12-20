@@ -38,7 +38,9 @@
 #                      flags: exact lengths, greedy, the warmup, the
 #                      detailed result
 #   POS_GREEN_FILES    the leg directory holds the battery's responses and
-#                      checksums, the client's results, the rate lines
+#                      checksums, the client's results, the rate lines;
+#                      the asset leads every non-text request
+#   POS_MEDIA_FIRST  the asset-order pin, proven both ways
 #   POS_REASONING_FIELD an answer whole in the chat protocol's "reasoning"
 #                      field is a real generation
 #   NEG_IMAGE_UNSET    a required input missing: refused, device untouched
@@ -96,6 +98,31 @@
 #   DEFECT_REASONING_FIELD a copy of the runner whose text filter reads
 #                      "content" and "reasoning_content" only judges that
 #                      answer empty
+#   DEFECT_NO_WINDOW   a copy of the runner whose published posture names
+#                      no window boots green over the stubs; the argument
+#                      census alone sees it
+#   DEFECT_NO_SEQS     a copy of the runner whose target posture names no
+#                      sequence bound boots green over the stubs; the
+#                      argument census alone sees it
+#   DEFECT_ARG_ASSET   a copy of the runner whose asset rides jq's argument
+#                      list reds every video lane over the real asset sizes
+#                      with the host leg's own line; the image lanes stay
+#                      green
+#   DEFECT_NO_TEMPLATE a copy of the runner whose gemma postures name no
+#                      template: both gemma non-text lanes red with the
+#                      stock server's own answer; the Qwen lanes stay green
+#   DEFECT_SPELLING    a copy of the runner that assigns two asset names
+#                      their readers spell otherwise: the variable census
+#                      names exactly those two; the runner itself, none
+#   VAR_CENSUS         the runner assigns no name it never reads
+#   DEFECT_FLAG_SYNC   a copy of the runner whose preflight list lacks one
+#                      flag the command passes: the flag census names it
+#   FLAG_SYNC          every flag the rate lanes pass is in the list
+#   DEFECT_EMBEDDED_NAME a copy of the runner whose video generator imports
+#                      a class the tag never had: the import census names
+#                      that module and name alone
+#   EMBEDDED_IMPORTS   every name the embedded programs import exists at
+#                      the tag
 # Exit 0 = every arm as expected; exit 1 = an arm deviated. The output of
 # a green run is deterministic, so two runs are compared byte for byte
 # before the runner or this twin is committed (L19).
@@ -187,15 +214,20 @@ case "$cmd" in
     fi
     if [ "$entry" = cat ]; then
       # the image's copy of this repository (the final stage copies it to
-      # /vllm-workspace): the non-text lane's image comes from it
+      # /vllm-workspace): the non-text lane's image comes from it, at the
+      # size the third host leg measured (4120 bytes)
       if [ -e "$ST/asset_missing" ]; then echo "stub: no such file in the image" >&2; exit 1; fi
       printf 'stub-png\n'
+      head -c 4111 /dev/zero | tr '\0' p
       exit 0
     fi
     if [ "$entry" = python3 ]; then
-      # the synthetic video from the client's generator inside the image
+      # the synthetic video from the client's generator inside the image, at
+      # the size the third host leg measured (148317 bytes; its base64 is
+      # 197756, past the 128 KiB Linux allows one argument)
       if [ -e "$ST/video_missing" ]; then echo "stub: cv2 unavailable" >&2; exit 1; fi
       printf 'stub-mp4\n'
+      head -c 148308 /dev/zero | tr '\0' m
       exit 0
     fi
     if [ "$entry" = vllm ]; then
@@ -287,6 +319,17 @@ case "$cmd" in
     echo "$n" >"$ST/last_container"
     p=${n%-[ab]}
     if [ -e "$ST/window.$p" ]; then cp "$ST/window.$p" "$ST/served_window"; else echo 262144 >"$ST/served_window"; fi
+    # the template the engine was served with, or none: the stock server
+    # refuses a chat request to a template-less checkpoint unless the line
+    # names one (the third host leg's gemma bytes; vllm/renderers/hf.py at
+    # the tag); the base gemma checkpoint is the template-less one
+    rm -f "$ST/served_template" "$ST/served_templateless"
+    ta_prev=0
+    for ta in "${bench_args[@]:1}"; do
+      if [ "$ta_prev" = 1 ]; then echo "$ta" >"$ST/served_template"; ta_prev=0; fi
+      [ "$ta" = --chat-template ] && ta_prev=1
+    done
+    case "$model" in */gemma4-31b) touch "$ST/served_templateless" ;; esac
     if [ -e "$ST/kern_delta" ]; then echo "Engine reset on stub card" >>"$ST/dmesg_lines"; fi
     cid="c0ffee$(printf '%s' "$name" | cksum | cut -c1-8)"
     echo "$n" >"$ST/idmap.$cid"
@@ -392,8 +435,15 @@ case "$url" in
     ;;
   */v1/chat/completions)
     if [ -z "$model" ]; then fail=1
+    # an empty body gets the server's own answer (the third host leg's
+    # video_url_response.json, byte for byte)
+    elif [ -z "$body" ]; then code=400; body='{"error":{"message":"Failed to parse the request body as JSON: EOF while parsing a value at line 1 column 0","type":"Bad Request","param":null,"code":400}}'
     elif knob gen_fail || { [ "$up" = 0 ] && [ -e "$ST/gen_fail_reference" ]; }; then
       body='{"choices":[{"message":{"content":"","reasoning_content":""}}],"usage":{"completion_tokens":0}}'
+    elif [ "$up" = 1 ] && [ -e "$ST/served_templateless" ] && [ ! -e "$ST/served_template" ]; then
+      # the stock server's own answer to a template-less tokenizer (the
+      # third host leg's gemma image_url_response.json, byte for byte)
+      code=400; body='{"error":{"message":"As of transformers v4.44, default chat template is no longer allowed, so you must provide a chat template if the tokenizer does not define one.","type":"BadRequestError","param":null,"code":400}}'
     elif [[ "$body" == *'"image_url"'* ]]; then
       if knob nontext_fail_image; then code=400; body='{"error":{"message":"The chat template is not set on this tokenizer; the server needs --chat-template.","type":"BadRequestError","param":null,"code":400}}'
       else body='{"choices":[{"message":{"content":"A diagram of an attention block.","reasoning_content":""}}],"usage":{"completion_tokens":8}}'; fi
@@ -810,49 +860,53 @@ fi
 # speculative flag (a posture that silently lost an argument would boot
 # green over these stubs and red on the hardware); and the benchmark client
 # carries --trust-remote-code exactly where the posture does
-pos_args_ok=1
-while read -r name wanted; do
-  for a in $wanted; do
-    if ! grep -qxF -- "$a" "$LEG/$name/posture.txt" 2>/dev/null; then
-      echo "POS_GREEN_ARGS: FAIL -- $name is served without: $a"
-      pos_args_ok=0
-    fi
-  done
-done <<EOF
-$Q38P model=/models/qwen3.8-27b-fp8 --enforce-eager --speculative-config {"method":"mtp","num_speculative_tokens":3}
-$Q38T model=/models/qwen3.8-27b-fp8 --max-model-len --kv-cache-dtype kv_cache_dtype_expected=fp8
+pos_args_census() {  # pos_args_census <leg directory>: every FAIL line of the argument census; status 0 when there is none
+  local LEG=$1
+  pos_args_ok=1
+  while read -r name wanted; do
+    for a in $wanted; do
+      if ! grep -qxF -- "$a" "$LEG/$name/posture.txt" 2>/dev/null; then
+        echo "POS_GREEN_ARGS: FAIL -- $name is served without: $a"
+        pos_args_ok=0
+      fi
+    done
+  done <<EOF
+$Q38P model=/models/qwen3.8-27b-fp8 --enforce-eager --max-model-len --speculative-config {"method":"mtp","num_speculative_tokens":3}
+$Q38T model=/models/qwen3.8-27b-fp8 --max-model-len --max-num-seqs --kv-cache-dtype kv_cache_dtype_expected=fp8
 $Q4P model=/models/qwen4-35b-a3b-fp8 --trust-remote-code --enable-prefix-caching --max-model-len speculative_expected=none
 $Q4T model=/models/qwen4-35b-a3b-fp8 --gpu-memory-utilization --max-num-seqs --kv-cache-dtype {"method":"mtp","num_speculative_tokens":3,"index_share_for_mtp_iteration":true}
 $GMP model=/models/gemma4-31b --quantization 5120 --max-model-len
 $GMT model=/models/gemma4-31b --kv-cache-dtype fp8 kv_cache_dtype_expected=fp8
 EOF
-for name in $Q38T $Q4P $Q4T; do
-  if grep -qxF -- --enforce-eager "$LEG/$name/posture.txt" 2>/dev/null; then
-    echo "POS_GREEN_ARGS: FAIL -- $name is served with --enforce-eager"
-    pos_args_ok=0
-  fi
-done
-for name in $Q4P $GMP $GMT; do
-  if grep -qxF -- --speculative-config "$LEG/$name/posture.txt" 2>/dev/null; then
-    echo "POS_GREEN_ARGS: FAIL -- $name is served with --speculative-config"
-    pos_args_ok=0
-  fi
-done
-for name in $Q4P $Q4T $GMP $GMT; do
-  n_trc=$(grep -l -F -- '--trust-remote-code' "$LEG/$name/b/bench/"*_cmd.txt 2>/dev/null | wc -l)
-  if [ "$n_trc" -ne 8 ]; then
-    echo "POS_GREEN_ARGS: FAIL -- $name's client carries --trust-remote-code in $n_trc of 8 runs"
-    pos_args_ok=0
-  fi
-done
-for name in $Q38P $Q38T; do
-  n_trc=$(grep -l -F -- '--trust-remote-code' "$LEG/$name/b/bench/"*_cmd.txt 2>/dev/null | wc -l)
-  if [ "$n_trc" -ne 0 ]; then
-    echo "POS_GREEN_ARGS: FAIL -- $name's client carries --trust-remote-code in $n_trc runs"
-    pos_args_ok=0
-  fi
-done
-if [ "$pos_args_ok" = 1 ]; then
+  for name in $Q38T $Q4P $Q4T; do
+    if grep -qxF -- --enforce-eager "$LEG/$name/posture.txt" 2>/dev/null; then
+      echo "POS_GREEN_ARGS: FAIL -- $name is served with --enforce-eager"
+      pos_args_ok=0
+    fi
+  done
+  for name in $Q4P $GMP $GMT; do
+    if grep -qxF -- --speculative-config "$LEG/$name/posture.txt" 2>/dev/null; then
+      echo "POS_GREEN_ARGS: FAIL -- $name is served with --speculative-config"
+      pos_args_ok=0
+    fi
+  done
+  for name in $Q4P $Q4T $GMP $GMT; do
+    n_trc=$(grep -l -F -- '--trust-remote-code' "$LEG/$name/b/bench/"*_cmd.txt 2>/dev/null | wc -l)
+    if [ "$n_trc" -ne 8 ]; then
+      echo "POS_GREEN_ARGS: FAIL -- $name's client carries --trust-remote-code in $n_trc of 8 runs"
+      pos_args_ok=0
+    fi
+  done
+  for name in $Q38P $Q38T; do
+    n_trc=$(grep -l -F -- '--trust-remote-code' "$LEG/$name/b/bench/"*_cmd.txt 2>/dev/null | wc -l)
+    if [ "$n_trc" -ne 0 ]; then
+      echo "POS_GREEN_ARGS: FAIL -- $name's client carries --trust-remote-code in $n_trc runs"
+      pos_args_ok=0
+    fi
+  done
+  [ "$pos_args_ok" = 1 ]
+}
+if pos_args_census "$LEG"; then
   echo "POS_GREEN_ARGS: _OK"
   ok=$((ok + 1))
 else
@@ -902,6 +956,25 @@ check_n "qwen4 target means" 4 "$(wc -l <"$LEG/$Q4T/b/bench/means.txt")"
 check_n "non-text asset checksums" 2 "$(wc -l <"$LEG/preflight/nontext_assets_sha256.txt")"
 grep -q '"image_url":{"url":"data:image/png;base64,' "$LEG/$Q4T/a/nontext/image_url_request.json" || { echo "POS_GREEN_FILES: FAIL -- the image request carries no PNG data URL"; files_ok=0; }
 grep -q '"video_url":{"url":"data:video/mp4;base64,' "$LEG/$Q4T/a/nontext/video_url_request.json" || { echo "POS_GREEN_FILES: FAIL -- the video request carries no MP4 data URL"; files_ok=0; }
+# the whole asset is in each request: the data URL decodes to the asset the
+# leg generated, byte for byte (the stubs emit the real sizes; a nine-byte
+# stub hid the 128 KiB limit one argument meets)
+# The decoder's own status is masked: a native jq ends a raw line with CRLF,
+# which the decoder rejects after decoding, and the twin runs under pipefail.
+asset_whole() {  # asset_whole <request> <data URL prefix> <asset>: status 0 when the request's data URL decodes to the asset
+  local decoded=$WORK/asset_decoded.bin
+  jq -r --arg p "$2" '[.. | objects | .url? // empty | select(startswith($p))] | .[0] | .[($p | length):]' "$1" 2>/dev/null | tr -d '\r\n' | base64 -d >"$decoded" 2>/dev/null || true
+  cmp -s "$decoded" "$3"
+}
+asset_whole "$LEG/$Q4T/a/nontext/image_url_request.json" 'data:image/png;base64,' "$LEG/preflight/nontext_image.png" || { echo "POS_GREEN_FILES: FAIL -- the image request's data URL does not decode to the asset"; files_ok=0; }
+asset_whole "$LEG/$Q4T/a/nontext/video_url_request.json" 'data:video/mp4;base64,' "$LEG/preflight/nontext_video.mp4" || { echo "POS_GREEN_FILES: FAIL -- the video request's data URL does not decode to the asset"; files_ok=0; }
+# the asset precedes the text in every non-text request (the Gemma 4 model
+# card's documented order); the pin is proven both ways by POS_MEDIA_FIRST
+media_first() {  # media_first <request> <part>: status 0 when the part is content[0] and the text content[1]
+  [ "$(jq -r '[.messages[0].content[].type] | join(",")' "$1" 2>/dev/null | tr -d '\r')" = "$2,text" ]
+}
+media_first "$LEG/$Q4T/a/nontext/image_url_request.json" image_url || { echo "POS_GREEN_FILES: FAIL -- the image request does not lead with the asset"; files_ok=0; }
+media_first "$LEG/$Q4T/a/nontext/video_url_request.json" video_url || { echo "POS_GREEN_FILES: FAIL -- the video request does not lead with the asset"; files_ok=0; }
 grep -qx 'speculative=mtp:3' "$LEG/$Q4T/a/config_census.txt" || { echo "POS_GREEN_FILES: FAIL -- the qwen4 target census names no mtp:3"; files_ok=0; }
 grep -qx 'kv_cache_dtype=fp8' "$LEG/$GMT/a/config_census.txt" || { echo "POS_GREEN_FILES: FAIL -- the gemma target census names no fp8"; files_ok=0; }
 grep -q '"max_model_len":262144' "$LEG/$Q4T/b/identity.json" || { echo "POS_GREEN_FILES: FAIL -- the identity carries no window"; files_ok=0; }
@@ -910,6 +983,20 @@ if [ "$files_ok" = 1 ]; then
   echo "POS_GREEN_FILES: _OK"
   ok=$((ok + 1))
 else
+  bad=$((bad + 1))
+fi
+
+echo "== POS_MEDIA_FIRST: the asset-order pin, proven both ways"
+# the pin greens the green leg's own requests and reds the text-first form
+# the third host leg ran, crafted here from the leg's own request
+if media_first "$LEG/$Q4T/a/nontext/image_url_request.json" image_url \
+  && media_first "$LEG/$Q4T/a/nontext/video_url_request.json" video_url \
+  && jq '.messages[0].content = [.messages[0].content[1], .messages[0].content[0]]' "$LEG/$Q4T/a/nontext/image_url_request.json" >"$WORK/text_first_request.json" 2>/dev/null \
+  && ! media_first "$WORK/text_first_request.json" image_url; then
+  echo "POS_MEDIA_FIRST: _OK"
+  ok=$((ok + 1))
+else
+  echo "POS_MEDIA_FIRST: FAIL -- the pin does not separate the two orders"
   bad=$((bad + 1))
 fi
 
@@ -1090,8 +1177,9 @@ expect NEG_THINKING_EMPTY 1 "OUTPUT_BATTERY_${Q38P}-a: FAIL n_ok=16 of 17 first=
   'RUNNER_SUMMARY ok=72 fail=1' "NONTEXT_${Q38P}-a_OK n_ok=2"
 
 echo "== NEG_NONTEXT_IMAGE: the image request is refused; the server's reason kept"
-# the base checkpoint carries no chat template, and no posture passes one:
-# the lane is red with the server's own answer, kept in the response file
+# a knob on the qwen4 published engine refuses the image: the lane is red
+# with the server's own answer, kept in the response file (the gemma
+# postures' template route is DEFECT_NO_TEMPLATE's)
 mk_state reference-model
 echo "$Q4P-a" >"$ST/nontext_fail_image"
 run nontext_image
@@ -1484,6 +1572,156 @@ if [ -z "$got" ] && [ "$n_embed" -ge 3 ]; then
   ok=$((ok + 1))
 else
   echo "EMBEDDED_IMPORTS: FAIL -- the embedded programs import, and this tree lacks: $got (of $n_embed imports)"
+  bad=$((bad + 1))
+fi
+
+echo "== DEFECT_NO_WINDOW: a copy of the runner whose published posture names no window is seen"
+# The third host leg: the recipe's command names no window, upstream
+# validated it on four cards, and on two cards at the default utilization the
+# MTP head leaves 8.79 GiB against the 9.01 GiB one 262144-token sequence
+# needs, so the stock engine refuses to start. The stub runtime models no
+# memory: the copy boots green here, and only the argument census sees the
+# missing window. The copy drops the one argument from the published
+# posture's line; the count pins the edit to that line.
+# shellcheck disable=SC2016
+sed -e '/^    qwen3.8-27b-fp8_tp2_published)$/,/^      ;;$/ s/ --max-model-len auto//' "$REPO_RUNNER" >"$WORK/nowindow.sh"
+n_window=$(( $(grep -o -F -- '--max-model-len' "$REPO_RUNNER" | wc -l) - $(grep -o -F -- '--max-model-len' "$WORK/nowindow.sh" | wc -l) ))
+if cmp -s "$REPO_RUNNER" "$WORK/nowindow.sh" || [ "$n_window" -ne 1 ]; then
+  echo "DEFECT_NO_WINDOW: FAIL -- the copy dropped $n_window window flags, expected 1"
+  bad=$((bad + 1))
+else
+  mk_state reference-model
+  SCRIPT="$WORK/nowindow.sh"
+  run nowindow
+  SCRIPT=$REPO_RUNNER
+  expect_exact DEFECT_NO_WINDOW 0 "$GREEN_EXPECTED"
+  got=$(pos_args_census "$LEG")
+  if [ "$got" = "POS_GREEN_ARGS: FAIL -- $Q38P is served without: --max-model-len" ]; then
+    echo "DEFECT_NO_WINDOW_CENSUS: _OK"
+    ok=$((ok + 1))
+  else
+    echo "DEFECT_NO_WINDOW_CENSUS: FAIL -- the census says [$got] over the no-window leg"
+    bad=$((bad + 1))
+  fi
+fi
+
+echo "== DEFECT_NO_SEQS: a copy of the runner whose target posture names no sequence bound is seen"
+# The same leg, one posture later: with the MTP graphs the capture leaves
+# 3.32 GiB and 127 Mamba blocks against the default max_num_seqs of 256, and
+# the engine raises under full decode graphs. The copy drops the one argument
+# from the target posture's line; the stubs boot it green, and only the
+# argument census sees it.
+# shellcheck disable=SC2016
+sed -e '/^    qwen3.8-27b-fp8_tp2_target)$/,/^      ;;$/ s/ --max-num-seqs 64//' "$REPO_RUNNER" >"$WORK/noseqs.sh"
+n_seqs=$(( $(grep -o -F -- '--max-num-seqs' "$REPO_RUNNER" | wc -l) - $(grep -o -F -- '--max-num-seqs' "$WORK/noseqs.sh" | wc -l) ))
+if cmp -s "$REPO_RUNNER" "$WORK/noseqs.sh" || [ "$n_seqs" -ne 1 ]; then
+  echo "DEFECT_NO_SEQS: FAIL -- the copy dropped $n_seqs sequence bounds, expected 1"
+  bad=$((bad + 1))
+else
+  mk_state reference-model
+  SCRIPT="$WORK/noseqs.sh"
+  run noseqs
+  SCRIPT=$REPO_RUNNER
+  expect_exact DEFECT_NO_SEQS 0 "$GREEN_EXPECTED"
+  got=$(pos_args_census "$LEG")
+  if [ "$got" = "POS_GREEN_ARGS: FAIL -- $Q38T is served without: --max-num-seqs" ]; then
+    echo "DEFECT_NO_SEQS_CENSUS: _OK"
+    ok=$((ok + 1))
+  else
+    echo "DEFECT_NO_SEQS_CENSUS: FAIL -- the census says [$got] over the no-seqs leg"
+    bad=$((bad + 1))
+  fi
+fi
+
+echo "== DEFECT_ARG_ASSET: a copy of the runner whose asset rides jq's argument list is seen"
+# The third host leg: the video's base64 (197756 bytes) rode jq's command
+# line, Linux caps one argument at 128 KiB, jq died with "Argument list too
+# long", the request file was one byte and the server answered 400. The copy
+# carries the construction the leg ran, over the stubs' real asset sizes: the
+# class reproduces here, every posture's video lane reds with the leg's own
+# line, and the image lanes stay green (5496 bytes fit). The old lines are
+# passed through the environment: awk -v would expand their backslashes.
+OLD_BODY=$(cat <<'EOF'
+  body=$(jq -nc --arg m "$model" --arg part "$part" --arg url "data:$mime;base64,$(base64 < "$asset" | tr -d '\n')" \
+    '{model: $m, messages: [{role: "user", content: [{type: "text", text: "Describe what you see in one sentence."}, ({type: $part} + {($part): {url: $url}})]}], max_tokens: 128, temperature: 0, chat_template_kwargs: {enable_thinking: false}}')
+EOF
+)
+if ! OLD_BODY=$OLD_BODY awk '
+  /^  body=\$\(base64 < "\$asset" \| jq -Rnc/ { print ENVIRON["OLD_BODY"]; skip = 1; next }
+  skip == 1 { skip = 0; if ($0 !~ /^    .\{model: \$m, messages: /) off = 1; next }
+  { print }
+  END { exit off }
+' "$REPO_RUNNER" >"$WORK/argasset.sh" || cmp -s "$REPO_RUNNER" "$WORK/argasset.sh" \
+  || [ "$(grep -c -F -- '--arg url "data:' "$WORK/argasset.sh")" -ne 1 ] \
+  || [ "$(grep -c -F '[inputs]' "$WORK/argasset.sh")" -ne 0 ] || ! bash -n "$WORK/argasset.sh"; then
+  echo "DEFECT_ARG_ASSET: FAIL -- the copy is not the runner with the argument-list construction"
+  bad=$((bad + 1))
+else
+  mk_state reference-model
+  SCRIPT="$WORK/argasset.sh"
+  run argasset
+  SCRIPT=$REPO_RUNNER
+  expect DEFECT_ARG_ASSET 1 \
+    "NONTEXT_$Q38P-a: FAIL n_ok=1 of 2 video=http_400" \
+    "NONTEXT_$Q38T-a: FAIL n_ok=1 of 2 video=http_400" \
+    "NONTEXT_$Q4P-a: FAIL n_ok=1 of 2 video=http_400" \
+    "NONTEXT_$Q4T-a: FAIL n_ok=1 of 2 video=http_400" \
+    "NONTEXT_$GMP-a: FAIL n_ok=1 of 2 video=http_400" \
+    "NONTEXT_$GMT-a: FAIL n_ok=1 of 2 video=http_400"
+  n_e2big=$(printf '%s\n' "$OUT" | grep -c 'Argument list too long')
+  read -r g_ok g_fail < <(printf '%s\n' "$GREEN_EXPECTED" | sed -n 's/^RUNNER_SUMMARY ok=\([0-9]*\) fail=\([0-9]*\)$/\1 \2/p')
+  # the copy's video request is the write site's newline alone -- one byte,
+  # the third host leg's own size, never an empty file
+  if [ "$n_e2big" -eq 6 ] && printf '%s\n' "$OUT" | grep -qxF "RUNNER_SUMMARY ok=$((g_ok - 6)) fail=$((g_fail + 6))" \
+    && [ "$(wc -c <"$LEG/$Q4T/a/nontext/video_url_request.json")" -eq 1 ] \
+    && asset_whole "$LEG/$Q4T/a/nontext/image_url_request.json" 'data:image/png;base64,' "$LEG/preflight/nontext_image.png" \
+    && ! asset_whole "$LEG/$Q4T/a/nontext/video_url_request.json" 'data:video/mp4;base64,' "$LEG/preflight/nontext_video.mp4"; then
+    echo "DEFECT_ARG_ASSET_CLASS: _OK"
+    ok=$((ok + 1))
+  else
+    echo "DEFECT_ARG_ASSET_CLASS: FAIL -- jq's refusals $n_e2big of 6; the summary [$(printf '%s\n' "$OUT" | grep '^RUNNER_SUMMARY')]; the video request $(wc -c <"$LEG/$Q4T/a/nontext/video_url_request.json" 2>/dev/null) bytes"
+    bad=$((bad + 1))
+  fi
+fi
+
+echo "== DEFECT_NO_TEMPLATE: a copy of the runner whose gemma postures name no template is seen"
+# The third host leg: the base release ships no chat template and no posture
+# passed one, so the stock server refused its image request with its own
+# 400. The copy drops the flag from the two gemma postures; over the stubs'
+# stock rule both gemma lanes red with that answer and the four Qwen
+# lanes stay green.
+sed -e '/^      P_ARGS=(/s| --chat-template examples/tool_chat_template_gemma4.jinja||' "$REPO_RUNNER" >"$WORK/notemplate.sh"
+if [ "$(diff "$REPO_RUNNER" "$WORK/notemplate.sh" | grep -c '^<')" -ne 2 ] \
+  || [ "$(grep -c -E '^      P_ARGS=\(.*--chat-template' "$WORK/notemplate.sh")" -ne 0 ] || ! bash -n "$WORK/notemplate.sh"; then
+  echo "DEFECT_NO_TEMPLATE: FAIL -- the copy is not the runner without the two template flags"
+  bad=$((bad + 1))
+else
+  mk_state reference-model
+  SCRIPT="$WORK/notemplate.sh"
+  run notemplate
+  SCRIPT=$REPO_RUNNER
+  expect DEFECT_NO_TEMPLATE 1 \
+    "NONTEXT_${GMP}-a: FAIL n_ok=0 of 2 image=http_400 video=http_400" \
+    "NONTEXT_${GMT}-a: FAIL n_ok=0 of 2 image=http_400 video=http_400" \
+    "NONTEXT_${Q38P}-a_OK n_ok=2" "NONTEXT_${Q38T}-a_OK n_ok=2" "NONTEXT_${Q4P}-a_OK n_ok=2" "NONTEXT_${Q4T}-a_OK n_ok=2" \
+    'RUNNER_SUMMARY ok=71 fail=2'
+  if grep -q 'As of transformers v4.44, default chat template is no longer allowed' "$LEG/$GMP/a/nontext/image_url_response.json" \
+    && grep -q 'As of transformers v4.44, default chat template is no longer allowed' "$LEG/$GMT/a/nontext/video_url_response.json"; then
+    echo "DEFECT_NO_TEMPLATE_CLASS: _OK"
+    ok=$((ok + 1))
+  else
+    echo "DEFECT_NO_TEMPLATE_CLASS: FAIL -- the gemma responses do not carry the stock server's own message"
+    bad=$((bad + 1))
+  fi
+fi
+# the repository's runner: the flag on exactly the two gemma postures
+n_tpl=$(grep -c -E '^      P_ARGS=\(.*--chat-template examples/tool_chat_template_gemma4.jinja\)$' "$REPO_RUNNER")
+n_tpl_gemma=$(grep -B1 -E '^      P_ARGS=\(.*--chat-template' "$REPO_RUNNER" | grep -c 'MODEL_MOUNT/gemma4-31b')
+if [ "$n_tpl" = 2 ] && [ "$n_tpl_gemma" = 2 ]; then
+  echo "DEFECT_NO_TEMPLATE_CENSUS: _OK"
+  ok=$((ok + 1))
+else
+  echo "DEFECT_NO_TEMPLATE_CENSUS: FAIL -- the flag closes $n_tpl posture lines and follows $n_tpl_gemma gemma models, expected 2 and 2"
   bad=$((bad + 1))
 fi
 
