@@ -5,60 +5,58 @@ what is next. Read it at the start of every session and regenerate it at
 every phase or validation-leg boundary. It is tracked and carries no
 addresses; the machine-local facts are in the untracked `CLAUDE.local.md`.
 
-## Current position (2026-12-19)
+## Current position (2026-12-20)
 
-- **Phase.** P0, the foundation. P1 is closed and P0.1, the census, is
-  closed; P0.2, the build spike, is in progress: its runner is proven and
-  the first image is next.
+- **Phase.** P0, the foundation. P1 and P0.1 are closed, and P0.2, the build
+  spike, closed on its gate (`99850c2eb7`): the stock image boots, serves,
+  and generates once per model, and the bank is complete. P0.3, the stock
+  baseline battery, is next.
 - **Base tag.** `v0.36.0rc1` (`89a179d9`). The GA tag `v0.36.0` was not
-  published at this date (the mirror's `main` is `cde8b75cbc`, 423 commits
-  past the tag, none touching a censused file); the tag-freeze gate (P0.0)
-  is open and checks at every loop pass.
-- **Last completed step.** The P0.2 runner proof:
-  `tools/vllm-xpu/run_boot_generate.sh` boots the image under test in the
-  five postures of the spike (Qwen3.8-27B eager and with graphs, Qwen4
-  35B-A3B-FP8 with MTP, Gemma-4-31B at two memory-utilization values),
-  takes one real generation per model, censuses the posture flags from the
-  engine's own configuration line, runs the oneCCL allreduce probe
-  (`tools/vllm-xpu/allreduce_probe.py`) in the two-card ring posture at
-  the chain end, and restores the reference engine through the host's
-  recipe. Its whole-runner twin (`run_boot_generate_twin.sh`) is green
-  twice, byte-identical, over 31 arms: the healthy path twice, one negative
-  arm per gate, the continue chain, and a runner with the generation gate's
-  two judging lines removed. The twin found five runner defects before any
-  host contact (the chat endpoint, an unbound variable under `set -u`, a
-  division by zero at a zero poll interval, a configuration census written
-  in an invented form and rewritten from the tag's `VllmConfig.__str__`,
-  and the probe's place in the chain). The environment registry lists the
-  runner's nineteen variables; [validation.md](validation.md) names the
-  informational verdict line. Before it, P0.1: every row of the
+  published at this date (`git ls-remote` on the upstream repository lists
+  `v0.36.0rc0` and `v0.36.0rc1`; the mirror's `main` is `cde8b75cbc`, 423
+  commits past the tag, none touching a censused file); the tag-freeze gate
+  (P0.0) is open and checks at every loop pass.
+- **Last completed step.** P0.2. The image `vllm-xpu:v0.36.0rc1-0a987f57`
+  was built on the hardware host from upstream's own `docker/Dockerfile.xpu`
+  through `tools/vllm-xpu/build.sh` (`BUILD_RC=0`, 32.4 minutes). Five
+  launches ran the boot-and-generate runner; the fifth
+  (`762f7e6f47`, 44 minutes 29 s) is green on every gate,
+  `RUNNER_SUMMARY ok=47 fail=0`, over six postures: Qwen3.8-27B-FP8 eager
+  and with graphs at the automatic length, Qwen4-35B-A3B-FP8 with the base
+  arguments, eager with MTP, and MTP with graphs at 0.96 utilization and 32
+  sequences, and gemma-4-31B (the base checkpoint) under online FP8. The
+  oneCCL allreduce ladder shows no cliff on this pair of cards at the tag's
+  toolchain (eight sizes from 1 MiB to 128 MiB, every result correct, in
+  four launches). The bank, [results/2026-12-19-p0-build-spike](../../results/2026-12-19-p0-build-spike/VERDICT.md),
+  carries the verdict, every launch's evidence and host manifest, the twin
+  runs, and its manifest; it is also the honest record of the four red
+  launches before the green, each cause read from its bytes. Two gate
+  findings surfaced at the bank and were closed at cause, each with its twin
+  proven both ways: the citation gate had read `docs/xpu/` only and now reads
+  every bank (`16e57b71b2`), and the leak sweep's one command line was
+  outrun by the staged bank, so its scope is scanned in batches
+  (`9c3a1393b4`). The online FP8 erratum (`--quantization fp8` is deprecated
+  at the tag and resolves to `fp8_per_tensor`, it does not raise) is
+  corrected in three documents. Before it, P0.1: every row of the
   [alignment ledger](registry/alignment-ledger.md) names file and line at
-  the tag and the state on `main`; no row is pending. Nine rows are retired
-  at their pins (seven vLLM rows, two kernels rows), sixteen are planned
-  behind their phase measurements (twelve vLLM, three kernels, one
-  LMCache), and the two wiring rows are landed. The
-  [inventory](registry/inventory.md) carries the same verdicts, the
-  [environment registry](registry/env-registry.md) reuses two more upstream
-  variables (`VLLM_USE_BREAKABLE_CUDAGRAPH`, `VLLM_USE_RUST_FRONTEND`), and
-  the ledger's stock-posture section answers the two recipe questions: the
-  eager requirement of upstream's Qwen3.8-27B recipe is the state of an
-  image older than the graph default of PR #51600 (in the tag's history),
-  and each recipe flag is read at the tag with its disposition on the
-  two-card host. Before it, P1: the governance set, the tools with a
-  whole-runner twin per gate, the wiring commits, and the plan's three
-  revalidation passes ([plan/revalidation.md](plan/revalidation.md)).
-- **Next step.** P0.0: check for the GA tag at every loop pass. P0.2: ship
-  the checkout to the hardware host, build the first image with
-  `tools/vllm-xpu/build.sh` (build time, disk use, and the toolchain
-  listing recorded), run the runner once on it (one real generation per
-  model, the eager comparison, the allreduce probe), and bank the leg
-  under `results/<date>-p0-build-spike/`. If the source build fails or is
-  impractical, the cause is analyzed from the build bytes and the fallback
-  (the official wheel plus in-tree patches, or the official image) is
-  recorded with its own proof before P2 starts.
+  the tag and the state on `main`; no row is pending.
+- **Next step.** P0.3: author the battery runner
+  (`tools/vllm-xpu/run_battery.sh`) with its whole-runner twin
+  (`run_battery_twin.sh`), proven both ways and green twice before any host
+  contact; measure stock upstream at the tag on the stock image in the two
+  posture sets of [plan/phases.md](plan/phases.md) (the posture upstream
+  publishes for each model, and the fork's target posture: the FP8
+  checkpoint, `--kv-cache-dtype fp8`, MTP with three draft tokens), with
+  fresh boots per measurement and the non-text lane once per model; bank the
+  leg under `results/<date>-p0-stock-baseline/` and add the baseline table
+  to [registry/reference-numbers.md](registry/reference-numbers.md). P0.0:
+  check for the GA tag at every loop pass.
 - **Hardware host.** No leg is running; the host serves its reference
-  engine (identity proven through `/v1/models`); 132 GB free on the
-  Docker filesystem; the first fork image is not built yet (P0.2).
+  engine (restored, and it generated, at the close of launch 5). The fork
+  image is built (5,202,665,004 bytes by inspect). 106.9 GiB free on the
+  Docker filesystem (the settled read after the build); the host filesystem
+  is at 97 percent used at every launch's preflight. Nothing was removed:
+  the owner's two conditional rulings on freeing space were not needed.
 - **The predecessor project.** Halted by directive D-01
   ([directives.md](directives.md)) and a read-only donor. Its last validation
   leg closed and its reference engine was restored before the halt.
@@ -69,9 +67,9 @@ addresses; the machine-local facts are in the untracked `CLAUDE.local.md`.
 | ----- | ----- | ---- |
 | P0.0 Tag freeze | open | `v0.36.0` GA not yet published |
 | P0.1 Census | done (2026-12-19) | no pending row; nine retired, sixteen planned, two landed |
-| P0.2 Build spike | in progress | the runner and its twin proven (green twice); the first image, the leg, and the bank remain |
-| P0.3 Stock baseline | pending | |
-| P1 Repository and governance | done (2026-12-19) | the gates and their twins pass; the commits are on `main` and read back from `origin` |
+| P0.2 Build spike | done (2026-12-20) | six postures boot, serve, and generate; launch 5 green (ok=47 fail=0); the bank complete |
+| P0.3 Stock baseline | pending | the battery runner and its twin first; two posture sets per model |
+| P1 Repository and governance | done (2026-12-19) | the gates and their twins pass; the commits are on `main` and read back from both remotes |
 | P2 Core runtime | not started | |
 | P3 Attention | not started | |
 | P4 Recurrent layers and MTP | not started | |
@@ -84,12 +82,17 @@ addresses; the machine-local facts are in the untracked `CLAUDE.local.md`.
 
 ## Open items
 
-- The GitHub fork of the repository is the owner's one external action; the
-  `github` remote is wired when it exists. Until then `origin` is the push
-  target.
+- Both remotes are push targets: `origin` (the local bare repository) and
+  `github` (the owner's fork of the repository); every push goes to both and
+  is read back from both before a push is called one.
 - The gemma target is the base checkpoint `google/gemma-4-31B` (D-20, which
   reversed D10 in [plan/README.md](plan/README.md)); the base checkpoint has
-  no upstream baseline of its own, which P0.3 records.
+  no upstream baseline of its own, which P0.3 records. In the spike it was
+  served with plain-text completions; its chat path is untested.
+- The engine's own spelling of the graph setting,
+  `-cc.cudagraph_mode=PIECEWISE`, would bypass the Mamba block check that
+  the spike met at full graphs; it was not tried (the bank's verdict, "What
+  is open").
 - NVFP4 stays closed (D-09, rule L14) on the facts recorded in
   [plan/revalidation.md](plan/revalidation.md#the-nvfp4-verdict).
 - The plan's revalidation passes are recorded in
@@ -108,3 +111,5 @@ addresses; the machine-local facts are in the untracked `CLAUDE.local.md`.
 | 2026-12-19 | The push record corrected: this page had said the commits were pushed to `origin` while that remote held none (the line was written from the intended flow, and `main` tracked the mirror, so no view measured the fork's remote). `main` pushed to `origin` and read back; the bare `HEAD` names `main`; `main` tracks `origin/main`; the read-back is a step of the workflow. |
 | 2026-12-19 | P0.1, the census: every predecessor unit read against the tag and `main`, with the verdict in the ledger and the inventory; the stock-posture section answers why upstream's Qwen3.8-27B recipe requires `--enforce-eager` and what each of its flags is. P1 closed on its gate. The mirror at `cde8b75cbc`. |
 | 2026-12-19 | The P0.2 runner proof: `run_boot_generate.sh` with the allreduce probe and its whole-runner twin, green twice byte-identical over 31 arms before any host contact; five runner defects and eight twin defects caught locally, each from the bytes. |
+| 2026-12-19 | The first fork image, `vllm-xpu:v0.36.0rc1-0a987f57`, built on the hardware host from upstream's own `docker/Dockerfile.xpu` (32.4 minutes, `BUILD_RC=0`). Launches 1 to 4 red, every cause read from its bytes before a fix and each fix in its own commit: the device monitor's fraction (`c2e6698087`), the model root mount (`2225f970c3`), the postures that fit two cards (`a2fd5a2a50`), and the window and the request each checkpoint supports (`762f7e6f47`). |
+| 2026-12-20 | Launch 5 green (`ok=47 fail=0`); the bank `results/2026-12-19-p0-build-spike/` committed (`99850c2eb7`) with its redaction note; P0.2 closed on its gate. Two gate findings at the bank, each fixed at cause with its twin proven both ways: the citation gate now reads every bank (`16e57b71b2`), and the leak sweep scans its scope in batches after the staged bank outran a Windows command line (`9c3a1393b4`). The online FP8 erratum corrected in three documents. `main` pushed to `origin` and `github` and read back from both. |
