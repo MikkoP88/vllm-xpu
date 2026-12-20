@@ -428,7 +428,7 @@ run_battery() {  # run_battery <dir> <model> <kind>
 }
 
 # The synthetic video comes from upstream's own generator inside the image
-# (RandomDatasetForMultimodal.generate_synthetic_video, the random-mm
+# (RandomMultiModalDataset.generate_synthetic_video, the random-mm
 # dataset of the benchmark client): seeded, 16 frames of 128x128. The
 # platform switch is the CLI's own for the bench command
 # (vllm/entrypoints/cli/main.py at the tag).
@@ -438,14 +438,14 @@ if platforms.current_platform.is_unspecified():
     from vllm.platforms.cpu import CpuPlatform
     platforms.current_platform = CpuPlatform()
 import numpy as np
-from vllm.benchmarks.datasets.datasets import RandomDatasetForMultimodal
+from vllm.benchmarks.datasets.datasets import RandomMultiModalDataset
 
 
 class Seeded:
     _rng = np.random.default_rng(20261220)
 
 
-sys.stdout.buffer.write(RandomDatasetForMultimodal.generate_synthetic_video(Seeded(), 128, 128, 16)["bytes"])
+sys.stdout.buffer.write(RandomMultiModalDataset.generate_synthetic_video(Seeded(), 128, 128, 16)["bytes"])
 '
 
 # One non-text request: a text prompt and one asset as a data URL, through

@@ -767,6 +767,25 @@ flag_sync() {  # flag_sync <runner>: the client flags bench_cell passes that BEN
         sed -n '/^BENCH_FLAGS=(/,/^)/p' "$1" | grep -q -E "(^| )${f}( |\$)" || printf '%s\n' "$f"
       done
 }
+
+embed_census() {  # embed_census <runner>: the names the embedded programs import from this tree and the tag lacks
+  # The second host leg refused on a generator that imported a class the tag
+  # never had: no stub runs an embedded program, so a wrong name can only be
+  # read. Every `from <a module of this tree> import <name>` line of the
+  # programs (a *_PROGRAM='...' literal) is checked against the checkout,
+  # whose vllm/ is the tag's: the name is a submodule's or a subpackage's
+  # file, or the module's file binds it (a class, a function, an assignment,
+  # a re-export). Names that fail are printed one per line, module.name.
+  local mod name dir file found
+  while read -r mod name; do
+    dir=${mod//.//}; file=$dir.py; found=
+    [ -f "$file" ] || { [ -f "$dir/__init__.py" ] && file=$dir/__init__.py; }
+    if [ -f "$dir/$name.py" ] || [ -f "$dir/$name/__init__.py" ]; then found=1
+    elif [ -n "$file" ] && grep -q -E "^(class|def) $name([^A-Za-z0-9_]|$)|^${name}[[:space:]]*=|^from [A-Za-z0-9_.]+ import .*(^|[^A-Za-z0-9_])$name([^A-Za-z0-9_]|$)" "$file" 2>/dev/null; then found=2
+    fi
+    [ -n "$found" ] || printf '%s.%s\n' "$mod" "$name"
+  done < <(sed -n "/^[A-Z_]*_PROGRAM='/,/^'/p" "$1" | grep -o -E '^[[:space:]]*from (vllm[A-Za-z0-9_.]*) import [A-Za-z0-9_]+' | awk '{print $2, $4}')
+}
 echo "== POS_GREEN: the whole runner, clean"
 mk_state reference-model
 run green
@@ -1437,6 +1456,34 @@ if [ -z "$got" ]; then
   ok=$((ok + 1))
 else
   echo "FLAG_SYNC: FAIL -- bench_cell passes flags the list lacks: $got"
+  bad=$((bad + 1))
+fi
+
+# The copy restores the second host leg's defect: the generator imports a
+# class the tag never had (three sites of one literal); the census must name
+# that one module.name alone, and the runner itself none
+sed -e 's/RandomMultiModalDataset/RandomDatasetForMultimodal/g' "$REPO_RUNNER" >"$WORK/phantomname.sh"
+n_phantom=$(grep -c 'RandomDatasetForMultimodal' "$WORK/phantomname.sh")
+if cmp -s "$REPO_RUNNER" "$WORK/phantomname.sh" || [ "$n_phantom" -ne 3 ]; then
+  echo "DEFECT_EMBEDDED_NAME: FAIL -- the copy carries the phantom name in $n_phantom lines, expected 3"
+  bad=$((bad + 1))
+else
+  got=$(embed_census "$WORK/phantomname.sh")
+  if [ "$got" = "vllm.benchmarks.datasets.datasets.RandomDatasetForMultimodal" ]; then
+    echo "DEFECT_EMBEDDED_NAME: _OK"
+    ok=$((ok + 1))
+  else
+    echo "DEFECT_EMBEDDED_NAME: FAIL -- the census names [$got] in the phantom-name copy"
+    bad=$((bad + 1))
+  fi
+fi
+got=$(embed_census "$REPO_RUNNER")
+n_embed=$(sed -n "/^[A-Z_]*_PROGRAM='/,/^'/p" "$REPO_RUNNER" | grep -c -E '^[[:space:]]*from vllm[A-Za-z0-9_.]* import [A-Za-z0-9_]+')
+if [ -z "$got" ] && [ "$n_embed" -ge 3 ]; then
+  echo "EMBEDDED_IMPORTS: _OK n=$n_embed"
+  ok=$((ok + 1))
+else
+  echo "EMBEDDED_IMPORTS: FAIL -- the embedded programs import, and this tree lacks: $got (of $n_embed imports)"
   bad=$((bad + 1))
 fi
 
