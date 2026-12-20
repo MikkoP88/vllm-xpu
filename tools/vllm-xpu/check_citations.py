@@ -13,6 +13,10 @@ listed with its reason in tools/vllm-xpu/check_citations.allow; a line
 `!path` there is a citation of absence, and the gate fails when the path
 exists.
 
+The documents are every Markdown file under docs/xpu/ and, when the
+directory exists, under results/ (the banks); `--docs` names one
+directory to check alone.
+
 Checked, inside backtick spans and fenced code blocks:
 
 - path refs: a path with a slash, or a bare file name, each with an
@@ -49,7 +53,8 @@ Args:
     --root: repository root (default: two directories above this file).
     --tag: the release tag to resolve against (default: the latest
         v-prefixed tag `git describe` finds).
-    --docs: the documentation directory to check (default: docs/xpu).
+    --docs: the one documentation directory to check (default: docs/xpu
+        and, when it exists, results).
     --allow: the allow file, one token per line, comments with `#`
         (default: tools/vllm-xpu/check_citations.allow).
     -v: list every citation as it resolves.
@@ -73,6 +78,7 @@ import regex as re
 
 FORK_TOOLS = Path("tools") / "vllm-xpu"
 DEFAULT_DOCS = Path("docs") / "xpu"
+DEFAULT_RESULTS = Path("results")
 DEFAULT_ALLOW = FORK_TOOLS / "check_citations.allow"
 FORK_PREFIXES = ("docs/xpu/", "tools/vllm-xpu/", "results/", "patches/")
 FORK_DIRS = tuple(p.rstrip("/") for p in FORK_PREFIXES)
@@ -221,7 +227,12 @@ class Resolver:
     """Resolves citations against one tag and the fork's work tree."""
 
     def __init__(
-        self, root: Path, tag: str, docs: Path, allow: set[str], absent: set[str]
+        self,
+        root: Path,
+        tag: str,
+        docs: list[Path],
+        allow: set[str],
+        absent: set[str],
     ) -> None:
         self.root = root
         self.tag = tag
@@ -303,9 +314,10 @@ class Resolver:
     def doc_names(self) -> dict[str, list[Path]]:
         if self._doc_names is None:
             table: dict[str, list[Path]] = {}
-            for p in sorted(self.docs.rglob("*")):
-                if p.is_file():
-                    table.setdefault(p.name, []).append(p)
+            for docs in self.docs:
+                for p in sorted(docs.rglob("*")):
+                    if p.is_file():
+                        table.setdefault(p.name, []).append(p)
             self._doc_names = table
         return self._doc_names
 
@@ -628,7 +640,14 @@ def main() -> int:
     args = ap.parse_args()
 
     root = (args.root or Path(__file__).resolve().parents[2]).resolve()
-    docs = (args.docs or root / DEFAULT_DOCS).resolve()
+    if args.docs:
+        docs_dirs = [args.docs.resolve()]
+    else:
+        docs_dirs = [(root / DEFAULT_DOCS).resolve()]
+        results = (root / DEFAULT_RESULTS).resolve()
+        if results.is_dir():
+            docs_dirs.append(results)
+    docs = docs_dirs[0]
     allow_path = (args.allow or root / DEFAULT_ALLOW).resolve()
     if not (root / ".git").exists():
         print(f"check_citations: {root} is not a git repository; nothing ran")
@@ -645,12 +664,12 @@ def main() -> int:
         print(f"check_citations: allow file unreadable: {allow_path}; nothing ran")
         return 2
     allow, absent = loaded
-    docs_files = sorted(docs.rglob("*.md"))
+    docs_files = sorted(p for d in docs_dirs for p in d.rglob("*.md"))
     if not docs_files:
         print(f"check_citations: no documents under {docs}; nothing ran")
         return 2
 
-    r = Resolver(root, tag, docs, allow, absent)
+    r = Resolver(root, tag, docs_dirs, allow, absent)
     f = Findings(args.verbose)
     for p in docs_files:
         check_doc(p, root, r, f)

@@ -494,8 +494,9 @@ second pass left and read the mirror at `1d65a268ae` (2026-12-19T11:04:02Z,
 The first two passes checked citations by reading; the third pass added a
 gate so that the reading is repeated by a machine at every change:
 `tools/vllm-xpu/check_citations.py`, the check of rule L1. It reads every
-document under `docs/xpu/` and checks four families of citation against the
-base tag (the latest release tag `git describe` finds, or `--tag`):
+document under `docs/xpu/` and under `results/` (the banks, when the
+directory exists), and checks four families of citation against the base
+tag (the latest release tag `git describe` finds, or `--tag`):
 
 - a path: it must exist at the tag or in the fork. A full path is read as
   written; a bare name resolves to a fork tool, a fork document, the last
@@ -531,6 +532,16 @@ model id, a brace list with a pytest node id, an ambiguous basename, the
 default tag, the three exit-2 guards, and the usage line. Proven both ways: a
 copy of the gate with its bounds comparison removed fails exactly `NEG_LINE`
 and `NEG_TAGLINE` (25 ok, 2 failed).
+
+The scope was widened at the first bank (P0.2, the build spike): the gate
+had read `docs/xpu/` only, and the bank's verdict, which cites the tag on
+every line, was outside it until the gate was run over it by hand and
+caught a flag the tag does not spell that way. Three arms joined, green
+twice byte-identical: a page under `results/` is read by default
+(`POS_RESULTS`), a bad path in it fails (`NEG_RESULTS`), and an explicit
+`--docs` reads that directory alone (`POS_RESULTS_ONE`); 30 arms. Proven
+both ways: the earlier bytes, which read `docs/xpu/` only, fail exactly the
+two bank arms (28 ok, 2 failed).
 
 Three defects of the gate itself were found at authoring time, each from
 bytes: `git cat-file` with a path missing under a valid revision exits 128,

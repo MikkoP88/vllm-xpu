@@ -20,8 +20,9 @@
 # 200 at tag v0.0.2), vllm/envs.py (two variable names),
 # vllm/engine/arg_utils.py (one flag), vllm/a/xpu_attn.py (80 lines),
 # docs/upstream.md (one flag), tools/vllm-xpu/tool.py (a fork flag), and an
-# empty allow file. Each arm writes its own page under docs/xpu as a quoted
-# heredoc (the text is literal markdown: its backticks open code spans).
+# empty allow file. Each arm writes its own page under docs/xpu, or its bank
+# page under results/bank, as a quoted heredoc (the text is literal
+# markdown: its backticks open code spans).
 # Arms:
 #   POS_CLEAN        a full path with a line, a bare name after it, a fork
 #                    tool, a flag in a span and in a fence, two variables
@@ -32,6 +33,9 @@
 #   NEG_ENV          a variable nothing defines
 #   NEG_FLAG         a flag nothing defines
 #   POS_FORK         fork paths resolve in the work tree (full and bare)
+#   POS_RESULTS      a bank page under results/ is checked by default
+#   NEG_RESULTS      a bad citation in a bank page fails
+#   POS_RESULTS_ONE  an explicit --docs checks that directory alone
 #   POS_ALLOW        the allow file accepts a planned path, a planned bare
 #                    tool name, a variable and a flag
 #   NEG_ALLOW_OTHER  the allow file is per token
@@ -105,6 +109,11 @@ doc() {  # doc: docs/xpu/doc.md, the page title then the text from stdin
   { printf '# Doc\n\n'; cat; } >"$R/docs/xpu/doc.md"
 }
 
+bank() {  # bank: results/bank/VERDICT.md, the page title then the text from stdin
+  mkdir -p "$R/results/bank"
+  { printf '# Verdict\n\n'; cat; } >"$R/results/bank/VERDICT.md"
+}
+
 allow() {  # allow <lines>: the scratch allow file
   printf '%s\n' "$1" >"$R/tools/vllm-xpu/check_citations.allow"
 }
@@ -153,12 +162,13 @@ expect() {  # expect <label> <status> <line>...: the status matches; each fixed 
 
 T=v0.0.1
 
-# A static gate over this script's own bytes: every page is fed to `doc` as a
-# heredoc. A call with an argument would leave `cat` reading this script's
-# stdin, and under a terminal or a live pipe the twin would wait on it. (The
-# pattern's bracketed c keeps the gate's own line from matching itself.)
-[ "$(grep -c -E "(^|[^<])do[c][[:space:]]*'" "$0")" -eq 0 ] || {
-  echo "SELF: FAIL -- a doc call takes an argument; feed it a heredoc"
+# A static gate over this script's own bytes: every page is fed to `doc` or
+# `bank` as a heredoc. A call with an argument would leave `cat` reading this
+# script's stdin, and under a terminal or a live pipe the twin would wait on
+# it. (The patterns' bracketed letters keep the gate's own lines from
+# matching themselves.)
+[ "$(grep -c -E "(^|[^<])(do[c]|ban[k])[[:space:]]*'" "$0")" -eq 0 ] || {
+  echo "SELF: FAIL -- a doc or bank call takes an argument; feed it a heredoc"
   exit 2
 }
 
@@ -230,6 +240,34 @@ EOF
 run --tag "$T"
 expect POS_FORK 0 \
   "check_citations: 0 error(s), 0 advisory(ies), 4 citations checked (paths 4, lines 0, env 0, flags 0)" \
+  "!ERROR"
+
+# The banks: a page under results/ is a fork document, checked by default.
+mk_repo
+bank <<'EOF'
+At `vllm/config/cache.py:119` the registry; the fork's `tools/vllm-xpu/tool.py`.
+EOF
+run --tag "$T"
+expect POS_RESULTS 0 \
+  "check_citations: 0 error(s), 0 advisory(ies), 2 citations checked (paths 1, lines 1, env 0, flags 0) across 2 document(s), base v0.0.1" \
+  "!ERROR"
+
+mk_repo
+bank <<'EOF'
+`vllm/config/missing.py`
+EOF
+run --tag "$T"
+expect NEG_RESULTS 1 \
+  "ERROR results/bank/VERDICT.md:3: path: vllm/config/missing.py not found at v0.0.1 or in the fork" \
+  "check_citations: 1 error(s)"
+
+mk_repo
+bank <<'EOF'
+`vllm/config/missing.py`
+EOF
+run --tag "$T" --docs "$R/docs/xpu"
+expect POS_RESULTS_ONE 0 \
+  "check_citations: 0 error(s), 0 advisory(ies), 0 citations checked (paths 0, lines 0, env 0, flags 0) across 1 document(s), base v0.0.1" \
   "!ERROR"
 
 mk_repo
