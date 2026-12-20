@@ -1,0 +1,2 @@
+  count = torch._C._xpu_getDeviceCount() if zes_count < 0 else zes_count
+vllm 0.36.0rc2.dev10+g0a987f57c torch 2.15.0+xpu xpu False

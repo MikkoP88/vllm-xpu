@@ -1,0 +1,7 @@
+20:36:25Z qwen3.8-27b_tp2_eager used0=43 used1=43
+20:40:00Z qwen3.8-27b_tp2_graph used0=43 used1=43
+20:46:50Z qwen4-35b-a3b-fp8_tp2 used0=43 used1=43
+20:55:41Z gemma-4-31b_tp2_gmu0.9 used0=43 used1=43
+21:02:42Z gemma-4-31b_tp2_gmu0.98 used0=43 used1=43
+21:09:17Z allreduce-probe used0=43 used1=43
+21:13:31Z close used0=43 used1=43

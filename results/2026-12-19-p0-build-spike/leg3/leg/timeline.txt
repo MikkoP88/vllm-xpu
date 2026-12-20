@@ -1,0 +1,17 @@
+2026-12-19T20:34:21Z preflight done
+2026-12-19T20:36:22Z reference stopped
+2026-12-19T20:37:25Z qwen3.8-27b_tp2_eager docker_run
+2026-12-19T20:39:57Z qwen3.8-27b_tp2_eager container exited
+2026-12-19T20:44:00Z qwen3.8-27b_tp2_graph docker_run
+2026-12-19T20:46:47Z qwen3.8-27b_tp2_graph container exited
+2026-12-19T20:50:50Z qwen4-35b-a3b-fp8_tp2 docker_run
+2026-12-19T20:55:38Z qwen4-35b-a3b-fp8_tp2 container exited
+2026-12-19T20:59:41Z gemma-4-31b_tp2_gmu0.9 docker_run
+2026-12-19T21:02:39Z gemma-4-31b_tp2_gmu0.9 container exited
+2026-12-19T21:06:42Z gemma-4-31b_tp2_gmu0.98 docker_run
+2026-12-19T21:09:14Z gemma-4-31b_tp2_gmu0.98 container exited
+2026-12-19T21:13:17Z allreduce probe start
+2026-12-19T21:13:29Z allreduce probe rc=0
+2026-12-19T21:14:31Z restore start
+2026-12-19T21:23:02Z restore rc=0
+2026-12-19T21:23:03Z close done

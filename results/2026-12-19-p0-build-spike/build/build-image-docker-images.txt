@@ -1,0 +1,1 @@
+vllm-xpu:v0.36.0rc1-0a987f57	22.2GB	7cf584bf26ef	21 minutes ago

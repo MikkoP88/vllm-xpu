@@ -1,0 +1,2 @@
+77430fca5cb6b3966a14c321a430708f0e14499a23c37b2892d889b2db0c89c9  tools/vllm-xpu/run_boot_generate.sh
+b9718acaaa666103610d81420a7715e08537cb4940ca29e3759699a5a46b5fa4  /root/vllm-xpu/tools/vllm-xpu/allreduce_probe.py

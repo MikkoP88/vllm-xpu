@@ -1,0 +1,27 @@
+GPU_COUNT_OK n=2
+REFERENCE_IDENTITY_OK
+MODEL_qwen3.8-27b_tp2_eager_OK
+MODEL_qwen3.8-27b_tp2_graph_OK
+MODEL_qwen4-35b-a3b-fp8_tp2_OK
+MODEL_gemma-4-31b_tp2_gmu0.9_OK
+MODEL_gemma-4-31b_tp2_gmu0.98_OK
+PREFLIGHT_OK
+REFERENCE_STOP_OK
+QUIESCE_qwen3.8-27b_tp2_eager_OK
+BOOT_qwen3.8-27b_tp2_eager: FAIL container_exited
+QUIESCE_qwen3.8-27b_tp2_graph_OK
+BOOT_qwen3.8-27b_tp2_graph: FAIL container_exited
+QUIESCE_qwen4-35b-a3b-fp8_tp2_OK
+BOOT_qwen4-35b-a3b-fp8_tp2: FAIL container_exited
+QUIESCE_gemma-4-31b_tp2_gmu0.9_OK
+BOOT_gemma-4-31b_tp2_gmu0.9: FAIL container_exited
+QUIESCE_gemma-4-31b_tp2_gmu0.98_OK
+BOOT_gemma-4-31b_tp2_gmu0.98: FAIL container_exited
+QUIESCE_ALLREDUCE_PROBE_OK
+ALLREDUCE_PROBE_OK sizes=8
+ALLREDUCE_CLIFF_OK n_ge20mib=5
+KERNEL_EVENTS_OK delta=0
+QUIESCE_CLOSE_OK
+REFERENCE_RESTORED_OK
+REFERENCE_GENERATION_OK n_ok=1
+RUNNER_SUMMARY ok=21 fail=5

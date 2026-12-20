@@ -351,10 +351,17 @@ Conventions used below:
   `octave_k3v4`): scheme, underscore, the widths.
 
   The predecessor's online FP8 lane was `--quantization fp8` on the base
-  checkpoint, which at the tag raises `Cannot find the config file for fp8`
-  (`vllm/model_executor/model_loader/weight_utils.py:382`); upstream's
-  deprecation message in `vllm/model_executor/layers/quantization/fp8.py`
-  (`fp8.py:109-110`) names `fp8_per_tensor`, the per-tensor method the
+  checkpoint, which at the tag is deprecated, not raising:
+  `Fp8Config.get_config_filenames` returns an empty list
+  (`vllm/model_executor/layers/quantization/fp8.py:153-154`), and the
+  loader's empty-list branch resolves `fp8` to `fp8_per_tensor` with a
+  warning (`vllm/model_executor/model_loader/weight_utils.py:347-357`); the
+  raise `Cannot find the config file` at `weight_utils.py:382` and the
+  constructor's at `fp8.py:107-112`, which names `fp8_per_tensor`, sit past
+  the checkpoint's config-file search the empty list skips and are never
+  reached online (the build spike's erratum,
+  results/2026-12-19-p0-build-spike/VERDICT.md). The fork names
+  `fp8_per_tensor`, the per-tensor method the
   v0.30.0 base served (`Fp8PerTensorOnlineLinearMethod`, selected at
   `fp8.py:192-195` there; `vllm/model_executor/layers/quantization/online/fp8.py:205`
   at the tag). The weight-only variants of the MX

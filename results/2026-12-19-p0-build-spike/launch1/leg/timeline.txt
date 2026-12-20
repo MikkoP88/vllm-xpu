@@ -1,0 +1,5 @@
+2026-12-19T19:03:23Z preflight done
+2026-12-19T19:05:24Z reference stopped
+2026-12-19T19:11:49Z restore start
+2026-12-19T19:20:20Z restore rc=0
+2026-12-19T19:20:21Z close done

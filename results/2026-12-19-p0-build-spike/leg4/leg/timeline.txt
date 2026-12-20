@@ -1,0 +1,27 @@
+2026-12-19T21:52:03Z preflight done
+2026-12-19T21:54:05Z reference stopped
+2026-12-19T21:55:08Z qwen3.8-27b-fp8_tp2_eager docker_run
+2026-12-19T21:57:35Z qwen3.8-27b-fp8_tp2_eager booted
+2026-12-19T21:57:50Z qwen3.8-27b-fp8_tp2_eager generation rc=0
+2026-12-19T21:58:00Z qwen3.8-27b-fp8_tp2_eager stopped
+2026-12-19T21:59:03Z qwen3.8-27b-fp8_tp2_graph docker_run
+2026-12-19T22:01:35Z qwen3.8-27b-fp8_tp2_graph container exited
+2026-12-19T22:05:38Z qwen4-35b-a3b-fp8_tp2_autolen docker_run
+2026-12-19T22:10:46Z qwen4-35b-a3b-fp8_tp2_autolen booted
+2026-12-19T22:10:48Z qwen4-35b-a3b-fp8_tp2_autolen generation rc=0
+2026-12-19T22:10:58Z qwen4-35b-a3b-fp8_tp2_autolen stopped
+2026-12-19T22:12:01Z qwen4-35b-a3b-fp8_tp2_eager_autolen docker_run
+2026-12-19T22:15:08Z qwen4-35b-a3b-fp8_tp2_eager_autolen booted
+2026-12-19T22:15:54Z qwen4-35b-a3b-fp8_tp2_eager_autolen generation rc=0
+2026-12-19T22:16:04Z qwen4-35b-a3b-fp8_tp2_eager_autolen stopped
+2026-12-19T22:17:07Z qwen4-35b-a3b-fp8_tp2_gmu0.96_autolen docker_run
+2026-12-19T22:21:45Z qwen4-35b-a3b-fp8_tp2_gmu0.96_autolen container exited
+2026-12-19T22:25:48Z gemma-4-31b_tp2_onlinefp8 docker_run
+2026-12-19T22:28:50Z gemma-4-31b_tp2_onlinefp8 booted
+2026-12-19T22:29:02Z gemma-4-31b_tp2_onlinefp8 generation rc=1
+2026-12-19T22:29:10Z gemma-4-31b_tp2_onlinefp8 stopped
+2026-12-19T22:30:13Z allreduce probe start
+2026-12-19T22:30:24Z allreduce probe rc=0
+2026-12-19T22:31:27Z restore start
+2026-12-19T22:39:58Z restore rc=0
+2026-12-19T22:39:59Z close done

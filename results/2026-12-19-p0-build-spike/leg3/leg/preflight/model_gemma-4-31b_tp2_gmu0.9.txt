@@ -1,0 +1,10 @@
+posture=gemma-4-31b_tp2_gmu0.9
+path=/models/gemma4-31b
+host_path=/models/gemma4-31b
+config_sha256=6a81841cad2b6ba06841e23c6afb5f0a27827bc12c64328ffa6338831a21267e
+bytes=62578667869
+safetensors_files=2
+architecture=Gemma4ForConditionalGeneration
+model_type=gemma4
+quant_method=none
+chat_template=none

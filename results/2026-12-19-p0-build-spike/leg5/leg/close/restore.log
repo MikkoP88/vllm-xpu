@@ -1,0 +1,9 @@
+RESTORE_ATTEMPT 1 2026-12-19T23:54:40Z
+RESTORE_STALE_BATON_DIRS_REMOVED=0
+RESTORE_GPU_MEM_BEFORE_BOOT dev0=43MiB dev1=43MiB
+RESTORE_ENGINE_SETTLE 2026-12-19T23:58:41Z attempt=1 since_restart=241s (no boot inside 240s of the restart -- the <legcode> bcs-reset class)
+RESTORE_SERVE_LAUNCHED 2026-12-19T23:58:41Z log=/root/build/logs/restore_20261219_235440/restore_serve_only.out
+RESTORE_HEALTH_OK 2026-12-20T00:03:04Z
+RESTORE_KERNEL_EVENTS n=0 (xe engine resets / coredumps / wedged lines new during this restore; 0 is clean)
+RESTORE_GEN_OK text=" Helsinki, which is also the country's" finish=length
+RESTORE_FINAL rc=0 evidence=/root/build/logs/restore_20261219_235440

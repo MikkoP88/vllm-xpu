@@ -25,7 +25,7 @@ not support was rewritten to what the bytes say or removed.
 | # | Claim as first written | What the bytes say | Edit |
 | - | ---------------------- | ------------------ | ---- |
 | 1 | The fork image is named after the repository | Upstream publishes `vllm/vllm-openai-xpu:<tag>` and `vllm/vllm:<tag>-xpu` (`docs/deployment/docker.md`, pre-built images) | [README.md](../README.md), [build.md](../build.md), `build.sh`, `leak_sweep.sh` headers |
-| 2 | Online FP8 is `--quantization fp8` on the base checkpoint | At the tag that raises `Cannot find the config file for fp8` (`vllm/model_executor/model_loader/weight_utils.py:382`); `vllm/model_executor/layers/quantization/fp8.py:109-110` names the replacement `fp8_per_tensor`, the per-tensor method the `v0.30.0` base served (`Fp8PerTensorOnlineLinearMethod`, selected at `fp8.py:192-195` there, defined at `online/fp8.py:159`; `online/fp8.py:205` at the tag) | [phases.md](phases.md) P5, [naming.md](../naming.md), both registries |
+| 2 | Online FP8 is `--quantization fp8` on the base checkpoint | At the tag `fp8` is deprecated for online quantization and resolves to `fp8_per_tensor` with a warning: `Fp8Config.get_config_filenames` returns an empty list (`vllm/model_executor/layers/quantization/fp8.py:153-154`) and the loader's empty-list branch dispatches the replacement (`vllm/model_executor/model_loader/weight_utils.py:347-357`); the raise `Cannot find the config file` at `weight_utils.py:382` and the constructor's at `fp8.py:107-112`, which names `fp8_per_tensor`, are never reached online (the build spike's erratum, results/2026-12-19-p0-build-spike/VERDICT.md; an earlier version of this row said the tag raises). The fork names `fp8_per_tensor`, the per-tensor method the `v0.30.0` base served (`Fp8PerTensorOnlineLinearMethod`, selected at `fp8.py:192-195` there, defined at `online/fp8.py:159`; `online/fp8.py:205` at the tag) | [phases.md](phases.md) P5, [naming.md](../naming.md), both registries |
 | 3 | An MX scheme is weight-only when the activation is unset | An omitted activation is the scheme's default; `activation: null` requests unquantized activations (`vllm/config/quantization.py:116`); MXFP4's activation follows the linear backend (`docs/features/quantization/online.md`) | naming.md, [env-registry.md](../registry/env-registry.md), [inventory.md](../registry/inventory.md) |
 | 4 | A torch XPU graph replay improvement to measure at P2 | No source in the predecessor's plan or banks | removed from phases.md P2 (L7) |
 | 5 | Tests under `tests/platform/` | The directory is `tests/platforms/` | naming.md rule 5, phases.md P2 |
@@ -145,6 +145,16 @@ and F were re-run on the final bytes.
 The four real hits it found on the first full run (a rule's wording, a
 guide's prohibition, a trap-law entry) were fixed in the documents; nothing
 was added to the allow file for them.
+
+The first bank's upstream build log, once staged, was the first real use
+of a line exception: upstream's build names UCX's UCT driver directory for
+another vendor's accelerator in its configure, make, and directory
+recursion lines, and the Rust crate it compiles in its cargo lines. The
+exception was written from the first lines read and missed make's
+`Making all in <directory>` form; the sweep caught it on the staged bank
+(an ignored log is invisible to both sweeps until `git add -f` puts it in
+the index, as the leak sweep's header already said), and the pattern now
+covers the log's full 17-line census.
 
 Its whole-runner twin, `tools/vllm-xpu/legacy_sweep_twin.sh`, is the
 standing proof (L19): it copies the repository's sweep and allow file byte

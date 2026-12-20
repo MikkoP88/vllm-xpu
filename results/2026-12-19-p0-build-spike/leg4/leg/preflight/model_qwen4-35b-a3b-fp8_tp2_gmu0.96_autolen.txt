@@ -1,0 +1,10 @@
+posture=qwen4-35b-a3b-fp8_tp2_gmu0.96_autolen
+path=/models/qwen4-35b-a3b-fp8
+host_path=/models/qwen4-35b-a3b-fp8
+config_sha256=fd8c8182b75563f52bec557fabaa54b451dbb2a34ae80e2d641cf1c3ea51e70f
+bytes=60201793333
+safetensors_files=33
+architecture=Qwen4MoeForConditionalGeneration
+model_type=qwen4_moe
+quant_method=fp8
+chat_template=none
