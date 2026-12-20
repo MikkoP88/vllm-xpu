@@ -1,0 +1,962 @@
+#!/bin/bash
+# Stock baseline battery (P0.3): the stock image at the base tag, measured
+# in two posture sets per model, each posture in two fresh boots. The first
+# boot is the functional leg -- the identity, the output battery whose
+# answers become the reference bytes of the fork, the non-text lane through
+# the vision tower, the configuration census read after the requests -- and
+# the second the measurement leg, the decode and prefill rate lanes on an
+# engine that served nothing before them, closed by the chain decision:
+# restore the reference engine, or leave the last engine up for the next
+# leg on the same image.
+#
+# The postures (docs/xpu/plan/phases.md, P0.3), each served from the
+# host's checkpoints by path at the two cards' tensor-parallel size.
+# The posture upstream publishes for the model:
+#   qwen3.8-27b-fp8_tp2_published: recipes/models/Qwen/Qwen3.8-27B.yaml,
+#     the fp8 variant's default features and the XPU override's
+#     --enforce-eager ("required on this backend"), plus the recipe page's
+#     MTP note, the in-checkpoint head with three draft tokens, at the
+#     checkpoint's full window;
+#   qwen4-35b-a3b-fp8_tp2_published: recipes/models/Qwen/Qwen4-35B-A3B.yaml,
+#     the default FP8 variant's base arguments at the TP2 the XPU page
+#     documents for two of these cards
+#     (docs/models/hardware_supported_models/xpu.md), graphs and the BF16
+#     KV cache the page lists first; --max-model-len auto is the recipe's
+#     own hardware-override lever, as in the build spike (the
+#     1,048,576-token window fits no two of these cards);
+#   gemma-4-31b_tp2_published: recipes/models/Google/gemma-4-31B-it.yaml,
+#     its XPU override on the base checkpoint the fork targets (D-20) with
+#     --quantization fp8_per_tensor, the recipe's fp8 variant: the base
+#     checkpoint carries no chat template, so its battery drives plain
+#     completions and its non-text lane records what the server answers.
+# The fork's target posture on the stock image -- the FP8 checkpoint, an
+# FP8 KV cache, MTP with three draft tokens -- so that every later phase
+# compares against stock in the posture it changes:
+#   qwen3.8-27b-fp8_tp2_target: the published posture without
+#     --enforce-eager, with --kv-cache-dtype fp8 and --max-model-len auto
+#     (the graphs take their share of the budget: the build spike's
+#     finding);
+#   qwen4-35b-a3b-fp8_tp2_target: the default features (MTP with
+#     index_share_for_mtp_iteration, the recipe's form) with an FP8 KV
+#     cache at --gpu-memory-utilization 0.96 --max-num-seqs 32, the two
+#     labelled adaptations of the build spike (the MTP graphs leave no KV
+#     cache at the default utilization, and the engine asks for at most 51
+#     sequences for as many Mamba blocks);
+#   gemma-4-31b_tp2_target: the published posture with --kv-cache-dtype
+#     fp8 and --max-model-len auto, the labelled adaptation that lets the
+#     8K prefill cell fit the window (the FP8 cache doubles the pool the
+#     5,120-token window left); no MTP: the base checkpoint carries no
+#     draft head, and the recipe drafts with the external -it-assistant
+#     checkpoint at four tokens, not the plan's three.
+# No posture passes --chat-template: the decision P0.3 records.
+#
+# The rate lanes are upstream's own client at the tag, `vllm bench serve`
+# (vllm/benchmarks/serve.py; benchmarks/benchmark_serving.py is its
+# deprecated shim), run inside the image under test on the host network:
+# the random dataset at exact lengths (--random-range-ratio 0.0), greedy
+# (--temperature 0; the client no longer defaults to it), ignore_eos, the
+# first request resent once as a salted warmup (--num-warmups 1, the
+# cache_salt form), a distinct --seed per run so no prompt repeats and
+# nothing hits the prefix cache, every result saved with the per-request
+# arrays (--save-detailed), whose lengths are token-true: the usage chunk's
+# completion_tokens and prompt_tokens. The cells keep the predecessor's
+# definitions: solo, two requests one at a time, 64 in and 200 out, the
+# per-request completion tokens over its latency (the first token
+# included); aggregate, four requests at once, 64 in and 256 out, the
+# client's output_throughput; prefill at 8,192 and 32,768 tokens, two
+# requests one at a time and four out, the per-request prompt tokens over
+# its time to first token. A cell whose prompts exceed the posture's
+# window is red with its cause (the identity's max_model_len), never
+# skipped.
+#
+# The output battery is issued by this runner (the client carries no
+# per-request seed): eight fixed prompts in a greedy and a sampled face
+# (per-prompt seeds), and a thinking face on the chat kinds; every whole
+# response is kept and hashed. The non-text lane sends one image -- a
+# committed PNG of this repository, read out of the image under test --
+# and one video -- upstream's own synthetic sample from the benchmark
+# client's random-mm generator -- through the chat endpoint's content
+# parts, in the client's form.
+#
+# Usage (on the hardware host, detached; the log goes BESIDE the leg
+# directory, never inside it):
+#   VLLM_TEST_XPU_IMAGE=vllm-xpu:v0.36.0rc1-<sha8> \
+#   VLLM_TEST_XPU_OUT=/root/vllm-xpu-legs/p0-stock-baseline \
+#   VLLM_TEST_XPU_REFERENCE_CONTAINER=<container> \
+#   VLLM_TEST_XPU_REFERENCE_MODEL=<served model id> \
+#   VLLM_TEST_XPU_RESTORE='<the host's clean restore command>' \
+#   setsid nohup bash tools/vllm-xpu/run_battery.sh \
+#       > /root/vllm-xpu-legs/p0-stock-baseline.log 2>&1 < /dev/null &
+#
+# Inputs (VLLM_TEST_XPU_<THING>, naming.md rule 11; no stale defaults):
+#   IMAGE                required: the image under test.
+#   OUT                  required: the leg directory; absent or empty.
+#   REFERENCE_CONTAINER  required: the reference engine's container. It
+#                        owns the port between legs and is stopped before
+#                        the first boot.
+#   REFERENCE_MODEL      required: the model id the reference engine's
+#                        /v1/models names.
+#   RESTORE              required: the host's clean restore command, run
+#                        through bash -c at close unless CHAIN=continue.
+#   POSTURES             optional: a space-separated subset of the posture
+#                        table; default: every posture, in table order.
+#   PORT                 default 8000: the host port the fork engine
+#                        publishes; the reference engine uses the same.
+#   MODEL_ROOT           default /models: the host directory of the
+#                        checkpoints, mounted read-only at /models in the
+#                        containers; every posture serves /models/<name>.
+#   CHAIN                default restore: restore or continue. The last
+#                        boot of a continue chain stays up.
+#   RUNS                 default 2: benchmark runs per rate cell, each on
+#                        its own sample (its own seed).
+#   BOOT_TIMEOUT         default 1800: seconds to wait for the identity of
+#                        one boot.
+#   POLL_INTERVAL        default 5: seconds between identity and quiesce
+#                        polls; at least 1.
+#   QUIESCE_TIMEOUT      default 120: seconds to wait for both cards to
+#                        free their memory before a boot.
+#   MEM_FREE_MIB         default 2000: a card is free below this, in MiB.
+#   SETTLE               default 60: seconds to settle after a clean stop.
+#   SETTLE_KILL          default 240: seconds to settle after a forced
+#                        stop or a boot that exited by itself.
+#   GEN_TIMEOUT          default 300: seconds allowed to one battery or
+#                        non-text request.
+#   BENCH_TIMEOUT        default 1800: seconds allowed to one benchmark
+#                        run of the client; a hang past it is the cell's
+#                        red, never a wait.
+#
+# Output: verdict lines only, one per check (<CHECK>_OK or <CHECK>: FAIL),
+# the informational lines of the configuration census and the per-cell
+# means (named without _OK), and a final RUNNER_SUMMARY line; timings,
+# identifiers, and logs go to the leg directory so that two runs over the
+# same stubs print the same bytes. The leg directory holds the preflight
+# census (the toolchain, the image, the checkpoints, the benchmark client,
+# the non-text assets and their checksums), one directory per posture with
+# the posture as served and two boot directories (a: the container line,
+# the identity, the serve log, the boot seconds, the config census, the
+# output battery with its checksums, the non-text lane; b: the benchmark
+# command, stdout, and detailed result of every run, rates.txt and
+# means.txt, the serve log), the quiesce log, and the close.
+#
+# Exit: 0 every check green; 1 a check red; 2 the reference engine was
+# not restored at close; 3 refused before the device was touched.
+
+set -uo pipefail
+
+IMAGE=${VLLM_TEST_XPU_IMAGE:-}
+OUT=${VLLM_TEST_XPU_OUT:-}
+REFERENCE_CONTAINER=${VLLM_TEST_XPU_REFERENCE_CONTAINER:-}
+REFERENCE_MODEL=${VLLM_TEST_XPU_REFERENCE_MODEL:-}
+RESTORE=${VLLM_TEST_XPU_RESTORE:-}
+POSTURES=${VLLM_TEST_XPU_POSTURES:-}
+PORT=${VLLM_TEST_XPU_PORT:-8000}
+MODEL_ROOT=${VLLM_TEST_XPU_MODEL_ROOT:-/models}
+MODEL_MOUNT=/models
+CHAIN=${VLLM_TEST_XPU_CHAIN:-restore}
+BOOT_TIMEOUT=${VLLM_TEST_XPU_BOOT_TIMEOUT:-1800}
+POLL_INTERVAL=${VLLM_TEST_XPU_POLL_INTERVAL:-5}
+QUIESCE_TIMEOUT=${VLLM_TEST_XPU_QUIESCE_TIMEOUT:-120}
+MEM_FREE_MIB=${VLLM_TEST_XPU_MEM_FREE_MIB:-2000}
+SETTLE=${VLLM_TEST_XPU_SETTLE:-60}
+SETTLE_KILL=${VLLM_TEST_XPU_SETTLE_KILL:-240}
+GEN_TIMEOUT=${VLLM_TEST_XPU_GEN_TIMEOUT:-300}
+RUNS=${VLLM_TEST_XPU_RUNS:-2}
+BENCH_TIMEOUT=${VLLM_TEST_XPU_BENCH_TIMEOUT:-1800}
+
+BASE_URL=http://127.0.0.1:${PORT}
+
+POSTURE_TABLE=(
+  qwen3.8-27b-fp8_tp2_published
+  qwen3.8-27b-fp8_tp2_target
+  qwen4-35b-a3b-fp8_tp2_published
+  qwen4-35b-a3b-fp8_tp2_target
+  gemma-4-31b_tp2_published
+  gemma-4-31b_tp2_target
+)
+# The kernel-log signatures of a GPU fault: a reset, a coredump, a wedge.
+KERNEL_EVENT_RE='Engine reset|GT reset|device coredump|[Ww]edged'
+# The recipe's docker line (docs/xpu/README.md): the device, its by-path
+# tree, the shared memory, the host IPC, the published cache mount, the
+# model root read-only at the path every posture serves from; the log
+# driver is named so the serve log is always readable.
+CONTAINER_FLAGS=(
+  --device /dev/dri
+  --volume /dev/dri/by-path:/dev/dri/by-path
+  --shm-size=16g --privileged --ipc=host
+  --volume "${HOME}/.cache/huggingface:/root/.cache/huggingface"
+  --volume "$MODEL_ROOT:$MODEL_MOUNT:ro"
+  --log-driver json-file
+)
+
+OK=0
+FAIL=0
+PREFLIGHT_PASSED=0
+RESTORED=0
+RESTORE_FAILED=0
+ABORT=0
+KERNEL_BEFORE=na
+NEXT_SETTLE=$SETTLE
+SKIPPED=
+LAST_CONTAINER=
+SELECTED=()
+CID=
+NONTEXT_IMAGE=
+NONTEXT_VIDEO=
+BATTERY_N=0
+BATTERY_N_OK=0
+BATTERY_FIRST=
+NONTEXT_N_OK=0
+NONTEXT_WHY=
+BENCH_N=0
+BENCH_N_OK=0
+BENCH_FIRST=
+
+pass() { echo "${1}_OK${2:+ $2}"; OK=$((OK + 1)); }
+red() { echo "${1}: FAIL${2:+ $2}"; FAIL=$((FAIL + 1)); }
+
+stamp() { printf '%s %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$*" >> "$OUT/timeline.txt"; }
+
+refuse() { red PREFLIGHT "$1"; exit 3; }
+
+is_uint() {
+  case "$1" in '' | *[!0-9]*) return 1 ;; *) return 0 ;; esac
+}
+
+served_id() {
+  curl -s -m 10 "$BASE_URL/v1/models" 2>/dev/null | jq -r '.data[0].id // empty' 2>/dev/null
+}
+
+# The checkpoint's path on the host: the model root where the container
+# sees the mount. The preflight reads the checkpoints on the host; the
+# engine serves them from the mount.
+host_model() {
+  printf '%s%s' "$MODEL_ROOT" "${1#"$MODEL_MOUNT"}"
+}
+
+# The used memory of one card in whole MiB, as xpu-smi's MEMORY dump prints
+# it: the data line's fifth field is a fraction (43.08203125 for 43 MiB), so
+# the reader truncates it to the whole number; empty when the read failed,
+# which the quiesce treats as "not free", never as zero.
+mem_used_mib() {
+  xpu-smi dump --device "$1" --metrics MEMORY --number 1 2>/dev/null \
+    | tail -1 | awk -F',' '$5 ~ /[0-9]/ {printf "%d", $5}'
+}
+
+# Wait until both cards are below MEM_FREE_MIB, then settle. The log
+# carries every poll. Returns 1 when the wait ran out.
+quiesce() {
+  local label=$1 settle=$2 waited=0 u0 u1
+  while :; do
+    u0=$(mem_used_mib 0)
+    u1=$(mem_used_mib 1)
+    printf '%s %s used0=%s used1=%s\n' "$(date -u +%H:%M:%SZ)" "$label" "${u0:-na}" "${u1:-na}" >> "$OUT/quiesce.log"
+    if is_uint "$u0" && is_uint "$u1" \
+      && [ "$u0" -lt "$MEM_FREE_MIB" ] && [ "$u1" -lt "$MEM_FREE_MIB" ]; then
+      sleep "$settle"
+      return 0
+    fi
+    if [ "$waited" -ge "$QUIESCE_TIMEOUT" ]; then
+      return 1
+    fi
+    sleep "$POLL_INTERVAL"
+    waited=$((waited + POLL_INTERVAL))
+  done
+}
+
+remove_container() { docker rm -f "$1" >/dev/null 2>&1; }
+
+is_skipped() { case " $SKIPPED " in *" $1 "*) return 0 ;; *) return 1 ;; esac; }
+
+posture_known() {
+  local name
+  for name in "${POSTURE_TABLE[@]}"; do
+    [ "$name" = "$1" ] && return 0
+  done
+  return 1
+}
+
+# The posture as served: P_MODEL, P_KIND (the battery's endpoint), P_EAGER
+# (the enforce_eager the engine must report), P_KV (the kv_cache_dtype it
+# must report), P_SPEC (the speculative method and draft count it must
+# report, or none), P_TRC (1 when the posture carries --trust-remote-code,
+# which the benchmark client then carries too), P_ARGS, P_ENV.
+posture_spec() {
+  P_MODEL='' P_KIND='' P_EAGER='' P_KV='' P_SPEC='' P_TRC=0
+  P_ARGS=()
+  P_ENV=()
+  case "$1" in
+    qwen3.8-27b-fp8_tp2_published)
+      P_MODEL=$MODEL_MOUNT/qwen3.8-27b-fp8 P_KIND=chat P_EAGER=True P_KV=auto P_SPEC=mtp:3
+      P_ARGS=(--tensor-parallel-size 2 --enforce-eager --enable-auto-tool-choice --tool-call-parser qwen3_coder --reasoning-parser qwen3 --mm-encoder-tp-mode data --speculative-config '{"method":"mtp","num_speculative_tokens":3}')
+      P_ENV=(VLLM_USE_RUST_FRONTEND=1)
+      ;;
+    qwen3.8-27b-fp8_tp2_target)
+      P_MODEL=$MODEL_MOUNT/qwen3.8-27b-fp8 P_KIND=chat P_EAGER=False P_KV=fp8 P_SPEC=mtp:3
+      P_ARGS=(--tensor-parallel-size 2 --enable-auto-tool-choice --tool-call-parser qwen3_coder --reasoning-parser qwen3 --mm-encoder-tp-mode data --max-model-len auto --kv-cache-dtype fp8 --speculative-config '{"method":"mtp","num_speculative_tokens":3}')
+      P_ENV=(VLLM_USE_RUST_FRONTEND=1)
+      ;;
+    qwen4-35b-a3b-fp8_tp2_published)
+      P_MODEL=$MODEL_MOUNT/qwen4-35b-a3b-fp8 P_KIND=chat P_EAGER=False P_KV=auto P_SPEC=none P_TRC=1
+      P_ARGS=(--tensor-parallel-size 2 --trust-remote-code --enable-prefix-caching --max-model-len auto)
+      P_ENV=(VLLM_USE_RUST_FRONTEND=1)
+      ;;
+    qwen4-35b-a3b-fp8_tp2_target)
+      P_MODEL=$MODEL_MOUNT/qwen4-35b-a3b-fp8 P_KIND=chat P_EAGER=False P_KV=fp8 P_SPEC=mtp:3 P_TRC=1
+      P_ARGS=(--tensor-parallel-size 2 --trust-remote-code --enable-prefix-caching --max-model-len auto --gpu-memory-utilization 0.96 --max-num-seqs 32 --enable-auto-tool-choice --tool-call-parser qwen4 --reasoning-parser qwen4 --kv-cache-dtype fp8 --speculative-config '{"method":"mtp","num_speculative_tokens":3,"index_share_for_mtp_iteration":true}')
+      P_ENV=(VLLM_USE_RUST_FRONTEND=1)
+      ;;
+    gemma-4-31b_tp2_published)
+      P_MODEL=$MODEL_MOUNT/gemma4-31b P_KIND=completion P_EAGER=True P_KV=auto P_SPEC=none P_TRC=1
+      P_ARGS=(--tensor-parallel-size 2 --quantization fp8_per_tensor --enforce-eager --attention-backend flash_attn --trust-remote-code --gpu-memory-utilization 0.9 --no-enable-prefix-caching --max-num-batched-tokens 8192 --max-model-len 5120)
+      ;;
+    gemma-4-31b_tp2_target)
+      P_MODEL=$MODEL_MOUNT/gemma4-31b P_KIND=completion P_EAGER=True P_KV=fp8 P_SPEC=none P_TRC=1
+      P_ARGS=(--tensor-parallel-size 2 --quantization fp8_per_tensor --enforce-eager --attention-backend flash_attn --trust-remote-code --gpu-memory-utilization 0.9 --no-enable-prefix-caching --max-num-batched-tokens 8192 --max-model-len auto --kv-cache-dtype fp8)
+      ;;
+    *) return 1 ;;
+  esac
+  return 0
+}
+
+# One real generation on the OpenAI-compatible endpoint of its kind: the
+# request and the response are written to the posture's directory; prints
+# "ok" or the reason the answer is not one.
+generate() {
+  local dir=$1 model=$2 kind=$3 body code tokens text endpoint
+  local text_filter
+  endpoint=$kind
+  if [ "$kind" = chat ]; then
+    endpoint=chat/completions
+    body=$(jq -nc --arg m "$model" '{model: $m, messages: [{role: "user", content: "Name three prime numbers and end with the word done."}], max_tokens: 64, temperature: 0}')
+    # the chat protocol at the tag names the reasoning field "reasoning" and
+    # renames the deprecated "reasoning_content" on the way out; both are read
+    text_filter='(.choices[0].message.content // "") + (.choices[0].message.reasoning // "") + (.choices[0].message.reasoning_content // "")'
+  else
+    endpoint=completions
+    body=$(jq -nc --arg m "$model" '{model: $m, prompt: "The capital of Finland is", max_tokens: 16, temperature: 0}')
+    text_filter='.choices[0].text // ""'
+  fi
+  printf '%s\n' "$body" > "$dir/${kind}_request.json"
+  code=$(curl -s -m "$GEN_TIMEOUT" -o "$dir/${kind}_response.json" -w '%{http_code}' -H 'Content-Type: application/json' -d "$body" "$BASE_URL/v1/$endpoint" 2>/dev/null)
+  printf '%s\n' "$code" > "$dir/${kind}_http_code.txt"
+  if [ "$code" != 200 ]; then echo "http_$code"; return 1; fi
+  tokens=$(jq -r '.usage.completion_tokens // 0' "$dir/${kind}_response.json" 2>/dev/null)
+  text=$(jq -r "$text_filter" "$dir/${kind}_response.json" 2>/dev/null)
+  if [ -z "$text" ]; then echo "empty_text tokens=$tokens"; return 1; fi
+  if ! is_uint "$tokens" || ! [ "$tokens" -gt 0 ]; then echo "tokens_$tokens"; return 1; fi
+  echo ok
+}
+
+# The fixed prompt set of the output battery: the reference bytes of the
+# stock image, compared byte for byte in every later phase. The thinking
+# face runs on one prompt, the arithmetic one.
+BATTERY_PROMPTS=(
+  "Name three prime numbers and end with the word done."
+  "The capital of Finland is"
+  "Write one sentence about the sea."
+  "What is 17 multiplied by 23? Answer with the number only."
+  "List the first five Fibonacci numbers."
+  "Translate 'good morning' into French."
+  "Explain in one sentence why the sky is blue."
+  "Continue the sequence: 2, 4, 8, 16,"
+)
+BATTERY_THINKING_PROMPT=3
+
+# One request of the output battery. The face names the sampling; the chat
+# kinds switch the template's thinking off except on the thinking face. The
+# request and the whole response are written under the stem; prints "ok"
+# or the reason the answer is not a real generation.
+battery_request() {  # battery_request <dir> <stem> <model> <kind> <face> <prompt> <seed>
+  local dir=$1 stem=$2 model=$3 kind=$4 face=$5 prompt=$6 seed=$7
+  local body code tokens text text_filter endpoint=$kind
+  if [ "$kind" = chat ]; then
+    endpoint=chat/completions
+    # the chat protocol at the tag names the reasoning field "reasoning" and
+    # renames the deprecated "reasoning_content" on the way out; both are read
+    text_filter='(.choices[0].message.content // "") + (.choices[0].message.reasoning // "") + (.choices[0].message.reasoning_content // "")'
+    case "$face" in
+      greedy) body=$(jq -nc --arg m "$model" --arg p "$prompt" '{model: $m, messages: [{role: "user", content: $p}], max_tokens: 128, temperature: 0, chat_template_kwargs: {enable_thinking: false}}') ;;
+      sampled) body=$(jq -nc --arg m "$model" --arg p "$prompt" --argjson s "$seed" '{model: $m, messages: [{role: "user", content: $p}], max_tokens: 128, temperature: 1.0, top_p: 0.95, top_k: 20, seed: $s, chat_template_kwargs: {enable_thinking: false}}') ;;
+      thinking) body=$(jq -nc --arg m "$model" --arg p "$prompt" '{model: $m, messages: [{role: "user", content: $p}], max_tokens: 512, temperature: 0, chat_template_kwargs: {enable_thinking: true}}') ;;
+      *) echo "face_$face"; return 1 ;;
+    esac
+  else
+    endpoint=completions
+    text_filter='.choices[0].text // ""'
+    case "$face" in
+      greedy) body=$(jq -nc --arg m "$model" --arg p "$prompt" '{model: $m, prompt: $p, max_tokens: 128, temperature: 0}') ;;
+      sampled) body=$(jq -nc --arg m "$model" --arg p "$prompt" --argjson s "$seed" '{model: $m, prompt: $p, max_tokens: 128, temperature: 1.0, top_p: 0.95, top_k: 20, seed: $s}') ;;
+      *) echo "face_$face"; return 1 ;;
+    esac
+  fi
+  printf '%s\n' "$body" > "$dir/${stem}_request.json"
+  code=$(curl -s -m "$GEN_TIMEOUT" -o "$dir/${stem}_response.json" -w '%{http_code}' -H 'Content-Type: application/json' -d @"$dir/${stem}_request.json" "$BASE_URL/v1/$endpoint" 2>/dev/null)
+  printf '%s\n' "$code" > "$dir/${stem}_http_code.txt"
+  if [ "$code" != 200 ]; then echo "http_$code"; return 1; fi
+  tokens=$(jq -r '.usage.completion_tokens // 0' "$dir/${stem}_response.json" 2>/dev/null)
+  text=$(jq -r "$text_filter" "$dir/${stem}_response.json" 2>/dev/null)
+  if [ -z "$text" ]; then echo "empty_text tokens=$tokens"; return 1; fi
+  if ! is_uint "$tokens" || ! [ "$tokens" -gt 0 ]; then echo "tokens_$tokens"; return 1; fi
+  echo ok
+}
+
+# The output battery on a fresh engine: every prompt in the greedy and the
+# sampled face (the seed 1000 + the prompt's index), and the thinking face
+# on the chat kinds. The responses are hashed into SHA256RESPONSES. Sets
+# BATTERY_N, BATTERY_N_OK and BATTERY_FIRST (the first answer that is not
+# a real generation).
+run_battery() {  # run_battery <dir> <model> <kind>
+  local dir=$1 model=$2 kind=$3 i face prompt stem reason
+  local faces=(greedy sampled)
+  [ "$kind" = chat ] && faces+=(thinking)
+  mkdir -p "$dir"
+  BATTERY_N=0 BATTERY_N_OK=0 BATTERY_FIRST=
+  for i in "${!BATTERY_PROMPTS[@]}"; do
+    for face in "${faces[@]}"; do
+      [ "$face" = thinking ] && [ "$i" -ne "$BATTERY_THINKING_PROMPT" ] && continue
+      prompt=${BATTERY_PROMPTS[$i]}
+      stem=$(printf 'prompt%02d_%s' "$i" "$face")
+      BATTERY_N=$((BATTERY_N + 1))
+      if reason=$(battery_request "$dir" "$stem" "$model" "$kind" "$face" "$prompt" $((1000 + i))); then
+        BATTERY_N_OK=$((BATTERY_N_OK + 1))
+      elif [ -z "$BATTERY_FIRST" ]; then
+        BATTERY_FIRST="$stem.$reason"
+      fi
+    done
+  done
+  (cd "$dir" && sha256sum ./*_response.json) > "$dir/SHA256RESPONSES" 2>/dev/null
+}
+
+# The synthetic video comes from upstream's own generator inside the image
+# (RandomDatasetForMultimodal.generate_synthetic_video, the random-mm
+# dataset of the benchmark client): seeded, 16 frames of 128x128. The
+# platform switch is the CLI's own for the bench command
+# (vllm/entrypoints/cli/main.py at the tag).
+NONTEXT_VIDEO_PROGRAM='import sys
+from vllm import platforms
+if platforms.current_platform.is_unspecified():
+    from vllm.platforms.cpu import CpuPlatform
+    platforms.current_platform = CpuPlatform()
+import numpy as np
+from vllm.benchmarks.datasets.datasets import RandomDatasetForMultimodal
+
+
+class Seeded:
+    _rng = np.random.default_rng(20261220)
+
+
+sys.stdout.buffer.write(RandomDatasetForMultimodal.generate_synthetic_video(Seeded(), 128, 128, 16)["bytes"])
+'
+
+# One non-text request: a text prompt and one asset as a data URL, through
+# the chat endpoint's content parts in the benchmark client's form (the
+# random-mm dataset of vllm/benchmarks/datasets/datasets.py at the tag).
+# The request and the whole response are kept; prints "ok" or the reason.
+nontext_request() {  # nontext_request <dir> <model> <part> <mime> <asset>
+  local dir=$1 model=$2 part=$3 mime=$4 asset=$5 body code tokens text
+  local text_filter='(.choices[0].message.content // "") + (.choices[0].message.reasoning // "") + (.choices[0].message.reasoning_content // "")'
+  body=$(jq -nc --arg m "$model" --arg part "$part" --arg url "data:$mime;base64,$(base64 < "$asset" | tr -d '\n')" \
+    '{model: $m, messages: [{role: "user", content: [{type: "text", text: "Describe what you see in one sentence."}, ({type: $part} + {($part): {url: $url}})]}], max_tokens: 128, temperature: 0, chat_template_kwargs: {enable_thinking: false}}')
+  printf '%s\n' "$body" > "$dir/${part}_request.json"
+  code=$(curl -s -m "$GEN_TIMEOUT" -o "$dir/${part}_response.json" -w '%{http_code}' -H 'Content-Type: application/json' -d @"$dir/${part}_request.json" "$BASE_URL/v1/chat/completions" 2>/dev/null)
+  printf '%s\n' "$code" > "$dir/${part}_http_code.txt"
+  if [ "$code" != 200 ]; then echo "http_$code"; return 1; fi
+  tokens=$(jq -r '.usage.completion_tokens // 0' "$dir/${part}_response.json" 2>/dev/null)
+  text=$(jq -r "$text_filter" "$dir/${part}_response.json" 2>/dev/null)
+  if [ -z "$text" ]; then echo "empty_text tokens=$tokens"; return 1; fi
+  if ! is_uint "$tokens" || ! [ "$tokens" -gt 0 ]; then echo "tokens_$tokens"; return 1; fi
+  echo ok
+}
+
+# The non-text lane: one image and one video through the vision tower.
+# Sets NONTEXT_N_OK and NONTEXT_WHY (the part that failed and why).
+run_nontext() {  # run_nontext <dir> <model>
+  local dir=$1 model=$2 reason
+  mkdir -p "$dir"
+  NONTEXT_N_OK=0 NONTEXT_WHY=
+  if reason=$(nontext_request "$dir" "$model" image_url image/png "$NONTEXT_IMAGE"); then
+    NONTEXT_N_OK=$((NONTEXT_N_OK + 1))
+  else
+    NONTEXT_WHY="image=$reason"
+  fi
+  if reason=$(nontext_request "$dir" "$model" video_url video/mp4 "$NONTEXT_VIDEO"); then
+    NONTEXT_N_OK=$((NONTEXT_N_OK + 1))
+  else
+    NONTEXT_WHY="${NONTEXT_WHY:+$NONTEXT_WHY }video=$reason"
+  fi
+}
+
+# A captured error or log as one line of at most 120 bytes: every run of
+# whitespace (a native client's CRLF included) becomes one space and the
+# ends are trimmed, so the verdict line that carries it is canonical.
+one_line() {
+  tr -s '[:space:]' ' ' | head -c 120 | sed -e 's/^ *//' -e 's/ *$//'
+}
+
+# One run of one rate cell through upstream's own client inside the image
+# under test: the random dataset at exact lengths, greedy, its own seed so
+# no prompt repeats and nothing hits the prefix cache, the first request
+# resent once as a salted warmup. The client's container line, stdout and
+# detailed result are written under the stem; a hang past BENCH_TIMEOUT is
+# the cell's red. Prints "ok" or the reason the run yielded no result.
+bench_cell() {  # bench_cell <dir> <stem> <model> <input-len> <output-len> <num-prompts> <concurrency> <seed> <trust-remote-code>
+  local dir=$1 stem=$2 model=$3 in_len=$4 out_len=$5 n=$6 conc=$7 seed=$8 trc=$9
+  local rc cname="vllm-xpu-bench-$2"
+  local cmd=()
+  cmd=(docker run --rm --name "$cname" --network host
+    --volume "$MODEL_ROOT:$MODEL_MOUNT:ro" --volume "$dir:/bench" --entrypoint vllm "$IMAGE"
+    bench serve --backend openai --base-url "$BASE_URL" --endpoint /v1/completions --model "$model"
+    --dataset-name random --random-input-len "$in_len" --random-output-len "$out_len" --random-range-ratio 0.0
+    --num-prompts "$n" --max-concurrency "$conc" --request-rate inf --temperature 0 --seed "$seed"
+    --num-warmups 1 --ignore-eos --disable-tqdm --save-result --save-detailed
+    --result-dir /bench --result-filename "$stem.json" --percentile-metrics "ttft,tpot,itl")
+  [ "$trc" = 1 ] && cmd+=(--trust-remote-code)
+  printf '%q ' "${cmd[@]}" > "$dir/${stem}_cmd.txt"
+  printf '\n' >> "$dir/${stem}_cmd.txt"
+  remove_container "$cname"
+  timeout "$BENCH_TIMEOUT" "${cmd[@]}" > "$dir/${stem}.log" 2>&1
+  rc=$?
+  printf '%s\n' "$rc" > "$dir/${stem}_rc.txt"
+  remove_container "$cname"
+  [ "$rc" -eq 0 ] || { echo "rc=$rc"; return 1; }
+  [ -s "$dir/$stem.json" ] || { echo "no_result"; return 1; }
+  echo ok
+}
+
+# The rate of one bench result in tokens per second, from the client's
+# token-true per-request arrays: solo and prefill are the mean over the
+# requests of the one request's tokens over its seconds, aggregate is the
+# client's own output_throughput (every completion token over the wall time
+# of the four).
+bench_rate() {  # bench_rate <json> <cell>
+  case "$2" in
+    solo) jq -r '[.output_lens, .latencies] | transpose | map(.[0] / .[1]) | (add / length) * 1000 | round / 1000 | tostring' "$1" 2>/dev/null ;;
+    agg) jq -r '.output_throughput * 1000 | round / 1000 | tostring' "$1" 2>/dev/null ;;
+    prefill8k | prefill32k) jq -r '[.input_lens, .ttfts] | transpose | map(.[0] / .[1]) | (add / length) * 1000 | round / 1000 | tostring' "$1" 2>/dev/null ;;
+  esac
+}
+
+# The rate lanes on a fresh engine: four cells, RUNS runs each on its own
+# sample. Every run's line goes to rates.txt and every cell's mean over its
+# green runs to means.txt. A run is counted when the client completed every
+# request and the arrays yielded a positive rate; otherwise its line carries
+# the cause (the identity's window against the cell's input length, the
+# client's first error). Sets BENCH_N, BENCH_N_OK and BENCH_FIRST.
+run_bench() {  # run_bench <dir> <model> <name> <trust-remote-code>
+  local dir=$1 model=$2 name=$3 trc=$4 run cell stem reason rate completed failed err window
+  local in_len out_len n conc
+  mkdir -p "$dir"
+  BENCH_N_OK=0 BENCH_N=0 BENCH_FIRST=
+  : > "$dir/rates.txt"
+  window=$(jq -r '.data[0].max_model_len // "na"' "$dir/../identity.json" 2>/dev/null)
+  for run in $(seq 1 "$RUNS"); do
+    for cell in solo agg prefill8k prefill32k; do
+      case "$cell" in
+        solo) in_len=64 out_len=200 n=2 conc=1 ;;
+        agg) in_len=64 out_len=256 n=4 conc=4 ;;
+        prefill8k) in_len=8192 out_len=4 n=2 conc=1 ;;
+        prefill32k) in_len=32768 out_len=4 n=2 conc=1 ;;
+      esac
+      stem=$(printf '%s_run%d' "$cell" "$run")
+      BENCH_N=$((BENCH_N + 1))
+      if ! reason=$(bench_cell "$dir" "$stem" "$model" "$in_len" "$out_len" "$n" "$conc" $((20261220 + run)) "$trc"); then
+        err=$(one_line < "$dir/$stem.log")
+        printf '%s run=%d FAIL %s err=%s\n' "$cell" "$run" "$reason" "$err" >> "$dir/rates.txt"
+        [ -n "$BENCH_FIRST" ] || BENCH_FIRST="$stem $reason err=$err"
+        continue
+      fi
+      completed=$(jq -r '.completed // "na"' "$dir/$stem.json" 2>/dev/null)
+      failed=$(jq -r '.failed // "na"' "$dir/$stem.json" 2>/dev/null)
+      rate=na
+      if [ "$completed" = "$n" ] && [ "$failed" = 0 ]; then rate=$(bench_rate "$dir/$stem.json" "$cell"); fi
+      if [ -n "$rate" ] && [ "$rate" != na ] && [ "$rate" != null ] && [ "$rate" != 0 ]; then
+        BENCH_N_OK=$((BENCH_N_OK + 1))
+        printf '%s run=%d rate=%s\n' "$cell" "$run" "$rate" >> "$dir/rates.txt"
+      else
+        err=$(jq -r '.errors[0] // "none"' "$dir/$stem.json" 2>/dev/null | one_line)
+        printf '%s run=%d FAIL completed=%s failed=%s rate=%s err=%s max_model_len=%s input_len=%d\n' \
+          "$cell" "$run" "$completed" "$failed" "$rate" "$err" "$window" "$in_len" >> "$dir/rates.txt"
+        [ -n "$BENCH_FIRST" ] || BENCH_FIRST="$stem completed=$completed failed=$failed rate=$rate err=$err max_model_len=$window input_len=$in_len"
+      fi
+    done
+  done
+  : > "$dir/means.txt"
+  for cell in solo agg prefill8k prefill32k; do
+    awk -v c="$cell" -v n="$name" '$1 == c && $3 ~ /^rate=/ {split($3, a, "="); s += a[2]; k++}
+      END {if (k > 0) printf "RATE_%s_%s mean_tok_s=%g runs=%d\n", n, c, s / k, k; else printf "RATE_%s_%s mean_tok_s=na runs=0\n", n, c}' "$dir/rates.txt" >> "$dir/means.txt"
+  done
+}
+
+# The preflight census; a refusal exits 3 before the device is touched.
+preflight() {
+  local name s n_gpu id weights mdir
+  [ -n "$IMAGE" ] || refuse VLLM_TEST_XPU_IMAGE_unset
+  [ -n "$OUT" ] || refuse VLLM_TEST_XPU_OUT_unset
+  [ -n "$REFERENCE_CONTAINER" ] || refuse VLLM_TEST_XPU_REFERENCE_CONTAINER_unset
+  [ -n "$REFERENCE_MODEL" ] || refuse VLLM_TEST_XPU_REFERENCE_MODEL_unset
+  [ -n "$RESTORE" ] || refuse VLLM_TEST_XPU_RESTORE_unset
+  case "$CHAIN" in restore | continue) ;; *) refuse "CHAIN_$CHAIN" ;; esac
+  for s in "$PORT" "$BOOT_TIMEOUT" "$POLL_INTERVAL" "$QUIESCE_TIMEOUT" "$MEM_FREE_MIB" "$SETTLE" "$SETTLE_KILL" "$GEN_TIMEOUT" "$BENCH_TIMEOUT" "$RUNS"; do
+    is_uint "$s" || refuse "not_a_number_$s"
+  done
+  [ "$POLL_INTERVAL" -ge 1 ] || refuse "POLL_INTERVAL_$POLL_INTERVAL"
+  [ "$RUNS" -ge 1 ] || refuse "RUNS_$RUNS"
+  for s in docker jq xpu-smi curl timeout sha256sum dmesg base64; do
+    command -v "$s" >/dev/null 2>&1 || refuse "${s}_absent"
+  done
+  mkdir -p "$OUT" || refuse OUT_not_creatable
+  [ -z "$(ls -A "$OUT")" ] || refuse OUT_not_empty
+  mkdir -p "$OUT/preflight" "$OUT/close"
+  date -u +%Y-%m-%dT%H:%M:%SZ > "$OUT/preflight/started_at.txt"
+  sha256sum "$0" > "$OUT/runner_sha256.txt" 2>&1
+  docker version --format '{{.Server.Version}}' > "$OUT/preflight/docker_version.txt" 2>&1 || refuse docker_unreachable
+  docker image inspect "$IMAGE" --format '{{.Id}} {{.Created}} {{.Size}}' > "$OUT/preflight/image.txt" 2>&1 || refuse image_absent
+  docker run --rm --entrypoint uv "$IMAGE" pip list > "$OUT/preflight/toolchain.txt" 2>&1 || red TOOLCHAIN
+  # The benchmark client must be in the image under test: its help must
+  # name the dataset flag the rate lanes pass.
+  docker run --rm --entrypoint vllm "$IMAGE" bench serve --help > "$OUT/preflight/bench_client_help.txt" 2>&1 || refuse bench_client_absent
+  grep -q -- '--dataset-name' "$OUT/preflight/bench_client_help.txt" || refuse bench_client_no_dataset_flag
+  pass BENCH_CLIENT
+  # The non-text lane's assets: a committed image of this repository, read
+  # out of the image under test (the final stage copies the repository to
+  # /vllm-workspace), and upstream's synthetic video from the benchmark
+  # client's generator inside the same image; both recorded by checksum.
+  NONTEXT_IMAGE=$OUT/preflight/nontext_image.png
+  NONTEXT_VIDEO=$OUT/preflight/nontext_video.mp4
+  docker run --rm --entrypoint cat "$IMAGE" /vllm-workspace/docs/assets/design/hybrid_kv_cache_manager/full_attn.png > "$NONTEXT_IMAGE" 2>"$OUT/preflight/nontext_image.err" || refuse nontext_image_absent
+  docker run --rm --entrypoint python3 "$IMAGE" -c "$NONTEXT_VIDEO_PROGRAM" > "$NONTEXT_VIDEO" 2>"$OUT/preflight/nontext_video.err" || refuse nontext_video_absent
+  [ -s "$NONTEXT_IMAGE" ] && [ -s "$NONTEXT_VIDEO" ] || refuse nontext_assets_empty
+  sha256sum "$NONTEXT_IMAGE" "$NONTEXT_VIDEO" > "$OUT/preflight/nontext_assets_sha256.txt"
+  pass NONTEXT_ASSETS
+  xpu-smi --query-gpu=index,name,memory.used,memory.total --format=csv > "$OUT/preflight/gpus.csv" 2>&1
+  n_gpu=$(grep -c -E '^[0-9]+,' "$OUT/preflight/gpus.csv")
+  if [ "$n_gpu" -eq 2 ]; then pass GPU_COUNT "n=2"; else refuse "gpu_count_$n_gpu"; fi
+  docker ps --filter name=vllm-xpu- --format '{{.ID}} {{.Names}} {{.Status}}' > "$OUT/preflight/fork_containers_running.txt" 2>&1
+  [ -s "$OUT/preflight/fork_containers_running.txt" ] && refuse fork_container_running
+  docker inspect "$REFERENCE_CONTAINER" --format '{{.Config.Image}} {{.State.Status}} {{.State.StartedAt}}' > "$OUT/preflight/reference.txt" 2>&1 || refuse reference_container_absent
+  grep -q ' running ' "$OUT/preflight/reference.txt" || refuse reference_not_running
+  id=$(served_id)
+  [ "$id" = "$REFERENCE_MODEL" ] || refuse "reference_identity_got_${id:-none}"
+  pass REFERENCE_IDENTITY
+  if [ -n "$POSTURES" ]; then
+    read -r -a SELECTED <<< "$POSTURES"
+  else
+    SELECTED=("${POSTURE_TABLE[@]}")
+  fi
+  [ "${#SELECTED[@]}" -gt 0 ] || refuse no_postures
+  for name in "${SELECTED[@]}"; do
+    posture_known "$name" || refuse "unknown_posture_$name"
+  done
+  MODEL_OK=
+  MODEL_SEEN=
+  for name in "${SELECTED[@]}"; do
+    posture_spec "$name"
+    mdir=${P_MODEL##*/}
+    case " $MODEL_SEEN " in *" $mdir "*) continue ;; esac
+    MODEL_SEEN="$MODEL_SEEN $mdir"
+    HM=$(host_model "$P_MODEL")
+    if [ ! -f "$HM/config.json" ]; then
+      red "MODEL_$mdir" config_absent
+      continue
+    fi
+    weights=$(find "$HM" -maxdepth 1 -name '*.safetensors' 2>/dev/null | wc -l)
+    {
+      printf 'path=%s\nhost_path=%s\n' "$P_MODEL" "$HM"
+      printf 'config_sha256=%s\n' "$(sha256sum "$HM/config.json" | cut -c1-64)"
+      printf 'bytes=%s\n' "$(du -sb "$HM" | cut -f1)"
+      printf 'safetensors_files=%s\n' "$weights"
+      printf 'architecture=%s\n' "$(jq -r '.architectures[0] // "none"' "$HM/config.json" 2>/dev/null)"
+      printf 'model_type=%s\n' "$(jq -r '.model_type // "none"' "$HM/config.json" 2>/dev/null)"
+      printf 'quant_method=%s\n' "$(jq -r '.quantization_config.quant_method // "none"' "$HM/config.json" 2>/dev/null)"
+      printf 'chat_template=%s\n' "$(chat_template_form "$HM")"
+    } > "$OUT/preflight/model_$mdir.txt"
+    if [ "$weights" -gt 0 ]; then pass "MODEL_$mdir"; MODEL_OK="$MODEL_OK $mdir"; else red "MODEL_$mdir" no_weights; fi
+  done
+  for name in "${SELECTED[@]}"; do
+    posture_spec "$name"
+    mdir=${P_MODEL##*/}
+    case " $MODEL_OK " in *" $mdir "*) ;; *) SKIPPED="$SKIPPED $name" ;; esac
+  done
+  if dmesg >/dev/null 2>&1; then
+    KERNEL_BEFORE=$(dmesg 2>/dev/null | grep -c -E "$KERNEL_EVENT_RE")
+  fi
+  df -h "$OUT" > "$OUT/preflight/disk.txt" 2>&1
+  PREFLIGHT_PASSED=1
+  stamp "preflight done"
+  pass PREFLIGHT
+}
+
+chat_template_form() {
+  if [ -f "$1/chat_template.jinja" ]; then echo file
+  elif jq -e 'has("chat_template")' "$1/tokenizer_config.json" >/dev/null 2>&1; then echo tokenizer_config
+  else echo none; fi
+}
+
+# The config census reads the serve log AFTER the generation: the engine
+# prints its configuration once, at its first step, and a boot-time read
+# would compare a snapshot against a later event.
+census_posture() {
+  local name=$1 cid=$2 dir=$3 line
+  if ! docker logs "$cid" > "$dir/serve.log" 2>&1; then
+    red "SERVE_LOG_$name" docker_logs_failed
+  fi
+  line=$(grep -m1 'Initializing a V1 LLM engine' "$dir/serve.log" 2>/dev/null)
+  printf '%s\n' "$line" > "$dir/engine_config_line.txt"
+  # The engine prints VllmConfig.__str__ (vllm/config/vllm.py at the tag):
+  # the model's and the cache's fields as name=value; the compilation
+  # config as a dict repr with quoted keys, holding the fields that were set.
+  C_VERSION=$(printf '%s' "$line" | grep -o -E '\(v[0-9][^)]*\)' | head -1 | tr -d '()')
+  C_EAGER=$(printf '%s' "$line" | grep -o -E 'enforce_eager=[^,]*' | head -1 | cut -d= -f2)
+  C_CUDAGRAPH=$(printf '%s' "$line" | grep -o -E "'cudagraph_mode': <CUDAGraphMode\.[A-Z_]+" | head -1 | cut -d. -f2)
+  C_BREAKABLE=$(printf '%s' "$line" | grep -o -E "'use_breakable_cudagraph': [^,}]*" | head -1 | cut -d' ' -f2-)
+  C_KVDTYPE=$(printf '%s' "$line" | grep -o -E 'kv_cache_dtype=[^,]*' | head -1 | cut -d= -f2)
+  # The speculative config prints as its repr: SpeculativeConfig(method='mtp',
+  # model=..., num_spec_tokens=3), or None (vllm/config/vllm.py at the tag).
+  C_METHOD=$(printf '%s' "$line" | grep -o -E "speculative_config=SpeculativeConfig\(method='[^']*'" | head -1 | cut -d"'" -f2)
+  C_NSPEC=$(printf '%s' "$line" | grep -o -E 'num_spec_tokens=[0-9]+' | head -1 | cut -d= -f2)
+  if [ -n "$C_METHOD" ]; then C_SPEC=$C_METHOD:$C_NSPEC; else C_SPEC=none; fi
+  printf 'version=%s\nenforce_eager=%s\ncudagraph_mode=%s\nuse_breakable_cudagraph=%s\nkv_cache_dtype=%s\nspeculative=%s\n' \
+    "${C_VERSION:-na}" "${C_EAGER:-na}" "${C_CUDAGRAPH:-na}" "${C_BREAKABLE:-na}" "${C_KVDTYPE:-na}" "${C_SPEC:-none}" > "$dir/config_census.txt"
+  if [ -n "$C_EAGER" ] && [ "$C_EAGER" = "$P_EAGER" ] && [ "$C_KVDTYPE" = "$P_KV" ] && [ "$C_SPEC" = "$P_SPEC" ]; then
+    pass "POSTURE_FLAGS_$name"
+  else
+    red "POSTURE_FLAGS_$name" "enforce_eager=${C_EAGER:-na} expected=$P_EAGER kv_cache_dtype=${C_KVDTYPE:-na} expected=$P_KV speculative=${C_SPEC:-na} expected=$P_SPEC"
+  fi
+  echo "ENGINE_CONFIG_$name version=${C_VERSION:-na} enforce_eager=${C_EAGER:-na} cudagraph_mode=${C_CUDAGRAPH:-na} use_breakable_cudagraph=${C_BREAKABLE:-na} kv_cache_dtype=${C_KVDTYPE:-na} speculative=${C_SPEC:-na}"
+}
+
+# One boot of one posture's engine: the container line with the posture's
+# arguments and environment, the quiesce, the boot with the identity gate.
+# The engine's container id is left in CID. Returns 1 (and sets ABORT when
+# the cards never freed) when the boot did not happen: the leg then has
+# nothing to measure on this posture.
+boot_engine() {  # boot_engine <name> <dir> <container>
+  local name=$1 dir=$2 container=$3 cid rc id running polls=0 max_polls boot_start
+  local cmd=() e
+  mkdir -p "$dir"
+  cmd=(docker run --detach --name "$container" "${CONTAINER_FLAGS[@]}")
+  for e in "${P_ENV[@]}"; do cmd+=(--env "$e"); done
+  cmd+=(--publish "${PORT}:8000" "$IMAGE" "$P_MODEL" "${P_ARGS[@]}")
+  printf '%q ' "${cmd[@]}" > "$dir/docker_run.txt"
+  printf '\n' >> "$dir/docker_run.txt"
+  LAST_CONTAINER=
+  remove_container "$container"
+  if ! quiesce "$name" "$NEXT_SETTLE"; then
+    red "QUIESCE_$name" timeout
+    ABORT=1
+    return 1
+  fi
+  pass "QUIESCE_$name"
+  stamp "$name docker_run"
+  boot_start=$(date +%s)
+  cid=$("${cmd[@]}" 2>"$dir/docker_run.err")
+  rc=$?
+  if [ "$rc" -ne 0 ]; then
+    red "BOOT_$name" "docker_run_rc=$rc"
+    NEXT_SETTLE=$SETTLE_KILL
+    stamp "$name docker_run failed"
+    return 1
+  fi
+  printf '%s\n' "$cid" > "$dir/container_id.txt"
+  LAST_CONTAINER=$container
+  max_polls=$((BOOT_TIMEOUT / POLL_INTERVAL))
+  if [ "$max_polls" -lt 1 ]; then max_polls=1; fi
+  while :; do
+    id=$(served_id)
+    if [ "$id" = "$P_MODEL" ]; then break; fi
+    running=$(docker inspect -f '{{.State.Running}}' "$cid" 2>/dev/null)
+    if [ "$running" != true ]; then
+      docker logs "$cid" > "$dir/serve.log" 2>&1
+      red "BOOT_$name" container_exited
+      stamp "$name container exited"
+      remove_container "$cid"
+      NEXT_SETTLE=$SETTLE_KILL
+      return 1
+    fi
+    if [ "$polls" -ge "$max_polls" ]; then
+      docker logs "$cid" > "$dir/serve.log" 2>&1
+      red "BOOT_$name" timeout
+      stamp "$name boot timeout"
+      docker stop -t 10 "$cid" >/dev/null 2>&1
+      remove_container "$cid"
+      NEXT_SETTLE=$SETTLE_KILL
+      return 1
+    fi
+    polls=$((polls + 1))
+    sleep "$POLL_INTERVAL"
+  done
+  printf '%s\n' "$(( $(date +%s) - boot_start ))" > "$dir/boot_seconds.txt"
+  stamp "$name booted"
+  curl -s -m 10 "$BASE_URL/v1/models" > "$dir/identity.json" 2>/dev/null
+  xpu-smi --query-gpu=index,memory.used,memory.total --format=csv > "$dir/device_memory_after_boot.csv" 2>&1
+  pass "BOOT_$name"
+  CID=$cid
+  return 0
+}
+
+# The stop of one boot's engine after its work: the device memory it held
+# is read first; the kept engine of a continue chain stays up.
+stop_engine() {  # stop_engine <name> <cid> <dir> <keep>
+  local name=$1 cid=$2 dir=$3 keep=$4
+  local container="vllm-xpu-$name"
+  xpu-smi --query-gpu=index,memory.used,memory.total --format=csv > "$dir/device_memory_after_work.csv" 2>&1
+  if [ "$keep" = 1 ]; then
+    echo "CHAIN_KEEP_$name container=$container"
+    return 0
+  fi
+  if docker stop -t 120 "$cid" > "$dir/docker_stop.log" 2>&1; then
+    pass "STOP_$name"
+  else
+    red "STOP_$name" "rc=$?"
+  fi
+  remove_container "$cid"
+  NEXT_SETTLE=$SETTLE
+  stamp "$name stopped"
+  return 0
+}
+
+# One posture, two fresh boots. Boot a carries the functional lanes -- the
+# output battery whose responses are the reference bytes, the non-text lane,
+# the config census read after the requests -- and is stopped; boot b
+# carries the rate lanes on an engine no earlier request has warmed. The
+# last posture's boot b stays up on a continue chain.
+run_posture() {  # run_posture <name>
+  local name=$1 dir=$OUT/$1 keep=0
+  local a=$1-a b=$1-b adir bdir
+  mkdir -p "$dir"
+  posture_spec "$name"
+  adir=$dir/a bdir=$dir/b
+  if [ "$CHAIN" = continue ] && [ "$name" = "${SELECTED[-1]}" ]; then keep=1; fi
+  {
+    printf 'image=%s\nmodel=%s\nendpoint=%s\n' "$IMAGE" "$P_MODEL" "$P_KIND"
+    printf 'enforce_eager_expected=%s\nkv_cache_dtype_expected=%s\nspeculative_expected=%s\n' "$P_EAGER" "$P_KV" "$P_SPEC"
+    printf 'args:\n'
+    printf '%s\n' "${P_ARGS[@]}"
+    printf 'env:\n'
+    for e in "${P_ENV[@]}"; do printf '%s\n' "$e"; done
+  } > "$dir/posture.txt"
+  boot_engine "$a" "$adir" "vllm-xpu-$a" || return 1
+  stamp "$a battery start"
+  run_battery "$adir/battery" "$P_MODEL" "$P_KIND"
+  if [ "$BATTERY_N" -gt 0 ] && [ "$BATTERY_N_OK" -eq "$BATTERY_N" ]; then
+    pass "OUTPUT_BATTERY_$a" "n_ok=$BATTERY_N_OK"
+  else
+    red "OUTPUT_BATTERY_$a" "n_ok=$BATTERY_N_OK of $BATTERY_N first=$BATTERY_FIRST"
+  fi
+  stamp "$a battery done"
+  run_nontext "$adir/nontext" "$P_MODEL"
+  if [ "$NONTEXT_N_OK" -eq 2 ]; then
+    pass "NONTEXT_$a" "n_ok=2"
+  else
+    red "NONTEXT_$a" "n_ok=$NONTEXT_N_OK of 2 $NONTEXT_WHY"
+  fi
+  stamp "$a non-text done"
+  census_posture "$a" "$CID" "$adir"
+  stop_engine "$a" "$CID" "$adir" 0
+  boot_engine "$b" "$bdir" "vllm-xpu-$b" || return 1
+  stamp "$b bench start"
+  run_bench "$bdir/bench" "$P_MODEL" "$name" "$P_TRC"
+  if [ "$BENCH_N" -gt 0 ] && [ "$BENCH_N_OK" -eq "$BENCH_N" ]; then
+    pass "RATES_$b" "n_ok=$BENCH_N_OK"
+  else
+    red "RATES_$b" "n_ok=$BENCH_N_OK of $BENCH_N first=$BENCH_FIRST"
+  fi
+  cat "$bdir/bench/means.txt"
+  stamp "$b bench done"
+  docker logs "$CID" > "$bdir/serve.log" 2>&1
+  stop_engine "$b" "$CID" "$bdir" "$keep"
+  return 0
+}
+
+# The close of the leg: the fork containers go first, then the kernel
+# log's delta, then the restore with its own identity and generation
+# proofs (the restore command answers from the port, so no fork engine
+# may hold it). Runs once; the exit trap calls it when the leg died.
+close_host() {
+  local name rc id reason after
+  if [ "$RESTORED" = 1 ]; then return 0; fi
+  RESTORED=1
+  for name in $(docker ps -a --filter name=vllm-xpu- --format '{{.Names}}' 2>/dev/null); do
+    if [ "$CHAIN" = continue ] && [ "$name" = "$LAST_CONTAINER" ]; then continue; fi
+    remove_container "$name"
+  done
+  if [ "$KERNEL_BEFORE" = na ]; then
+    red KERNEL_EVENTS unreadable
+  else
+    after=$(dmesg 2>/dev/null | grep -c -E "$KERNEL_EVENT_RE")
+    if is_uint "$after" && [ "$after" -le "$KERNEL_BEFORE" ]; then
+      pass KERNEL_EVENTS "delta=$((after - KERNEL_BEFORE))"
+    else
+      red KERNEL_EVENTS "before=$KERNEL_BEFORE after=$after"
+    fi
+  fi
+  if [ "$CHAIN" = continue ]; then
+    pass CHAIN_CONTINUE "container=${LAST_CONTAINER:-none}"
+    stamp "chain continue"
+    return 0
+  fi
+  if quiesce close "$NEXT_SETTLE"; then pass QUIESCE_CLOSE; else red QUIESCE_CLOSE timeout; fi
+  stamp "restore start"
+  bash -c "$RESTORE" > "$OUT/close/restore.log" 2>&1
+  rc=$?
+  printf '%s\n' "$rc" > "$OUT/close/restore_rc.txt"
+  id=$(served_id)
+  if [ "$rc" -eq 0 ] && [ "$id" = "$REFERENCE_MODEL" ]; then
+    pass REFERENCE_RESTORED
+  else
+    red REFERENCE_RESTORED "rc=$rc id=${id:-none}"
+    RESTORE_FAILED=1
+  fi
+  stamp "restore rc=$rc"
+  if [ "$RESTORE_FAILED" = 0 ]; then
+    if reason=$(generate "$OUT/close" "$REFERENCE_MODEL" completions); then
+      pass REFERENCE_GENERATION "n_ok=1"
+    else
+      red REFERENCE_GENERATION "$reason"
+    fi
+  fi
+  stamp "close done"
+  return 0
+}
+
+on_exit() {
+  local rc=$?
+  trap - EXIT
+  if [ "$PREFLIGHT_PASSED" = 1 ] && [ "$RESTORED" = 0 ]; then
+    stamp "exit trap rc=$rc"
+    close_host
+  fi
+  if [ "$rc" -eq 0 ] || [ "$rc" -eq 1 ]; then
+    if [ "$RESTORE_FAILED" = 1 ]; then rc=2
+    elif [ "$FAIL" -gt 0 ]; then rc=1
+    else rc=0; fi
+  fi
+  echo "RUNNER_SUMMARY ok=$OK fail=$FAIL"
+  exit "$rc"
+}
+trap on_exit EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+
+main() {
+  preflight
+  local name
+  if docker stop -t 120 "$REFERENCE_CONTAINER" > "$OUT/reference_stop.log" 2>&1; then
+    pass REFERENCE_STOP
+  else
+    red REFERENCE_STOP "rc=$?"
+  fi
+  stamp "reference stopped"
+  for name in "${SELECTED[@]}"; do
+    if is_skipped "$name"; then
+      red "OUTPUT_BATTERY_${name}-a" skipped_model_absent
+      red "RATES_${name}-b" skipped_model_absent
+      continue
+    fi
+    run_posture "$name"
+    if [ "$ABORT" = 1 ]; then break; fi
+  done
+  close_host
+}
+
+main
