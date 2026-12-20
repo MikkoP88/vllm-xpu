@@ -10,7 +10,8 @@ addresses; the machine-local facts are in the untracked `CLAUDE.local.md`.
 - **Phase.** P0, the foundation. P1 and P0.1 are closed, and P0.2, the build
   spike, closed on its gate (`99850c2eb7`): the stock image boots, serves,
   and generates once per model, and the bank is complete. P0.3, the stock
-  baseline battery, is next.
+  baseline battery, is running: its first measurement leg closed with every
+  red root-caused, and the fix is proven and committed.
 - **Base tag.** `v0.36.0rc1` (`89a179d9`). The GA tag `v0.36.0` was not
   published at this date (`git ls-remote` on the upstream repository lists
   `v0.36.0rc0` and `v0.36.0rc1`; the mirror's `main` is `cde8b75cbc`, 423
@@ -40,30 +41,33 @@ addresses; the machine-local facts are in the untracked `CLAUDE.local.md`.
   corrected in three documents. Before it, P0.1: every row of the
   [alignment ledger](registry/alignment-ledger.md) names file and line at
   the tag and the state on `main`; no row is pending.
-- **Next step.** P0.3: the battery runner
-  (`tools/vllm-xpu/run_battery.sh`) and its whole-runner twin
-  (`run_battery_twin.sh`) are proven, green twice byte-identical over 69
-  checks on 53 arms; two host legs refused at their preflights on a name
-  the image did not have (the grouped help; a class the tag never
-  defines), each root-caused from the image's own bytes and fixed (the
-  history below). Ship the fixed runner under a fresh leg directory and measure
-  stock upstream at the tag on the stock image in the two posture sets of
+- **Next step.** P0.3: the third host leg, the first measurement leg,
+  ran the whole battery on the committed runner and closed
+  `RUNNER_SUMMARY ok=50 fail=7` with the reference engine restored; four
+  postures measured (Qwen4-35B-A3B-FP8 and gemma-4-31B, published and
+  target) and every red is root-caused from its bytes (the history below).
+  Every lane is read against the checkpoint's card (D-21): the three models
+  take text, image and video, and none audio.
+  The four-knob fix is in this commit with its whole-runner twin, green
+  twice byte-identical over 79 checks on 58 arms. Ship this runner under a
+  fresh leg directory and measure all six postures of
   [plan/phases.md](plan/phases.md) (the posture upstream publishes for each
   model, and the fork's target posture: the FP8 checkpoint,
   `--kv-cache-dtype fp8`, MTP with three draft tokens), with fresh boots per
-  measurement and the non-text lane once per model; bank the leg under
+  measurement and the non-text lane once per model; bank the legs under
   `results/<date>-p0-stock-baseline/` and add the baseline table to
   [registry/reference-numbers.md](registry/reference-numbers.md). P0.0:
   check for the GA tag at every loop pass.
 - **Hardware host.** No leg is running; the host serves its reference
-  engine (restored, and it generated, at the close of launch 5). Two
-  battery legs refused at their preflights and touched nothing; their
+  engine (restored, and it generated, at the close of the third battery
+  leg). Three battery legs ran: two refused at their preflights and touched
+  nothing, the third measured and closed with its restore; their
   directories stay on the host as the records, and the next leg runs under
   a fresh one. The fork
   image is built (5,202,665,004 bytes by inspect). 106.9 GiB free on the
-  Docker filesystem (the settled read after the build); the host filesystem
-  is at 97 percent used at every launch's preflight. Nothing was removed:
-  the owner's two conditional rulings on freeing space were not needed.
+  Docker filesystem (the settled read after the build; the battery legs read
+  no free-space figure). Nothing was removed: the owner's two conditional
+  rulings on freeing space were not needed.
 - **The predecessor project.** Halted by directive D-01
   ([directives.md](directives.md)) and a read-only donor. Its last validation
   leg closed and its reference engine was restored before the halt.
@@ -75,7 +79,7 @@ addresses; the machine-local facts are in the untracked `CLAUDE.local.md`.
 | P0.0 Tag freeze | open | `v0.36.0` GA not yet published |
 | P0.1 Census | done (2026-12-19) | no pending row; nine retired, sixteen planned, two landed |
 | P0.2 Build spike | done (2026-12-20) | six postures boot, serve, and generate; launch 5 green (ok=47 fail=0); the bank complete |
-| P0.3 Stock baseline | pending | the battery runner and its twin proven (69 checks on 53 arms, green twice byte-identical); two host legs refused at their preflights on a name the image did not have and both fixes are re-proven; the stock measurement on the host next |
+| P0.3 Stock baseline | running | the first measurement leg closed `ok=50 fail=7` with every red root-caused (two postures that did not fit their windows, a video-lane runner defect, the base gemma release's missing chat template, the published window against the 8K cells); the four-knob fix and its twin green twice byte-identical (79 checks on 58 arms); the second leg measures all six postures next |
 | P1 Repository and governance | done (2026-12-19) | the gates and their twins pass; the commits are on `main` and read back from both remotes |
 | P2 Core runtime | not started | |
 | P3 Attention | not started | |
@@ -95,7 +99,15 @@ addresses; the machine-local facts are in the untracked `CLAUDE.local.md`.
 - The gemma target is the base checkpoint `google/gemma-4-31B` (D-20, which
   reversed D10 in [plan/README.md](plan/README.md)); the base checkpoint has
   no upstream baseline of its own, which P0.3 records. In the spike it was
-  served with plain-text completions; its chat path is untested.
+  served with plain-text completions. Its chat path is now tested: the
+  release ships no chat template (its Hub file list; the checkpoint's own
+  census), and the stock server refuses a chat request to it by design
+  (`vllm/renderers/hf.py` at the tag raises `ChatTemplateResolutionError`,
+  a 400, read in the third battery leg's response bytes), so the battery's
+  gemma postures pass `examples/tool_chat_template_gemma4.jinja` — upstream's
+  own file for the architecture, the one its recipe serves the instruction
+  model with — for the non-text lane alone; the decision P0.3 records. The
+  base model's output under that template is read from the second leg.
 - The engine's own spelling of the graph setting,
   `-cc.cudagraph_mode=PIECEWISE`, would bypass the Mamba block check that
   the spike met at full graphs; it was not tried (the bank's verdict, "What
@@ -123,3 +135,6 @@ addresses; the machine-local facts are in the untracked `CLAUDE.local.md`.
 | 2026-12-20 | The P0.3 runner proof: `run_battery.sh`, the stock-baseline battery (two posture sets per model, two fresh boots per posture, the non-text lane, upstream's own benchmark client at exact lengths), with its whole-runner twin, green twice byte-identical over 64 checks on 52 arms before any host contact. Four runner defects and three twin defects caught locally, each from its bytes: a variable under two spellings that `set -u` could not see (the readers' empty global hid it; the first twin run's `: No such file or directory`), an error field that kept its line ending, a dead assignment carried from the spike, and a file-name stem in the sweep's leg-code shape that the runner's format string hid from the sweep while every banked file would have carried it; a stub that printed its body twice, a stub that appended a second `.json` to the client's result name (the tag's `vllm/benchmarks/serve.py` keeps the name as given), and a count in one arm that contradicted another's. A variable census joined the twin and is proven both ways; the two files pass upstream's shellcheck and typos hooks with no finding. |
 | 2026-12-20 | The first host leg of the battery refused at its preflight (`PREFLIGHT: FAIL bench_client_no_dataset_flag`, exit 3, the device untouched; the leg directory is kept as the record): the probe grepped the benchmark client's bare `--help` for one flag, and at the tag that help is upstream's grouped form, a list of config groups with no flag a line of its own (`vllm/utils/argparse_utils.py`, `FlexibleArgumentParser.format_help`: `--help=all` is the full help, `--help=<flag>` one flag), while the twin's stub had answered a flat help no image prints. Fixed at the sources: the preflight reads the full help and checks every flag the rate lanes pass (a list beside the client's command; the first missing one names the refusal, before the reference engine is stopped), the stub answers in the image's form with a knob per dropped flag, a census proves the list and the command agree, and the twin exercises both ends of the list. Green twice byte-identical over 67 checks on 53 arms; the runner's exact loop run against the image's own full help, 22 of 22 flags, each once. Three more authoring defects caught before the commit, each from its bytes: a sed range that restarted at the detached run and read to the end of the file, a glob inside `test` that never matched (the stub's help route dead: two runs refused every arm), and a flag after a parenthesis the census could not see; a stub smoke test from the stub's own fragment now precedes the long runs, and the two files pass the shellcheck and typos hooks with no finding. |
 | 2026-12-20 | The second host leg of the battery refused one check later (`PREFLIGHT: FAIL nontext_video_absent`, exit 3, the device untouched; `BENCH_CLIENT_OK` on the same leg proved the first fix live; the leg directory is kept as the record): the embedded program that generates the non-text lane's video imported `RandomDatasetForMultimodal`, a class the tag never defines — the generator is `RandomMultiModalDataset` (`vllm/benchmarks/datasets/datasets.py:899` at the tag, its `generate_synthetic_video` at line 961) — a name written from memory, and no stub runs an embedded program, so the twin could not see it. Fixed at the source (three sites of one literal; the corrected program proven on the image, 148,317 bytes, the same on two runs). The class closure: a census in the twin reads every `from vllm... import <name>` line of the runner's embedded programs against the checkout, whose `vllm/` is the tag's; a defect arm restores the phantom name and requires the census to name that one module and name alone; both proven on the refused leg's exact bytes. Two shellcheck findings in the new census caught before the long runs. The real client proven on the image against a dead port, closing the next classes before the third leg: every rate-lane flag and value form parses, the client resolves the tokenizer from `--model` before it connects (the checkpoints' mount is in its command, and all three load), and when every request fails it still exits 0 and writes a result file with `completed: 0` — the runner's completion gate reads those two fields, and every key its rate reader takes is in the real file. Green twice byte-identical over 69 checks on 53 arms. |
+| 2026-12-20 | The third host leg of the battery, the first measurement leg (the committed runner `97043a7bbb`; launched 12:02Z, closed 13:39Z, `RUNNER_SUMMARY ok=50 fail=7`, `KERNEL_EVENTS_OK delta=0`, the reference engine restored and generated): four postures measured with the output battery 17/17, 17/17, 16/17, 16/17 (the non-text lane is one member) and two runs per rate cell — Qwen4-35B-A3B-FP8 published 72.2 / 224.4 tok/s decode (solo / aggregate) and 5,452 / 6,346 tok/s prefill (8K / 32K); its target posture 138.6 / 331.6 and 4,916 / 5,328; gemma-4-31B published 10.35 / 40.86 (its 8K and 32K cells refused by the recipe's 5,120 window: `Bad Request max_model_len=5120 input_len=8192`, the KV cache 15,693 tokens); its target posture 10.29 / 40.00 and 2,205 / 1,655 under `--max-model-len auto` (262,144 reduced to 174,336 with FP8 KV). Seven reds, every cause read from its bytes: the two Qwen3.8-27B-FP8 postures did not boot — the recipe names no window and one 262,144-token sequence needs 9.01 GiB against 8.79 available with the MTP head loaded, and with the MTP graphs the capture takes 5.43 GiB a card and 127 Mamba blocks remain under the check's 256 — so neither measured; every posture's video lane sent a 1-byte request (the video's base64 rode jq's argument list, and Linux caps one argument at 128 KiB: `jq: Argument list too long`); and both gemma image lanes met the stock server's designed 400 to a template-less tokenizer. |
+| 2026-12-20 | The four-knob fix, each from its cause: the published Qwen3.8 posture at `--max-model-len auto` (the engine's own arithmetic), the target posture at `--max-num-seqs 64` (the engine's remedy for the Mamba block bound, `vllm/config/compilation.py:1694`, with a margin; the Qwen4 target carries 32 for the same check), the non-text body's base64 through jq's standard input (upstream's client builds its data URL in process), and the gemma postures with `--chat-template examples/tool_chat_template_gemma4.jinja` — upstream's own file for the architecture, which the recipe serves the instruction model with — with the asset before the text (the Gemma 4 model card's documented order; the Hub file list of the base release carries no chat template). The twin's stubs emit the real asset sizes and answer the byte-exact 400s, and a template-less gemma stub refuses a chat request as the stock server does; four defect arms prove each knob is what turns its lane green and a census pins each flag to its postures; green twice byte-identical over 79 checks on 58 arms. Three authoring defects caught before the long runs, each from bytes: a video stub at 9 bytes that hid the argument class, a twin pattern authored at the wrong indent (its defect copy would have equaled the runner), and a tally anchor retyped from a rendering. The first two whole-runner runs (19 and 20) ended `TWIN: 76 ok, 3 failed` with every runner-behaviour check green and the three reds in the twin's own last two arms, which no earlier run had reached: both `expect` calls pinned the clean leg's exit 0 for defect copies that red lanes (the runner exits 1 whenever a lane fails, as every passing arm pins), and the argument-list class check demanded an empty video request against the leg's own one-byte file (three postures, measured); fixed at the twin with the runner untouched and re-proven in runs 21 and 22. The two files pass the shellcheck and typos hooks with no finding. |
+| 2026-12-20 | The model cards of the three served checkpoints read on the Hub under D-21: all three take text, image and video by their cards and by the tag's registrations, and none takes audio, so the non-text lane is what the cards support and the third host leg's six video errors were the runner's own one-byte request; the published gemma posture's 5,120-token window is the recipe's own XPU override, a limit of the posture recorded with its cause, not of the model (256K); the sampled face's recipe differs from the cards' non-thinking recipes and is aligned in the next runner change. Rule L24; the record in [plan/revalidation.md](plan/revalidation.md#the-model-cards). |

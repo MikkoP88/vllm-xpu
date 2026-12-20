@@ -26,9 +26,13 @@
 #     1,048,576-token window fits no two of these cards);
 #   gemma-4-31b_tp2_published: recipes/models/Google/gemma-4-31B-it.yaml,
 #     its XPU override on the base checkpoint the fork targets (D-20) with
-#     --quantization fp8_per_tensor, the recipe's fp8 variant: the base
-#     checkpoint carries no chat template, so its battery drives plain
-#     completions and its non-text lane records what the server answers.
+#     --quantization fp8_per_tensor, the recipe's fp8 variant, and
+#     --chat-template examples/tool_chat_template_gemma4.jinja, the file
+#     the recipe serves this architecture with (its tool_calling
+#     feature, verified on this card): the base release ships no chat
+#     template (its Hub file list; the third host leg: the stock server's
+#     400 to its image request), so its battery drives plain completions
+#     and the template is its non-text lane's route alone.
 # The fork's target posture on the stock image -- the FP8 checkpoint, an
 # FP8 KV cache, MTP with three draft tokens -- so that every later phase
 # compares against stock in the posture it changes:
@@ -48,7 +52,10 @@
 #     5,120-token window left); no MTP: the base checkpoint carries no
 #     draft head, and the recipe drafts with the external -it-assistant
 #     checkpoint at four tokens, not the plan's three.
-# No posture passes --chat-template: the decision P0.3 records.
+# The gemma postures alone pass --chat-template, their non-text lane's route:
+# the base release ships none, and the stock server refuses a chat request
+# to a template-less tokenizer (vllm/renderers/hf.py at the tag raises
+# ChatTemplateResolutionError, a 400). The decision P0.3 records.
 #
 # The rate lanes are upstream's own client at the tag, `vllm bench serve`
 # (vllm/benchmarks/serve.py; benchmarks/benchmark_serving.py is its
@@ -275,6 +282,23 @@ posture_known() {
   return 1
 }
 
+# The window each posture carries. A posture with no --max-model-len serves
+# the checkpoint's own, and the stock engine refuses to start when one
+# sequence of that length does not fit the KV cache the default utilization
+# leaves: the recipe's command for Qwen3.8, validated upstream on four
+# cards, needs 9.01 GiB for one 262144-token sequence and leaves 8.79 GiB on
+# two cards with the MTP head loaded (the third host leg's serve log). The
+# published Qwen3.8 posture therefore carries --max-model-len auto like the
+# target postures; the published gemma posture carries the window the spike
+# proved (5120). The full-window posture is not re-run: its refusal is
+# banked with its arithmetic.
+# A graph posture with MTP takes a second lever: every decode sequence
+# holds one Mamba cache block, and the engine raises when max_num_seqs
+# exceeds the blocks the memory leaves (compilation.py at the tag). With
+# the MTP graphs the capture takes 5.43 GiB a card and leaves 3.32 GiB,
+# 127 blocks against the default of 256 (the same leg). The target posture
+# carries --max-num-seqs 64, the engine's own remedy with a margin, as the
+# Qwen4 target posture carries 32.
 # The posture as served: P_MODEL, P_KIND (the battery's endpoint), P_EAGER
 # (the enforce_eager the engine must report), P_KV (the kv_cache_dtype it
 # must report), P_SPEC (the speculative method and draft count it must
@@ -287,12 +311,12 @@ posture_spec() {
   case "$1" in
     qwen3.8-27b-fp8_tp2_published)
       P_MODEL=$MODEL_MOUNT/qwen3.8-27b-fp8 P_KIND=chat P_EAGER=True P_KV=auto P_SPEC=mtp:3
-      P_ARGS=(--tensor-parallel-size 2 --enforce-eager --enable-auto-tool-choice --tool-call-parser qwen3_coder --reasoning-parser qwen3 --mm-encoder-tp-mode data --speculative-config '{"method":"mtp","num_speculative_tokens":3}')
+      P_ARGS=(--tensor-parallel-size 2 --enforce-eager --enable-auto-tool-choice --tool-call-parser qwen3_coder --reasoning-parser qwen3 --mm-encoder-tp-mode data --max-model-len auto --speculative-config '{"method":"mtp","num_speculative_tokens":3}')
       P_ENV=(VLLM_USE_RUST_FRONTEND=1)
       ;;
     qwen3.8-27b-fp8_tp2_target)
       P_MODEL=$MODEL_MOUNT/qwen3.8-27b-fp8 P_KIND=chat P_EAGER=False P_KV=fp8 P_SPEC=mtp:3
-      P_ARGS=(--tensor-parallel-size 2 --enable-auto-tool-choice --tool-call-parser qwen3_coder --reasoning-parser qwen3 --mm-encoder-tp-mode data --max-model-len auto --kv-cache-dtype fp8 --speculative-config '{"method":"mtp","num_speculative_tokens":3}')
+      P_ARGS=(--tensor-parallel-size 2 --enable-auto-tool-choice --tool-call-parser qwen3_coder --reasoning-parser qwen3 --mm-encoder-tp-mode data --max-model-len auto --max-num-seqs 64 --kv-cache-dtype fp8 --speculative-config '{"method":"mtp","num_speculative_tokens":3}')
       P_ENV=(VLLM_USE_RUST_FRONTEND=1)
       ;;
     qwen4-35b-a3b-fp8_tp2_published)
@@ -307,11 +331,11 @@ posture_spec() {
       ;;
     gemma-4-31b_tp2_published)
       P_MODEL=$MODEL_MOUNT/gemma4-31b P_KIND=completion P_EAGER=True P_KV=auto P_SPEC=none P_TRC=1
-      P_ARGS=(--tensor-parallel-size 2 --quantization fp8_per_tensor --enforce-eager --attention-backend flash_attn --trust-remote-code --gpu-memory-utilization 0.9 --no-enable-prefix-caching --max-num-batched-tokens 8192 --max-model-len 5120)
+      P_ARGS=(--tensor-parallel-size 2 --quantization fp8_per_tensor --enforce-eager --attention-backend flash_attn --trust-remote-code --gpu-memory-utilization 0.9 --no-enable-prefix-caching --max-num-batched-tokens 8192 --max-model-len 5120 --chat-template examples/tool_chat_template_gemma4.jinja)
       ;;
     gemma-4-31b_tp2_target)
       P_MODEL=$MODEL_MOUNT/gemma4-31b P_KIND=completion P_EAGER=True P_KV=fp8 P_SPEC=none P_TRC=1
-      P_ARGS=(--tensor-parallel-size 2 --quantization fp8_per_tensor --enforce-eager --attention-backend flash_attn --trust-remote-code --gpu-memory-utilization 0.9 --no-enable-prefix-caching --max-num-batched-tokens 8192 --max-model-len auto --kv-cache-dtype fp8)
+      P_ARGS=(--tensor-parallel-size 2 --quantization fp8_per_tensor --enforce-eager --attention-backend flash_attn --trust-remote-code --gpu-memory-utilization 0.9 --no-enable-prefix-caching --max-num-batched-tokens 8192 --max-model-len auto --kv-cache-dtype fp8 --chat-template examples/tool_chat_template_gemma4.jinja)
       ;;
     *) return 1 ;;
   esac
@@ -448,15 +472,24 @@ class Seeded:
 sys.stdout.buffer.write(RandomMultiModalDataset.generate_synthetic_video(Seeded(), 128, 128, 16)["bytes"])
 '
 
-# One non-text request: a text prompt and one asset as a data URL, through
+# One non-text request: one asset as a data URL and a text prompt, through
 # the chat endpoint's content parts in the benchmark client's form (the
 # random-mm dataset of vllm/benchmarks/datasets/datasets.py at the tag).
+# The asset precedes the text, the Gemma 4 model card's documented order
+# ("place image content before the text in your prompt"); the gemma
+# postures pass their chat template for this route (the header's decision).
 # The request and the whole response are kept; prints "ok" or the reason.
 nontext_request() {  # nontext_request <dir> <model> <part> <mime> <asset>
   local dir=$1 model=$2 part=$3 mime=$4 asset=$5 body code tokens text
   local text_filter='(.choices[0].message.content // "") + (.choices[0].message.reasoning // "") + (.choices[0].message.reasoning_content // "")'
-  body=$(jq -nc --arg m "$model" --arg part "$part" --arg url "data:$mime;base64,$(base64 < "$asset" | tr -d '\n')" \
-    '{model: $m, messages: [{role: "user", content: [{type: "text", text: "Describe what you see in one sentence."}, ({type: $part} + {($part): {url: $url}})]}], max_tokens: 128, temperature: 0, chat_template_kwargs: {enable_thinking: false}}')
+  # The asset's base64 reaches jq through its input, never an argument: Linux
+  # caps one argument at 128 KiB, and the synthetic video's base64 is 197756
+  # bytes (the third host leg: jq's "Argument list too long", an empty
+  # request, a 400). The client at the tag builds its data URL in process
+  # (vllm/benchmarks/datasets/datasets.py); a shell harness moves the bytes
+  # by pipe.
+  body=$(base64 < "$asset" | jq -Rnc --arg m "$model" --arg part "$part" --arg mime "$mime" \
+    '{model: $m, messages: [{role: "user", content: [({type: $part} + {($part): {url: ("data:" + $mime + ";base64," + ([inputs] | join("")))}}), {type: "text", text: "Describe what you see in one sentence."}]}], max_tokens: 128, temperature: 0, chat_template_kwargs: {enable_thinking: false}}')
   printf '%s\n' "$body" > "$dir/${part}_request.json"
   code=$(curl -s -m "$GEN_TIMEOUT" -o "$dir/${part}_response.json" -w '%{http_code}' -H 'Content-Type: application/json' -d @"$dir/${part}_request.json" "$BASE_URL/v1/chat/completions" 2>/dev/null)
   printf '%s\n' "$code" > "$dir/${part}_http_code.txt"
