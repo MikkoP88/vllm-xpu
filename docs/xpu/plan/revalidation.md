@@ -596,12 +596,117 @@ The gate over the final bytes, after every pass's sections were written:
 0 errors, 0 advisories, 695 citations checked (422 paths, 124 lines, 34
 variables, 115 flags) across 19 documents, base `v0.36.0rc1`.
 
+## The model cards
+
+[D-21](../directives.md) asked for the cards of every Qwen and Gemma
+model the plan serves to be researched on the Hub, so that every
+validation and test is inline with the models' capabilities, on the
+premise that none of them supports video input. The cards, the processor
+configurations they ship and the stock tag's registrations were read on
+2026-12-20.
+
+**What the cards say.** Three checkpoints are served:
+`Qwen/Qwen3.8-27B-FP8`, `Qwen/Qwen4-35B-A3B-FP8` and
+`google/gemma-4-31B`.
+[The Qwen3.8 card](https://huggingface.co/Qwen/Qwen3.8-27B-FP8) states
+"Native support for image and video understanding, from STEM diagrams and
+documents to hour-scale videos" and a context length of "262,144
+natively and extensible up to 1,000,000 tokens".
+[The Qwen4 card](https://huggingface.co/Qwen/Qwen4-35B-A3B-FP8) carries
+image and video input sections and "Context Length: 1,048,576
+natively". [The Gemma 4 card](https://huggingface.co/google/gemma-4-31B)
+lists the 31B model under "Text, Image" and "No Audio" in its family
+table, with a 256K context window, and states "All models support image
+inputs and can process videos as frames whereas the E2B, E4B, and 12B
+models also support audio inputs". All three repositories are tagged
+`image-text-to-text`.
+
+| Checkpoint | Text | Image | Video | Audio | Context, the card | Thinking | Sampling, the card |
+| ---------- | ---- | ----- | ----- | ----- | ----------------- | -------- | ----------------- |
+| `Qwen/Qwen3.8-27B-FP8` | yes | yes | yes | no | 262,144; 1,000,000 with YaRN | on by default; `chat_template_kwargs` with `enable_thinking: false` switches it off | thinking 1.0 / 0.95 / 20; non-thinking 0.7 / 0.80 / 20 and presence penalty 1.5 |
+| `Qwen/Qwen4-35B-A3B-FP8` | yes | yes | yes | no | 1,048,576 | on by default at `reasoning_effort` `high`; `off`, which `enable_thinking: false` equals, switches it off | the same two recipes |
+| `google/gemma-4-31B` | yes | yes | yes, as frames | no | 256K | the card's control tokens belong to its chat protocol; the base release ships no chat template | 1.0 / 0.95 / 64 |
+
+The sampling cells read temperature / top_p / top_k, the values each
+card publishes for use with its APIs. The Qwen4 card adds that the model
+"may judge a task simple enough to answer directly without thinking, even
+at non-`off` reasoning effort levels"; the Gemma card documents its
+prompt order, image before the text, and its video input, which it
+processes as a sequence of frames.
+
+**What the tag registers.** The stock server takes its modality limits
+from the model's processing info. `Qwen2VLProcessingInfo` returns
+`{"image": None, "video": None}` from `get_supported_mm_limits`
+(`vllm/model_executor/models/qwen2_vl.py:865-866`), inherited by
+`Qwen3VLProcessingInfo`, whose default limit is 32 videos
+(`vllm/model_executor/models/qwen3_vl.py:934-935`), and by
+`Qwen3_5ProcessingInfo` (`vllm/model_executor/models/qwen3_5.py:108`),
+the class of both Qwen architectures; the XPU ports mark their vision
+tower for image and video (`vllm/models/qwen3_5/xpu/model.py:739`,
+`vllm/models/qwen4_exp/xpu/model.py:1091`) and register upstream's
+`Qwen3VLMultiModalProcessor` (`vllm/models/qwen3_5/xpu/model.py:689`,
+`vllm/models/qwen4_exp/xpu/model.py:1032`). The gemma architecture
+allows images and video unconditionally and audio only when the
+checkpoint's `audio_config` is set (`vllm/model_executor/models/gemma4_mm.py:318-319`,
+`:336-341`), sampling at most 32 frames per video (`:159`); the base
+release's configuration carries `audio_config: null`, so its audio
+refusal is the tag's own (`:321-333`). A modality a model does not list
+is refused before any forward pass: the validation reads its limit as
+zero and raises the tag's validation error (`vllm/multimodal/processing/context.py:761-775`).
+
+**What the lanes ask for.** The non-text lane sends one image and one
+video to each model with a vision tower ([phases.md](phases.md) P0.3),
+the two modalities all three cards support, and sends no audio, which
+none of them supports. Its video is generated with the tag's own class
+(`generate_synthetic_video`, `vllm/benchmarks/datasets/datasets.py:961`)
+at 128 by 128 pixels and 16 frames: an even frame count for the Qwen
+processors' two-frame temporal patch and a side that is a multiple of
+their 32-pixel merged patch, and within gemma's 32-frame bound. The
+Qwen cards document the server's default video sampling, `fps=2` with
+`do_sample_frames=True`, and the `--media-io-kwargs` route to a custom
+rate, which the lane does not need. The thinking faces follow the cards:
+thinking is on by default on both Qwen models and switched off per
+request with `enable_thinking`, and the battery reads the content and
+the reasoning fields together, so a direct answer at a non-`off` effort
+passes; the gemma postures are driven with plain completions, because
+the base release ships no chat template (P0.3's record). The third host
+leg's six video errors were the runner's own one-byte request, not the
+models: the video's base64 rode the argument list of a client tool, and
+the fix feeds it through the tool's standard input
+(`tools/vllm-xpu/run_battery.sh`; the history in
+[status.md](../status.md)).
+
+**The limits that are a posture's.** The cards' context windows are the
+models'; the windows the postures serve are chosen by the recipes and
+the two cards' memory. The published Qwen postures and every target
+posture carry `--max-model-len auto`, the engine's own arithmetic: one
+262,144-token sequence of Qwen3.8 needs more than two of these cards
+leave, and Qwen4's 1,048,576 fits none (P0.3's record). The published
+gemma posture carries `--max-model-len 5120` because the recipe's XPU
+override names it, at a tensor parallel of four; its 8K and 32K prefill
+cells are therefore refused by the posture upstream publishes,
+`Bad Request max_model_len=5120 input_len=8192`. That is a limit of the
+posture, not of the model, and the runner records it red with that
+cause; the target posture, at `--max-model-len auto` with the FP8 KV
+cache, measures both cells.
+
+**The one difference in a face.** The output battery's sampled face
+runs at temperature 1.0, top_p 0.95 and top_k 20 with a per-prompt
+seed, a determinism check rather than a quality benchmark. That is the
+Qwen cards' thinking recipe, sampled with thinking off; the gemma card's
+recipe differs in top_k (64), and the Qwen non-thinking recipe in
+temperature, top_p and the presence penalty. The face is aligned to
+each card's non-thinking recipe in the next runner change, proven by
+the whole-runner twin (L19).
+
 ## What the revalidation left open
 
 - The GA tag `v0.36.0` (P0.0): not published at the mirror's head
   `1d65a268ae` on 2026-12-19.
 - The GitHub fork, the owner's one external action.
 - Every `census pending` row of the alignment ledger (P0.1).
+- The sampled face of the output battery at each card's non-thinking
+  recipe (P0.3; the next runner change, with its twin).
 - The online-quantization dispatch on `main`: at `1d65a268ae`
   `vllm/model_executor/model_loader/weight_utils.py` no longer names
   `_ONLINE_SHORTHANDS` (at the tag the dispatch is its line 374); the fork

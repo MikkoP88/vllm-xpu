@@ -7,7 +7,7 @@ Tracked files never carry host addresses or identities; the only
 machine-local details on this page are the local paths inside the owner's
 verbatim words.
 
-The directives issued for this fork (D-01 to D-06, D-15 to D-20) are quoted
+The directives issued for this fork (D-01 to D-06, D-15 to D-21) are quoted
 verbatim, in the owner's words. One marked *carried* was issued for the
 predecessor project and applies to this fork unchanged; where its words are
 quoted they are the words the owner wrote, and where the predecessor kept
@@ -383,3 +383,33 @@ upstream's recipe, XPU-page and test model of the same architecture, and
 the fork's reference for it. The research is recorded in
 [plan/revalidation.md](plan/revalidation.md#the-gemma-checkpoint); the
 spelling follows the canonical lowercase repository id.
+
+## D-21: every lane inline with the model's card (2026-12-20)
+
+<!-- markdownlint-disable MD034 -->
+
+> run comprehensive research of all qwen and gemma models card using
+> "https://huggingface.co/" so all validations and tests are inline model
+> capabilitys, i think any of these models do not support video, only text
+> and image inputs are supported -> "The status mismatch returned expect
+> before its pinned lines were ever evaluated either, so the six
+> video=http_400 pins and the two n_ok=0 of 2 pins are also unproven.
+> Checking them against the runner's own emission form."
+
+<!-- markdownlint-enable MD034 -->
+
+**Effect.** The research is recorded in
+[plan/revalidation.md](plan/revalidation.md#the-model-cards). All three
+served checkpoints, `Qwen/Qwen3.8-27B-FP8`, `Qwen/Qwen4-35B-A3B-FP8` and
+`google/gemma-4-31B`, take text, image and video input by their own cards
+and by the stock tag's registrations, and none takes audio: the video part
+of the premise does not hold, the non-text lane (one image, one video per
+model) is what the cards support, and no audio lane exists. The six video
+errors of the third host leg were the runner's own one-byte request, not
+the models (the history in [status.md](status.md)). Every lane of every
+battery is read against the card before it runs (rule L24): the
+modalities, the context window, the thinking switch and the sampling
+recipe. A lane asks for nothing the checkpoint does not support, and a
+limit a serving posture carries is recorded as the posture's, with its
+cause: the recipe's own `--max-model-len 5120` for gemma on XPU, against
+the card's 256K.

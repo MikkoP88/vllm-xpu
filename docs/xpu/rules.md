@@ -318,3 +318,20 @@ oneAPI toolchain); and valid external sources and technical publications
 (vendor architecture documents, papers). `python tools/vllm-xpu/check_citations.py`
 proves that every source the documents cite exists. A change whose
 possibility no source supports does not land.
+
+## L24: every lane is inline with the model's card
+
+Every validation lane and test is read against the checkpoint's own
+model card and the tag's registrations before it runs: the modalities it
+takes, its context window, its thinking switch and its sampling recipe.
+A lane asks for nothing the checkpoint does not support, and a limit a
+serving posture carries is recorded as the posture's, with its cause.
+
+**Why.** A lane that asks for an input the model cannot take measures
+the server's refusal, not the model, and a posture's limit read as the
+model's misstates the baseline (D-21).
+
+**Check.** The capability matrix of the served checkpoints is recorded
+in [plan/revalidation.md](plan/revalidation.md#the-model-cards); a
+battery's lane set is checked against it whenever a lane is added or a
+checkpoint changes.

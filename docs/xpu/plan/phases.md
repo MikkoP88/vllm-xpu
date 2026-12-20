@@ -200,6 +200,11 @@ Conventions used below:
 - **Gate.** The bank is complete and every lane has a recorded result (green,
   or red with its cause). The baseline table is added to
   [registry/reference-numbers.md](../registry/reference-numbers.md).
+- **Capability check.** Every lane is read against the checkpoint's own
+  card and the tag's registrations before it runs (L24, D-21): the
+  matrix of the three served checkpoints is in
+  [revalidation.md](revalidation.md#the-model-cards), and a lane added
+  later is checked against it.
 
 ## P1: Repository, governance, tooling (no runtime change)
 
