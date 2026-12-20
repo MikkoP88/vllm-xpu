@@ -175,7 +175,8 @@ Conventions used below:
   (`run_battery_twin.sh`), proven both ways and green twice (L19).
 - **Steps.** For each model, with fresh boots per measurement: boot and
   identity, serve, the output battery (the fixed prompt set with per-prompt
-  seeds) whose outputs become the reference bytes, decode single and
+  seeds, the sampled face at each card's own sampling recipe, L24) whose
+  outputs become the reference bytes, decode single and
   aggregate (token-true), prefill at 8K and 32K, and boot time. Two posture
   sets are measured on the stock image: the posture upstream publishes for
   the model (for Qwen3.8 its recipe's Intel XPU configuration, whose one
@@ -191,15 +192,27 @@ Conventions used below:
   `vllm/entrypoints/common/cli_args.py:88`) is ever used — decided
   2026-12-20: the gemma postures pass
   `examples/tool_chat_template_gemma4.jinja`, upstream's own file for the
-  architecture, for the non-text lane alone), and the fork's
+  architecture, for the non-text lane and the guided-output lane), and the
+  fork's
   target posture on the stock image (the FP8 checkpoint,
   `--kv-cache-dtype fp8`, MTP with three draft tokens), so that every later
   phase compares against stock in the posture it changes. The NVFP4 KV
   cache is not measured (L14). The non-text lane (one image, one video per
   model with a vision tower) runs once per model. Record the GPU state and
-  the kernel log before and after.
+  the kernel log before and after. The guided-output lane (D-22) runs
+  once per posture, on a boot of its own with the posture's arguments
+  and the serve line's
+  `--structured-outputs-config '{"backend":"xgrammar","disable_any_whitespace":true}'`
+  (the backend named, because under `auto` the engine logs nothing of
+  the one it chose): a JSON schema, a regular expression and a choice
+  list through the chat endpoint, each answer judged from its bytes
+  against its grammar, and the configuration census against the named
+  backend. It slots in after the stock-baseline bank: its first run is
+  a leg of its own, the whole battery at the cards' sampling recipes,
+  banked beside the stock baseline.
 - **Output.** `results/<date>-p0-stock-baseline/`: the verdict, the rates,
-  the reference outputs with checksums, the toolchain listing.
+  the reference outputs with checksums, the toolchain listing; the
+  guided-output lane's leg under `results/<date>-p0-guided-lane/`.
 - **Gate.** The bank is complete and every lane has a recorded result (green,
   or red with its cause). The baseline table is added to
   [registry/reference-numbers.md](../registry/reference-numbers.md).
@@ -461,8 +474,9 @@ Conventions used below:
   with upstream's recipe for its instruction-tuned twin
   (`recipes/models/Google/gemma-4-31B-it.yaml`) as the architecture-level
   reference only: the recipe's tool-call and reasoning parsers belong to
-  the twin and are not used, its chat template is the non-text lane's route
-  alone (the decision P0.3 recorded; the base release ships none), while
+  the twin and are not used, its chat template routes the non-text lane and
+  the guided-output lane (the decision P0.3 recorded; the base release ships
+  none), while
   `--language-model-only` is the recipe's text-only option and the vision
   tower is served through the multimodal path; the repetition baselines
   re-derived on the stock image; the vision and video lanes per model with
@@ -486,7 +500,8 @@ Conventions used below:
   changelog entry under `docs/xpu/changelog.md`.
 - **Tests and validation.** The certification gate: one line per lane per
   model (boot, serve, the output battery, every quantization posture on both
-  axes, MTP, every LMCache seat, the non-text lane), `CERT_CUT_ALLOWED` only
+  axes, MTP, every LMCache seat, the non-text lane, the guided-output lane
+  of D-22), `CERT_CUT_ALLOWED` only
   when all are green.
 - **Gate.** `CERT_CUT_ALLOWED` with the enumeration in the bank; the docs
   point at the certified image; pushed to both remotes.

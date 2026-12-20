@@ -52,7 +52,8 @@ evidence.
 | `VLLM_ARC_FP8_W8A16_DISABLE` | Disable the FP8 weight-only linear | kernel selection through each kernel's own implementation checks | P5 |
 | `VLLM_ARC_WARMUP_DISABLE` | Skip the boot warmup | the warmup framework (`vllm/model_executor/warmup/`); a measurement toggles warmup locally, never as a product knob | P3 |
 | `VLLM_ARC_GRAPH_EXEC_DB` | Double-buffer the captured graph execution | `cudagraph_mode` and the XPU model runner | P2 |
-| `VLLM_ARC_XG_COMPACT`, `VLLM_ARC_COMPACT_GDN` | Compact graph capture for the hybrid model | the model runner's capture | P2 |
+| `VLLM_COMPACT_GDN`, `VLLM_ARC_COMPACT_GDN` | Compact graph capture for the hybrid model: the recurrent-state layout the predecessor's model runner auto-detected and set at init; the second name is its dead twin, dropped at the predecessor's own audit and kept as a comment | the model runner's capture | P2 |
+| `VLLM_ARC_XG_COMPACT` | Guided JSON compiled without whitespace: a serve-line knob that appends `--structured-outputs-config` with backend `xgrammar` and `disable_any_whitespace` (consumed host-side only, no platform code) | upstream's own surface at the tag: `backend` (`vllm/config/structured_outputs.py:17`) and `disable_any_whitespace` (`vllm/config/structured_outputs.py:22`); `xgrammar == 0.2.9` is pinned (`requirements/common.txt:32`) and installed in the stock image | P0.3 (D-22): the guided-output lane boots a third container per posture with this serve-line configuration and judges each answer from its bytes (`tools/vllm-xpu/run_battery.sh`) |
 | `VLLM_ARC_GDN_FASTPATH_DISABLE` | Disable the GDN metadata fast path | the model runner's metadata path | P4 |
 | `VLLM_ARC_R35_TAIL_SPLIT`, `VLLM_ARC_TQ_MQ_SPLITS`, `VLLM_ARC_TQ_SPEC_FIX` | Scheduler tail split; spec-decode attention splits; spec-decode fix | `vllm/v1/core/sched/`, upstream's XPU MTP fixes | P4 |
 | `VLLM_ARC_TQ_VERIFY_MODE` | Speculative verify mode | a test, not a knob | P4 |

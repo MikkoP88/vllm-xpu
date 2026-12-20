@@ -1,11 +1,13 @@
 #!/bin/bash
 # Stock baseline battery (P0.3): the stock image at the base tag, measured
-# in two posture sets per model, each posture in two fresh boots. The first
+# in two posture sets per model, each posture in three fresh boots. The first
 # boot is the functional leg -- the identity, the output battery whose
 # answers become the reference bytes of the fork, the non-text lane through
-# the vision tower, the configuration census read after the requests -- and
-# the second the measurement leg, the decode and prefill rate lanes on an
-# engine that served nothing before them, closed by the chain decision:
+# the vision tower, the configuration census read after the requests; the
+# second, on the posture's arguments and the structured-outputs
+# configuration, the guided-output lane; the third the measurement leg, the
+# decode and prefill rate lanes on an engine that served nothing before
+# them, closed by the chain decision:
 # restore the reference engine, or leave the last engine up for the next
 # leg on the same image.
 #
@@ -31,8 +33,8 @@
 #     the recipe serves this architecture with (its tool_calling
 #     feature, verified on this card): the base release ships no chat
 #     template (its Hub file list; the third host leg: the stock server's
-#     400 to its image request), so its battery drives plain completions
-#     and the template is its non-text lane's route alone.
+#     400 to its image request), so its battery drives plain completions,
+#     and the template routes its non-text and guided-output lanes.
 # The fork's target posture on the stock image -- the FP8 checkpoint, an
 # FP8 KV cache, MTP with three draft tokens -- so that every later phase
 # compares against stock in the posture it changes:
@@ -52,10 +54,26 @@
 #     5,120-token window left); no MTP: the base checkpoint carries no
 #     draft head, and the recipe drafts with the external -it-assistant
 #     checkpoint at four tokens, not the plan's three.
-# The gemma postures alone pass --chat-template, their non-text lane's route:
+# The gemma postures alone pass --chat-template, the route of every chat
+# request they take, the non-text lane's and the guided lane's:
 # the base release ships none, and the stock server refuses a chat request
 # to a template-less tokenizer (vllm/renderers/hf.py at the tag raises
 # ChatTemplateResolutionError, a 400). The decision P0.3 records.
+#
+# The guided-output lane (D-22) rides its own boot, c, between the two, on
+# the posture's arguments and the serve line's structured-outputs
+# configuration, {"backend":"xgrammar","disable_any_whitespace":true}:
+# the backend named, because under auto the engine logs nothing of the one
+# it chose, and the compact form, the fork's predecessor's posture
+# (vllm/config/structured_outputs.py at the tag: the backend field and the
+# whitespace switch, xgrammar's alone). Three requests through the chat
+# endpoint, each kept whole: a JSON schema through response_format
+# (vllm/entrypoints/generate/base/protocol.py), a regular expression and a
+# choice list through the request's structured_outputs field (the forms of
+# upstream's own entrypoint tests), thinking off. Each answer is judged from
+# its bytes -- the schema's enums and keys alone, no whitespace in the JSON,
+# a full match of the expression, a member of the list -- and the census
+# reads the configuration the engine prints against the named backend.
 #
 # The rate lanes are upstream's own client at the tag, `vllm bench serve`
 # (vllm/benchmarks/serve.py; benchmarks/benchmark_serving.py is its
@@ -78,8 +96,9 @@
 #
 # The output battery is issued by this runner (the client carries no
 # per-request seed): eight fixed prompts in a greedy and a sampled face
-# (per-prompt seeds), and a thinking face on the chat kinds; every whole
-# response is kept and hashed. The non-text lane sends one image -- a
+# (per-prompt seeds, at the checkpoint card's non-thinking sampling recipe),
+# and a thinking face on the chat kinds; every whole response is kept and
+# hashed. The non-text lane sends one image -- a
 # committed PNG of this repository, read out of the image under test --
 # and one video -- upstream's own synthetic sample from the benchmark
 # client's random-mm generator -- through the chat endpoint's content
@@ -139,10 +158,12 @@
 # same stubs print the same bytes. The leg directory holds the preflight
 # census (the toolchain, the image, the checkpoints, the benchmark client,
 # the non-text assets and their checksums), one directory per posture with
-# the posture as served and two boot directories (a: the container line,
+# the posture as served and three boot directories (a: the container line,
 # the identity, the serve log, the boot seconds, the config census, the
-# output battery with its checksums, the non-text lane; b: the benchmark
-# command, stdout, and detailed result of every run, rates.txt and
+# output battery with its checksums, the non-text lane; c: the container
+# line with the structured-outputs configuration, the identity, the three
+# guided requests and responses, the config census, the serve log; b: the
+# benchmark command, stdout, and detailed result of every run, rates.txt and
 # means.txt, the serve log), the quiesce log, and the close.
 #
 # Exit: 0 every check green; 1 a check red; 2 the reference engine was
@@ -303,38 +324,43 @@ posture_known() {
 # (the enforce_eager the engine must report), P_KV (the kv_cache_dtype it
 # must report), P_SPEC (the speculative method and draft count it must
 # report, or none), P_TRC (1 when the posture carries --trust-remote-code,
-# which the benchmark client then carries too), P_ARGS, P_ENV.
+# which the benchmark client then carries too), P_SO and P_WS (the
+# structured-outputs backend and the disable_any_whitespace the engine must
+# report: the stock postures' defaults, auto and False, until the guided
+# boot names its own), P_SAMPLE (the sampled face's sampling parameters, a
+# JSON object: the checkpoint card's non-thinking recipe, the fields that
+# differ from the engine's defaults), P_ARGS, P_ENV.
 posture_spec() {
-  P_MODEL='' P_KIND='' P_EAGER='' P_KV='' P_SPEC='' P_TRC=0
+  P_MODEL='' P_KIND='' P_EAGER='' P_KV='' P_SPEC='' P_TRC=0 P_SO=auto P_WS=False P_SAMPLE=''
   P_ARGS=()
   P_ENV=()
   case "$1" in
     qwen3.8-27b-fp8_tp2_published)
-      P_MODEL=$MODEL_MOUNT/qwen3.8-27b-fp8 P_KIND=chat P_EAGER=True P_KV=auto P_SPEC=mtp:3
+      P_MODEL=$MODEL_MOUNT/qwen3.8-27b-fp8 P_KIND=chat P_EAGER=True P_KV=auto P_SPEC=mtp:3 P_SAMPLE='{"temperature":0.7,"top_p":0.80,"top_k":20,"presence_penalty":1.5}'
       P_ARGS=(--tensor-parallel-size 2 --enforce-eager --enable-auto-tool-choice --tool-call-parser qwen3_coder --reasoning-parser qwen3 --mm-encoder-tp-mode data --max-model-len auto --speculative-config '{"method":"mtp","num_speculative_tokens":3}')
       P_ENV=(VLLM_USE_RUST_FRONTEND=1)
       ;;
     qwen3.8-27b-fp8_tp2_target)
-      P_MODEL=$MODEL_MOUNT/qwen3.8-27b-fp8 P_KIND=chat P_EAGER=False P_KV=fp8 P_SPEC=mtp:3
+      P_MODEL=$MODEL_MOUNT/qwen3.8-27b-fp8 P_KIND=chat P_EAGER=False P_KV=fp8 P_SPEC=mtp:3 P_SAMPLE='{"temperature":0.7,"top_p":0.80,"top_k":20,"presence_penalty":1.5}'
       P_ARGS=(--tensor-parallel-size 2 --enable-auto-tool-choice --tool-call-parser qwen3_coder --reasoning-parser qwen3 --mm-encoder-tp-mode data --max-model-len auto --max-num-seqs 64 --kv-cache-dtype fp8 --speculative-config '{"method":"mtp","num_speculative_tokens":3}')
       P_ENV=(VLLM_USE_RUST_FRONTEND=1)
       ;;
     qwen4-35b-a3b-fp8_tp2_published)
-      P_MODEL=$MODEL_MOUNT/qwen4-35b-a3b-fp8 P_KIND=chat P_EAGER=False P_KV=auto P_SPEC=none P_TRC=1
+      P_MODEL=$MODEL_MOUNT/qwen4-35b-a3b-fp8 P_KIND=chat P_EAGER=False P_KV=auto P_SPEC=none P_TRC=1 P_SAMPLE='{"temperature":0.7,"top_p":0.80,"top_k":20,"presence_penalty":1.5}'
       P_ARGS=(--tensor-parallel-size 2 --trust-remote-code --enable-prefix-caching --max-model-len auto)
       P_ENV=(VLLM_USE_RUST_FRONTEND=1)
       ;;
     qwen4-35b-a3b-fp8_tp2_target)
-      P_MODEL=$MODEL_MOUNT/qwen4-35b-a3b-fp8 P_KIND=chat P_EAGER=False P_KV=fp8 P_SPEC=mtp:3 P_TRC=1
+      P_MODEL=$MODEL_MOUNT/qwen4-35b-a3b-fp8 P_KIND=chat P_EAGER=False P_KV=fp8 P_SPEC=mtp:3 P_TRC=1 P_SAMPLE='{"temperature":0.7,"top_p":0.80,"top_k":20,"presence_penalty":1.5}'
       P_ARGS=(--tensor-parallel-size 2 --trust-remote-code --enable-prefix-caching --max-model-len auto --gpu-memory-utilization 0.96 --max-num-seqs 32 --enable-auto-tool-choice --tool-call-parser qwen4 --reasoning-parser qwen4 --kv-cache-dtype fp8 --speculative-config '{"method":"mtp","num_speculative_tokens":3,"index_share_for_mtp_iteration":true}')
       P_ENV=(VLLM_USE_RUST_FRONTEND=1)
       ;;
     gemma-4-31b_tp2_published)
-      P_MODEL=$MODEL_MOUNT/gemma4-31b P_KIND=completion P_EAGER=True P_KV=auto P_SPEC=none P_TRC=1
+      P_MODEL=$MODEL_MOUNT/gemma4-31b P_KIND=completion P_EAGER=True P_KV=auto P_SPEC=none P_TRC=1 P_SAMPLE='{"temperature":1.0,"top_p":0.95,"top_k":64}'
       P_ARGS=(--tensor-parallel-size 2 --quantization fp8_per_tensor --enforce-eager --attention-backend flash_attn --trust-remote-code --gpu-memory-utilization 0.9 --no-enable-prefix-caching --max-num-batched-tokens 8192 --max-model-len 5120 --chat-template examples/tool_chat_template_gemma4.jinja)
       ;;
     gemma-4-31b_tp2_target)
-      P_MODEL=$MODEL_MOUNT/gemma4-31b P_KIND=completion P_EAGER=True P_KV=fp8 P_SPEC=none P_TRC=1
+      P_MODEL=$MODEL_MOUNT/gemma4-31b P_KIND=completion P_EAGER=True P_KV=fp8 P_SPEC=none P_TRC=1 P_SAMPLE='{"temperature":1.0,"top_p":0.95,"top_k":64}'
       P_ARGS=(--tensor-parallel-size 2 --quantization fp8_per_tensor --enforce-eager --attention-backend flash_attn --trust-remote-code --gpu-memory-utilization 0.9 --no-enable-prefix-caching --max-num-batched-tokens 8192 --max-model-len auto --kv-cache-dtype fp8 --chat-template examples/tool_chat_template_gemma4.jinja)
       ;;
     *) return 1 ;;
@@ -386,12 +412,14 @@ BATTERY_PROMPTS=(
 )
 BATTERY_THINKING_PROMPT=3
 
-# One request of the output battery. The face names the sampling; the chat
-# kinds switch the template's thinking off except on the thinking face. The
-# request and the whole response are written under the stem; prints "ok"
-# or the reason the answer is not a real generation.
-battery_request() {  # battery_request <dir> <stem> <model> <kind> <face> <prompt> <seed>
-  local dir=$1 stem=$2 model=$3 kind=$4 face=$5 prompt=$6 seed=$7
+# One request of the output battery. The face names the sampling: the greedy
+# faces are deterministic, the sampled face samples at the posture's recipe,
+# the checkpoint card's own non-thinking sampling parameters; the chat kinds
+# switch the template's thinking off except on the thinking face. The request
+# and the whole response are written under the stem; prints "ok" or the
+# reason the answer is not a real generation.
+battery_request() {  # battery_request <dir> <stem> <model> <kind> <face> <prompt> <seed> <sample>
+  local dir=$1 stem=$2 model=$3 kind=$4 face=$5 prompt=$6 seed=$7 sample=$8
   local body code tokens text text_filter endpoint=$kind
   if [ "$kind" = chat ]; then
     endpoint=chat/completions
@@ -400,7 +428,7 @@ battery_request() {  # battery_request <dir> <stem> <model> <kind> <face> <promp
     text_filter='(.choices[0].message.content // "") + (.choices[0].message.reasoning // "") + (.choices[0].message.reasoning_content // "")'
     case "$face" in
       greedy) body=$(jq -nc --arg m "$model" --arg p "$prompt" '{model: $m, messages: [{role: "user", content: $p}], max_tokens: 128, temperature: 0, chat_template_kwargs: {enable_thinking: false}}') ;;
-      sampled) body=$(jq -nc --arg m "$model" --arg p "$prompt" --argjson s "$seed" '{model: $m, messages: [{role: "user", content: $p}], max_tokens: 128, temperature: 1.0, top_p: 0.95, top_k: 20, seed: $s, chat_template_kwargs: {enable_thinking: false}}') ;;
+      sampled) body=$(jq -nc --arg m "$model" --arg p "$prompt" --argjson s "$seed" --argjson r "$sample" '{model: $m, messages: [{role: "user", content: $p}], max_tokens: 128, seed: $s} + $r + {chat_template_kwargs: {enable_thinking: false}}') ;;
       thinking) body=$(jq -nc --arg m "$model" --arg p "$prompt" '{model: $m, messages: [{role: "user", content: $p}], max_tokens: 512, temperature: 0, chat_template_kwargs: {enable_thinking: true}}') ;;
       *) echo "face_$face"; return 1 ;;
     esac
@@ -409,7 +437,7 @@ battery_request() {  # battery_request <dir> <stem> <model> <kind> <face> <promp
     text_filter='.choices[0].text // ""'
     case "$face" in
       greedy) body=$(jq -nc --arg m "$model" --arg p "$prompt" '{model: $m, prompt: $p, max_tokens: 128, temperature: 0}') ;;
-      sampled) body=$(jq -nc --arg m "$model" --arg p "$prompt" --argjson s "$seed" '{model: $m, prompt: $p, max_tokens: 128, temperature: 1.0, top_p: 0.95, top_k: 20, seed: $s}') ;;
+      sampled) body=$(jq -nc --arg m "$model" --arg p "$prompt" --argjson s "$seed" --argjson r "$sample" '{model: $m, prompt: $p, max_tokens: 128, seed: $s} + $r') ;;
       *) echo "face_$face"; return 1 ;;
     esac
   fi
@@ -425,12 +453,13 @@ battery_request() {  # battery_request <dir> <stem> <model> <kind> <face> <promp
 }
 
 # The output battery on a fresh engine: every prompt in the greedy and the
-# sampled face (the seed 1000 + the prompt's index), and the thinking face
-# on the chat kinds. The responses are hashed into SHA256RESPONSES. Sets
+# sampled face (the seed 1000 + the prompt's index, at the posture's
+# recipe), and the thinking face on the chat kinds. The responses are
+# hashed into SHA256RESPONSES. Sets
 # BATTERY_N, BATTERY_N_OK and BATTERY_FIRST (the first answer that is not
 # a real generation).
-run_battery() {  # run_battery <dir> <model> <kind>
-  local dir=$1 model=$2 kind=$3 i face prompt stem reason
+run_battery() {  # run_battery <dir> <model> <kind> <sample>
+  local dir=$1 model=$2 kind=$3 sample=$4 i face prompt stem reason
   local faces=(greedy sampled)
   [ "$kind" = chat ] && faces+=(thinking)
   mkdir -p "$dir"
@@ -441,7 +470,7 @@ run_battery() {  # run_battery <dir> <model> <kind>
       prompt=${BATTERY_PROMPTS[$i]}
       stem=$(printf 'prompt%02d_%s' "$i" "$face")
       BATTERY_N=$((BATTERY_N + 1))
-      if reason=$(battery_request "$dir" "$stem" "$model" "$kind" "$face" "$prompt" $((1000 + i))); then
+      if reason=$(battery_request "$dir" "$stem" "$model" "$kind" "$face" "$prompt" $((1000 + i)) "$sample"); then
         BATTERY_N_OK=$((BATTERY_N_OK + 1))
       elif [ -z "$BATTERY_FIRST" ]; then
         BATTERY_FIRST="$stem.$reason"
@@ -471,6 +500,22 @@ class Seeded:
 
 sys.stdout.buffer.write(RandomMultiModalDataset.generate_synthetic_video(Seeded(), 128, 128, 16)["bytes"])
 '
+
+# The guided-output lane (D-22): the serve line's structured-outputs
+# configuration and its three grammars. The backend is named -- under auto
+# the engine picks one and logs nothing of it -- with the compact form, the
+# switch xgrammar's alone (vllm/config/structured_outputs.py at the tag).
+# The JSON schema's every value is an enum, so a prose answer cannot
+# conform; the expression and the choice list are the forms of upstream's
+# own entrypoint tests (tests/entrypoints/e2e/openai/chat_completion/
+# test_chat.py at the tag), a bounded answer in place of its address form.
+GUIDED_SO_CONFIG='{"backend":"xgrammar","disable_any_whitespace":true}'
+GUIDED_SCHEMA='{"type":"object","properties":{"verdict":{"type":"string","enum":["yes","no"]},"tone":{"type":"string","enum":["formal","casual"]}},"required":["verdict","tone"],"additionalProperties":false}'
+GUIDED_JSON_PROMPT='In one plain sentence: is water wet?'
+GUIDED_PATTERN='\{"answer": [0-9]+\}'
+GUIDED_REGEX_PROMPT='What is 361 plus 30? Give the number.'
+GUIDED_OPTIONS='["Python","Java","JavaScript"]'
+GUIDED_CHOICE_PROMPT='Name a programming language.'
 
 # One non-text request: one asset as a data URL and a text prompt, through
 # the chat endpoint's content parts in the benchmark client's form (the
@@ -517,6 +562,97 @@ run_nontext() {  # run_nontext <dir> <model>
   else
     NONTEXT_WHY="${NONTEXT_WHY:+$NONTEXT_WHY }video=$reason"
   fi
+}
+
+# One guided request through the chat endpoint: the body as given, the
+# request, the whole response and the HTTP code kept under the stem.
+# Prints the HTTP code.
+guided_post() {  # guided_post <dir> <stem> <body>
+  local dir=$1 stem=$2 code
+  printf '%s\n' "$3" > "$dir/${stem}_request.json"
+  code=$(curl -s -m "$GEN_TIMEOUT" -o "$dir/${stem}_response.json" -w '%{http_code}' \
+    -H 'Content-Type: application/json' -d @"$dir/${stem}_request.json" "$BASE_URL/v1/chat/completions" 2>/dev/null)
+  printf '%s\n' "$code" > "$dir/${stem}_http_code.txt"
+  echo "$code"
+}
+
+# The judgement of one guided answer, from the response's own bytes: HTTP
+# 200, finish_reason stop, and a content the jq program given accepts (the
+# program's own options follow it). Prints "ok" or the reason -- the
+# server's message when it refused, the finish reason when the bound ended
+# the answer, the answer itself when it broke its grammar.
+guided_content() {  # guided_content <dir> <stem> <jq program> [<jq option>...]
+  local dir=$1 stem=$2 program=$3 code
+  shift 3
+  code=$(cat "$dir/${stem}_http_code.txt" 2>/dev/null)
+  if [ "$code" != 200 ]; then
+    echo "http_${code:-none} $(jq -r '.error.message // .message // empty' "$dir/${stem}_response.json" 2>/dev/null | one_line)"
+    return 1
+  fi
+  if ! jq -e '.choices[0].finish_reason == "stop"' "$dir/${stem}_response.json" >/dev/null 2>&1; then
+    echo "finish_$(jq -r '.choices[0].finish_reason // "none"' "$dir/${stem}_response.json" 2>/dev/null | tr -d '\r\n')"
+    return 1
+  fi
+  if jq -e "$@" "$program" "$dir/${stem}_response.json" >/dev/null 2>&1; then
+    echo ok
+  else
+    echo "bad_answer $(jq -r '.choices[0].message.content // empty' "$dir/${stem}_response.json" 2>/dev/null | one_line)"
+  fi
+}
+
+# The guided-output lane: three requests whose grammars differ in form, each
+# judged against its own, thinking off. The JSON answer is judged twice, on
+# its schema and on its whitespace. Sets GUIDED_JSON, GUIDED_COMPACT,
+# GUIDED_REGEX and GUIDED_CHOICE: "ok" or the reason; the grammars carry
+# other names, so no verdict can stand in for a grammar.
+run_guided() {  # run_guided <dir> <model>
+  local dir=$1 model=$2 body
+  mkdir -p "$dir"
+  body=$(jq -nc --arg m "$model" --arg p "$GUIDED_JSON_PROMPT" --argjson s "$GUIDED_SCHEMA" \
+    '{model: $m, messages: [{role: "user", content: $p}], max_tokens: 64, temperature: 0, chat_template_kwargs: {enable_thinking: false}, response_format: {type: "json_schema", json_schema: {name: "verdict", schema: $s}}}')
+  guided_post "$dir" json "$body" >/dev/null
+  GUIDED_JSON=$(guided_content "$dir" json '.choices[0].message.content | fromjson | (.verdict == "yes" or .verdict == "no") and (.tone == "formal" or .tone == "casual") and ((keys_unsorted | sort) == ["tone", "verdict"])')
+  if [ "$GUIDED_JSON" = ok ]; then
+    GUIDED_COMPACT=$(guided_content "$dir" json '.choices[0].message.content | test("[ \t\r\n]") | not')
+  else
+    GUIDED_COMPACT=$GUIDED_JSON
+  fi
+  body=$(jq -nc --arg m "$model" --arg p "$GUIDED_REGEX_PROMPT" --arg r "$GUIDED_PATTERN" \
+    '{model: $m, messages: [{role: "user", content: $p}], max_tokens: 64, temperature: 0, chat_template_kwargs: {enable_thinking: false}, structured_outputs: {regex: $r}}')
+  guided_post "$dir" regex "$body" >/dev/null
+  # shellcheck disable=SC2016
+  GUIDED_REGEX=$(guided_content "$dir" regex '.choices[0].message.content | test("^(?:" + $r + ")$")' --arg r "$GUIDED_PATTERN")
+  body=$(jq -nc --arg m "$model" --arg p "$GUIDED_CHOICE_PROMPT" --argjson c "$GUIDED_OPTIONS" \
+    '{model: $m, messages: [{role: "user", content: $p}], max_tokens: 64, temperature: 0, chat_template_kwargs: {enable_thinking: false}, structured_outputs: {choice: $c}}')
+  guided_post "$dir" choice "$body" >/dev/null
+  # shellcheck disable=SC2016
+  GUIDED_CHOICE=$(guided_content "$dir" choice '.choices[0].message.content as $x | $c | index($x) != null' --argjson c "$GUIDED_OPTIONS")
+}
+
+# The guided-output boot of one posture: the posture's arguments and the
+# structured-outputs configuration on the serve line, the three guided
+# requests, the census against the named backend. A boot that did not
+# happen is its own red and the posture's measurement boot still runs; the
+# cards never freeing stops the leg there, as everywhere.
+guided_boot() {  # guided_boot <name> <dir>
+  local c=$1-c dir=$2
+  P_SO=xgrammar P_WS=True
+  if ! boot_engine "$c" "$dir" "vllm-xpu-$c" --structured-outputs-config "$GUIDED_SO_CONFIG"; then
+    P_SO=auto P_WS=False
+    [ "$ABORT" = 1 ] && return 1
+    return 0
+  fi
+  stamp "$c guided start"
+  run_guided "$dir/guided" "$P_MODEL"
+  stamp "$c guided done"
+  if [ "$GUIDED_JSON" = ok ]; then pass "GUIDED_JSON_$c"; else red "GUIDED_JSON_$c" "$GUIDED_JSON"; fi
+  if [ "$GUIDED_REGEX" = ok ]; then pass "GUIDED_REGEX_$c"; else red "GUIDED_REGEX_$c" "$GUIDED_REGEX"; fi
+  if [ "$GUIDED_CHOICE" = ok ]; then pass "GUIDED_CHOICE_$c"; else red "GUIDED_CHOICE_$c" "$GUIDED_CHOICE"; fi
+  if [ "$GUIDED_COMPACT" = ok ]; then pass "GUIDED_COMPACT_$c"; else red "GUIDED_COMPACT_$c" "$GUIDED_COMPACT"; fi
+  census_posture "$c" "$CID" "$dir"
+  stop_engine "$c" "$CID" "$dir" 0
+  P_SO=auto P_WS=False
+  return 0
 }
 
 # Every flag the client gets in bench_cell, in its order: the preflight
@@ -767,28 +903,36 @@ census_posture() {
   C_METHOD=$(printf '%s' "$line" | grep -o -E "speculative_config=SpeculativeConfig\(method='[^']*'" | head -1 | cut -d"'" -f2)
   C_NSPEC=$(printf '%s' "$line" | grep -o -E 'num_spec_tokens=[0-9]+' | head -1 | cut -d= -f2)
   if [ -n "$C_METHOD" ]; then C_SPEC=$C_METHOD:$C_NSPEC; else C_SPEC=none; fi
-  printf 'version=%s\nenforce_eager=%s\ncudagraph_mode=%s\nuse_breakable_cudagraph=%s\nkv_cache_dtype=%s\nspeculative=%s\n' \
-    "${C_VERSION:-na}" "${C_EAGER:-na}" "${C_CUDAGRAPH:-na}" "${C_BREAKABLE:-na}" "${C_KVDTYPE:-na}" "${C_SPEC:-none}" > "$dir/config_census.txt"
-  if [ -n "$C_EAGER" ] && [ "$C_EAGER" = "$P_EAGER" ] && [ "$C_KVDTYPE" = "$P_KV" ] && [ "$C_SPEC" = "$P_SPEC" ]; then
+  # The structured outputs config prints as its repr (vllm/config/vllm.py at
+  # the tag): StructuredOutputsConfig(backend='auto',
+  # disable_any_whitespace=False, ...); nothing when the engine prints none.
+  C_SO=$(printf '%s' "$line" | grep -o -E "structured_outputs_config=StructuredOutputsConfig\(backend='[^']*'" | head -1 | cut -d"'" -f2)
+  C_WS=$(printf '%s' "$line" | grep -o -E 'disable_any_whitespace=(True|False)' | head -1 | cut -d= -f2)
+  printf 'version=%s\nenforce_eager=%s\ncudagraph_mode=%s\nuse_breakable_cudagraph=%s\nkv_cache_dtype=%s\nspeculative=%s\nstructured_outputs_backend=%s\ndisable_any_whitespace=%s\n' \
+    "${C_VERSION:-na}" "${C_EAGER:-na}" "${C_CUDAGRAPH:-na}" "${C_BREAKABLE:-na}" "${C_KVDTYPE:-na}" "${C_SPEC:-na}" "${C_SO:-na}" "${C_WS:-na}" > "$dir/config_census.txt"
+  if [ -n "$C_EAGER" ] && [ "$C_EAGER" = "$P_EAGER" ] && [ "$C_KVDTYPE" = "$P_KV" ] && [ "$C_SPEC" = "$P_SPEC" ] \
+    && [ "$C_SO" = "$P_SO" ] && [ "$C_WS" = "$P_WS" ]; then
     pass "POSTURE_FLAGS_$name"
   else
-    red "POSTURE_FLAGS_$name" "enforce_eager=${C_EAGER:-na} expected=$P_EAGER kv_cache_dtype=${C_KVDTYPE:-na} expected=$P_KV speculative=${C_SPEC:-na} expected=$P_SPEC"
+    red "POSTURE_FLAGS_$name" "enforce_eager=${C_EAGER:-na} expected=$P_EAGER kv_cache_dtype=${C_KVDTYPE:-na} expected=$P_KV speculative=${C_SPEC:-na} expected=$P_SPEC structured_outputs=${C_SO:-na} expected=$P_SO disable_any_whitespace=${C_WS:-na} expected=$P_WS"
   fi
   echo "ENGINE_CONFIG_$name version=${C_VERSION:-na} enforce_eager=${C_EAGER:-na} cudagraph_mode=${C_CUDAGRAPH:-na} use_breakable_cudagraph=${C_BREAKABLE:-na} kv_cache_dtype=${C_KVDTYPE:-na} speculative=${C_SPEC:-na}"
+  echo "STRUCTURED_OUTPUTS_$name backend=${C_SO:-na} disable_any_whitespace=${C_WS:-na}"
 }
 
 # One boot of one posture's engine: the container line with the posture's
-# arguments and environment, the quiesce, the boot with the identity gate.
-# The engine's container id is left in CID. Returns 1 (and sets ABORT when
-# the cards never freed) when the boot did not happen: the leg then has
-# nothing to measure on this posture.
-boot_engine() {  # boot_engine <name> <dir> <container>
+# arguments and environment, then the boot's own serve arguments, the
+# quiesce, the boot with the identity gate. The engine's container id is
+# left in CID. Returns 1 (and sets ABORT when the cards never freed) when
+# the boot did not happen: the leg then has nothing to measure on this
+# posture.
+boot_engine() {  # boot_engine <name> <dir> <container> [<serve argument>...]
   local name=$1 dir=$2 container=$3 cid rc id running polls=0 max_polls boot_start
   local cmd=() e
   mkdir -p "$dir"
   cmd=(docker run --detach --name "$container" "${CONTAINER_FLAGS[@]}")
   for e in "${P_ENV[@]}"; do cmd+=(--env "$e"); done
-  cmd+=(--publish "${PORT}:8000" "$IMAGE" "$P_MODEL" "${P_ARGS[@]}")
+  cmd+=(--publish "${PORT}:8000" "$IMAGE" "$P_MODEL" "${P_ARGS[@]}" "${@:4}")
   printf '%q ' "${cmd[@]}" > "$dir/docker_run.txt"
   printf '\n' >> "$dir/docker_run.txt"
   LAST_CONTAINER=
@@ -867,21 +1011,24 @@ stop_engine() {  # stop_engine <name> <cid> <dir> <keep>
   return 0
 }
 
-# One posture, two fresh boots. Boot a carries the functional lanes -- the
+# One posture, three fresh boots. Boot a carries the functional lanes -- the
 # output battery whose responses are the reference bytes, the non-text lane,
-# the config census read after the requests -- and is stopped; boot b
-# carries the rate lanes on an engine no earlier request has warmed. The
-# last posture's boot b stays up on a continue chain.
+# the config census read after the requests -- and is stopped; boot c, on
+# the posture's arguments and the structured-outputs configuration, carries
+# the guided-output lane; boot b carries the rate lanes on an engine no
+# earlier request has warmed. The last posture's boot b stays up on a
+# continue chain.
 run_posture() {  # run_posture <name>
   local name=$1 dir=$OUT/$1 keep=0
-  local a=$1-a b=$1-b adir bdir
+  local a=$1-a b=$1-b c=$1-c adir bdir cdir
   mkdir -p "$dir"
   posture_spec "$name"
-  adir=$dir/a bdir=$dir/b
+  adir=$dir/a bdir=$dir/b cdir=$dir/c
   if [ "$CHAIN" = continue ] && [ "$name" = "${SELECTED[-1]}" ]; then keep=1; fi
   {
     printf 'image=%s\nmodel=%s\nendpoint=%s\n' "$IMAGE" "$P_MODEL" "$P_KIND"
     printf 'enforce_eager_expected=%s\nkv_cache_dtype_expected=%s\nspeculative_expected=%s\n' "$P_EAGER" "$P_KV" "$P_SPEC"
+    printf 'structured_outputs_backend_expected=%s\ndisable_any_whitespace_expected=%s\n' "$P_SO" "$P_WS"
     printf 'args:\n'
     printf '%s\n' "${P_ARGS[@]}"
     printf 'env:\n'
@@ -889,7 +1036,7 @@ run_posture() {  # run_posture <name>
   } > "$dir/posture.txt"
   boot_engine "$a" "$adir" "vllm-xpu-$a" || return 1
   stamp "$a battery start"
-  run_battery "$adir/battery" "$P_MODEL" "$P_KIND"
+  run_battery "$adir/battery" "$P_MODEL" "$P_KIND" "$P_SAMPLE"
   if [ "$BATTERY_N" -gt 0 ] && [ "$BATTERY_N_OK" -eq "$BATTERY_N" ]; then
     pass "OUTPUT_BATTERY_$a" "n_ok=$BATTERY_N_OK"
   else
@@ -905,6 +1052,7 @@ run_posture() {  # run_posture <name>
   stamp "$a non-text done"
   census_posture "$a" "$CID" "$adir"
   stop_engine "$a" "$CID" "$adir" 0
+  guided_boot "$name" "$cdir" || return 1
   boot_engine "$b" "$bdir" "vllm-xpu-$b" || return 1
   stamp "$b bench start"
   run_bench "$bdir/bench" "$P_MODEL" "$name" "$P_TRC"
@@ -1002,6 +1150,7 @@ main() {
   for name in "${SELECTED[@]}"; do
     if is_skipped "$name"; then
       red "OUTPUT_BATTERY_${name}-a" skipped_model_absent
+      red "GUIDED_${name}-c" skipped_model_absent
       red "RATES_${name}-b" skipped_model_absent
       continue
     fi
