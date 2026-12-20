@@ -152,7 +152,8 @@ outside this table.
 | `VLLM_ARC_FP8_W8A16_DISABLE` | kernel choice by the kernel's own `can_implement` checks | no knob |
 | `VLLM_ARC_WARMUP_DISABLE` | `vllm/model_executor/warmup/` (`JitWarmupRegistry`, `attention_warmup.py`) | no knob; a measurement toggles warmup locally |
 | `VLLM_ARC_GRAPH_EXEC_DB` | `cudagraph_mode`; the XPU model runner's capture | code, or a config field if a knob proves necessary |
-| `VLLM_ARC_XG_COMPACT`, `VLLM_ARC_COMPACT_GDN` | the model runner's graph capture | code, no knob |
+| `VLLM_ARC_COMPACT_GDN` | the model runner's graph capture | code, no knob |
+| `VLLM_ARC_XG_COMPACT` | `--structured-outputs-config`: `backend` and `disable_any_whitespace` (`vllm/config/structured_outputs.py:17` and `:22`) | no knob; the battery's guided-output lane passes the flag on its serve line (D-22) |
 | `VLLM_ARC_GDN_FASTPATH_DISABLE` | `xpu_model_runner.py` metadata path | code, no knob |
 | `VLLM_ARC_R35_TAIL_SPLIT`, `VLLM_ARC_TQ_MQ_SPLITS`, `VLLM_ARC_TQ_SPEC_FIX`, `VLLM_ARC_TQ_VERIFY_MODE` | `vllm/v1/core/sched/`, the spec-decode worker | code, no knob; the verify mode is a test |
 | `VLLM_ARC_LOOKUP_ELIDE`, `VLLM_ARC_LOOKUP_MEMO` | the attention and MTP paths | code, no knob |

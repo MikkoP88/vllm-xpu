@@ -7,7 +7,7 @@ Tracked files never carry host addresses or identities; the only
 machine-local details on this page are the local paths inside the owner's
 verbatim words.
 
-The directives issued for this fork (D-01 to D-06, D-15 to D-21) are quoted
+The directives issued for this fork (D-01 to D-06, D-15 to D-22) are quoted
 verbatim, in the owner's words. One marked *carried* was issued for the
 predecessor project and applies to this fork unchanged; where its words are
 quoted they are the words the owner wrote, and where the predecessor kept
@@ -413,3 +413,37 @@ recipe. A lane asks for nothing the checkpoint does not support, and a
 limit a serving posture carries is recorded as the posture's, with its
 cause: the recipe's own `--max-model-len 5120` for gemma on XPU, against
 the card's 256K.
+
+## D-22: XGrammar proven on XPU (2026-12-20)
+
+<!-- markdownlint-disable MD034 -->
+
+> Add XGrammar test and validation so can be sure XGrammar is supported on
+> XPU  -> "Guided/structured decoding is a real serving feature the stock
+> image likely supports out of the box, but it is outside every lane the
+> plan certifies. If you want it proven, the minimal step is one guided-JSON
+> request (response_format with a JSON schema) per posture in the battery,
+> with the serve line passing --structured-outputs-config
+> {"backend":"xgrammar","disable_any_whitespace":true} — a runner change
+> (twin-proven, gated), and a line in P10's enumeration. I have not added
+> it; say the word and it slots in after the stock-baseline bank."
+
+<!-- markdownlint-enable MD034 -->
+
+**Effect.** The guided-output lane joins the battery after the
+stock-baseline bank (P0.3) and every later enumeration: a third boot
+per posture, on the posture's arguments and the serve line's
+structured-outputs configuration, `--structured-outputs-config` with
+backend `xgrammar` and `disable_any_whitespace` — the two fields of
+`StructuredOutputsConfig` (`vllm/config/structured_outputs.py:17` and
+`:22`), upstream's own surface at the tag, installed in the stock image
+(`xgrammar == 0.2.9`, `requirements/common.txt:32`). Three requests
+through the chat endpoint — a JSON schema, a regular expression and a
+choice list, the request forms of upstream's own entrypoint tests
+(`tests/entrypoints/e2e/openai/chat_completion/test_chat.py`) — and
+each answer is judged from its bytes against its grammar
+(`tools/vllm-xpu/run_battery.sh`). The lane measures stock, never a
+fork patch: the guided path runs the worker's own kernel
+(`vllm/v1/worker/gpu/structured_outputs.py`) on the XPU device, and
+the bank records what the stock image did. Rules L19 and L23; the plan
+in [plan/phases.md](plan/phases.md) (P0.3, P10).

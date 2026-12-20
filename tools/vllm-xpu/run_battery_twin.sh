@@ -24,10 +24,10 @@
 # so the only sleeps are the one-second poll of a boot that never answers
 # and the one-second bound of a client that never returns; a knob is a file
 # in the stubs' state, named in the arm):
-#   POS_GREEN          every posture boots twice, answers the battery and
-#                      the non-text lane, is censused, and stops; the rate
-#                      lanes are green; the reference engine is restored:
-#                      the exact bytes
+#   POS_GREEN          every posture boots three times, answers the battery,
+#                      the non-text lane and the guided-output lane, is
+#                      censused, and stops; the rate lanes are green; the
+#                      reference engine is restored: the exact bytes
 #   POS_DETERMINISTIC  a second POS_GREEN run prints the same bytes
 #   POS_GREEN_STATE    the close leaves no fork container, the reference up
 #   POS_GREEN_MOUNT    every engine's container line mounts the model root
@@ -38,8 +38,13 @@
 #                      flags: exact lengths, greedy, the warmup, the
 #                      detailed result
 #   POS_GREEN_FILES    the leg directory holds the battery's responses and
-#                      checksums, the client's results, the rate lines;
-#                      the asset leads every non-text request
+#                      checksums, the guided lane's, the client's results,
+#                      the rate lines, the per-boot censuses; the asset
+#                      leads every non-text request
+#   POS_GREEN_SO_FLAG  the structured-outputs flag on every guided boot's
+#                      line and no other's
+#   POS_GREEN_RECIPE   the sampled face's requests at each card's own
+#                      sampling recipe
 #   POS_MEDIA_FIRST  the asset-order pin, proven both ways
 #   POS_REASONING_FIELD an answer whole in the chat protocol's "reasoning"
 #                      field is a real generation
@@ -70,6 +75,16 @@
 #   NEG_THINKING_EMPTY the thinking face answers empty
 #   NEG_NONTEXT_IMAGE  the image request is refused; the server's reason kept
 #   NEG_NONTEXT_VIDEO  the video request is refused
+#   NEG_GUIDED_SCHEMA  the guided JSON answer breaks the schema
+#   NEG_GUIDED_HTTP    the guided request is refused; the server's reason kept
+#   NEG_GUIDED_LENGTH  the guided answers end at the token bound
+#   NEG_GUIDED_COMPACT the guided JSON answer carries whitespace
+#   NEG_GUIDED_FORMS   the expression and the choice answers are off their
+#                      grammars
+#   NEG_GUIDED_BOOT    the guided boot's container exits; the rate lanes
+#                      still run
+#   NEG_SO_DRIFT       the guided boot reports the stock backend, not
+#                      xgrammar
 #   NEG_BENCH_FAIL     the client fails
 #   NEG_BENCH_NO_RESULT the client ends without a result
 #   NEG_BENCH_FAIL_ONE the client completes one request short
@@ -111,6 +126,15 @@
 #   DEFECT_NO_TEMPLATE a copy of the runner whose gemma postures name no
 #                      template: both gemma non-text lanes red with the
 #                      stock server's own answer; the Qwen lanes stay green
+#   DEFECT_GUIDED_CHECKS a copy of the runner whose JSON and compact checks
+#                      are jq's true passes the answer that breaks them
+#   DEFECT_NO_SO_FLAG  a copy of the runner whose guided boot names no
+#                      structured-outputs configuration: every compact check
+#                      and every guided census red over the stubs' stock
+#                      engine
+#   DEFECT_SAMPLE_RECIPE a copy of the runner whose gemma postures sample
+#                      at the Qwen card's recipe: the recipe census alone
+#                      is red
 #   DEFECT_SPELLING    a copy of the runner that assigns two asset names
 #                      their readers spell otherwise: the variable census
 #                      names exactly those two; the runner itself, none
@@ -317,7 +341,7 @@ case "$cmd" in
     touch "$ST/container.$n"
     echo "$model" >"$ST/served_model"
     echo "$n" >"$ST/last_container"
-    p=${n%-[ab]}
+    p=${n%-[abc]}
     if [ -e "$ST/window.$p" ]; then cp "$ST/window.$p" "$ST/served_window"; else echo 262144 >"$ST/served_window"; fi
     # the template the engine was served with, or none: the stock server
     # refuses a chat request to a template-less checkpoint unless the line
@@ -330,6 +354,20 @@ case "$cmd" in
       [ "$ta" = --chat-template ] && ta_prev=1
     done
     case "$model" in */gemma4-31b) touch "$ST/served_templateless" ;; esac
+    # the structured-outputs configuration of the serve line, as served: the
+    # backend and the whitespace switch the engine prints in its own log
+    rm -f "$ST/served_so_compact" "$ST/served_so_backend"
+    so_prev=0
+    for so_arg in "${bench_args[@]:1}"; do
+      if [ "$so_prev" = 1 ]; then
+        so_prev=0
+        printf '%s' "$so_arg" >"$ST/served_so_json"
+        jq -r '.backend // "none"' "$ST/served_so_json" 2>/dev/null | tr -d '\r\n' >"$ST/served_so_backend"
+        [ "$(jq -r '.disable_any_whitespace // false' "$ST/served_so_json" 2>/dev/null | tr -d '\r\n')" = true ] && touch "$ST/served_so_compact"
+      fi
+      [ "$so_arg" = --structured-outputs-config ] && so_prev=1
+    done
+    [ -s "$ST/served_so_backend" ] || echo auto >"$ST/served_so_backend"
     if [ -e "$ST/kern_delta" ]; then echo "Engine reset on stub card" >>"$ST/dmesg_lines"; fi
     cid="c0ffee$(printf '%s' "$name" | cksum | cut -c1-8)"
     echo "$n" >"$ST/idmap.$cid"
@@ -356,7 +394,16 @@ case "$cmd" in
   logs)
     target=$(resolve "${@: -1}")
     if [ -e "$ST/logs_fail" ] && grep -q "^$target$" "$ST/logs_fail"; then exit 1; fi
-    if [ -e "$ST/canned/$target.log" ]; then cat "$ST/canned/$target.log"; else echo "stub serve log for $target"; fi
+    if [ -f "$ST/canned/$target.log" ]; then
+      # the structured outputs configuration as the engine was started: the
+      # serve argument names the backend and the whitespace switch, and the
+      # engine prints them; a knob makes it report the stock defaults
+      # whatever it was started with
+      so_backend=$(cat "$ST/served_so_backend" 2>/dev/null) || so_backend=auto
+      if [ -e "$ST/served_so_compact" ]; then so_ws=True; else so_ws=False; fi
+      if [ -e "$ST/so_drift" ] && grep -q "^$target$" "$ST/so_drift"; then so_backend=auto; so_ws=False; fi
+      sed -e "s/backend='[^']*'/backend='$so_backend'/" -e "s/disable_any_whitespace=[A-Za-z]*/disable_any_whitespace=$so_ws/" "$ST/canned/$target.log"
+    else echo "stub serve log for $target"; fi
     ;;
   stop)
     # The runner stops by container id; the knob names the posture.
@@ -450,6 +497,23 @@ case "$url" in
     elif [[ "$body" == *'"video_url"'* ]]; then
       if knob nontext_fail_video; then code=400; body='{"error":{"message":"The chat template is not set on this tokenizer; the server needs --chat-template.","type":"BadRequestError","param":null,"code":400}}'
       else body='{"choices":[{"message":{"content":"A grey rectangle moving right.","reasoning_content":""}}],"usage":{"completion_tokens":7}}'; fi
+    elif [[ "$body" == *'"response_format":{"type":"json_schema"'* || "$body" == *'"structured_outputs":{"regex"'* || "$body" == *'"structured_outputs":{"choice"'* ]]; then
+      # the guided-output lane: a grammar constrains the answer, the compact
+      # switch on the serve line compacts it; the knobs are the engine's own
+      # failures, one file per boot of the stub engine
+      if knob guided_http; then code=500; body='{"error":{"message":"grammar compile failed on the stub engine","type":"InternalServerError","param":null,"code":500}}'
+      elif knob guided_length; then body='{"choices":[{"message":{"content":"{\"verdict\":\"yes\",\"tone\":\"for\"}"},"finish_reason":"length"}],"usage":{"completion_tokens":64}}'
+      elif [[ "$body" == *'"response_format"'* ]] && knob guided_schema_bad; then
+        if [ -e "$ST/served_so_compact" ]; then body='{"choices":[{"message":{"content":"{\"verdict\":\"maybe\",\"tone\":\"formal\"}"},"finish_reason":"stop"}],"usage":{"completion_tokens":9}}'
+        else body='{"choices":[{"message":{"content":"{ \"verdict\": \"maybe\", \"tone\": \"formal\" }"},"finish_reason":"stop"}],"usage":{"completion_tokens":12}}'; fi
+      elif [[ "$body" == *'"structured_outputs":{"regex"'* ]]; then
+        if knob guided_regex_bad; then body='{"choices":[{"message":{"content":"The answer is 391."},"finish_reason":"stop"}],"usage":{"completion_tokens":8}}'
+        else body='{"choices":[{"message":{"content":"{\"answer\": 391}"},"finish_reason":"stop"}],"usage":{"completion_tokens":12}}'; fi
+      elif [[ "$body" == *'"structured_outputs":{"choice"'* ]]; then
+        if knob guided_choice_bad; then body='{"choices":[{"message":{"content":"C++"},"finish_reason":"stop"}],"usage":{"completion_tokens":3}}'
+        else body='{"choices":[{"message":{"content":"JavaScript"},"finish_reason":"stop"}],"usage":{"completion_tokens":4}}'; fi
+      elif [ -e "$ST/served_so_compact" ] && ! knob guided_spaced; then body='{"choices":[{"message":{"content":"{\"verdict\":\"yes\",\"tone\":\"formal\"}"},"finish_reason":"stop"}],"usage":{"completion_tokens":9}}'
+      else body='{"choices":[{"message":{"content":"{ \"verdict\": \"yes\", \"tone\": \"formal\" }"},"finish_reason":"stop"}],"usage":{"completion_tokens":12}}'; fi
     elif knob gen_reasoning; then
       body='{"choices":[{"message":{"content":null,"reasoning":"2, 3, 5 done."}}],"usage":{"completion_tokens":8}}'
     elif [[ "$body" == *'"seed"'* ]]; then
@@ -541,7 +605,7 @@ canned_log() {  # canned_log <boot name> <model> <enforce_eager> <cudagraph_mode
   mkdir -p "$ST/canned"
   local spec=None
   [ "$6" = mtp ] && spec="SpeculativeConfig(method='mtp', model='$2', num_spec_tokens=3)"
-  printf "INFO 01-01 00:00:00 [vllm.v1.engine.core] Initializing a V1 LLM engine (v0.36.0rc1) with config: model='%s', speculative_config=%s, tokenizer='%s', skip_tokenizer_init=False, tokenizer_mode=auto, revision=None, tokenizer_revision=None, trust_remote_code=False, dtype=torch.bfloat16, max_seq_len=32768, download_dir=None, load_format=auto, tensor_parallel_size=2, pipeline_parallel_size=1, data_parallel_size=1, decode_context_parallel_size=1, dcp_comm_backend=na, disable_custom_all_reduce=False, quantization=None, quantization_config=None, enforce_eager=%s, aux_output_config=None, kv_cache_dtype=%s, device_config=xpu, structured_outputs_config=None, observability_config=None, seed=0, served_model_name=None, enable_prefix_caching=True, enable_chunked_prefill=True, pooler_config=None, compilation_config={'custom_ops': [], 'cudagraph_mode': <CUDAGraphMode.%s: '%s'>, 'use_breakable_cudagraph': None}, kernel_config=None\n" "$2" "$spec" "$2" "$3" "$5" "$4" "$4" >"$ST/canned/$1.log"
+  printf "INFO 01-01 00:00:00 [vllm.v1.engine.core] Initializing a V1 LLM engine (v0.36.0rc1) with config: model='%s', speculative_config=%s, tokenizer='%s', skip_tokenizer_init=False, tokenizer_mode=auto, revision=None, tokenizer_revision=None, trust_remote_code=False, dtype=torch.bfloat16, max_seq_len=32768, download_dir=None, load_format=auto, tensor_parallel_size=2, pipeline_parallel_size=1, data_parallel_size=1, decode_context_parallel_size=1, dcp_comm_backend=na, disable_custom_all_reduce=False, quantization=None, quantization_config=None, enforce_eager=%s, aux_output_config=None, kv_cache_dtype=%s, device_config=xpu, structured_outputs_config=StructuredOutputsConfig(backend='auto', disable_any_whitespace=False, disable_additional_properties=False, reasoning_parser='', reasoning_parser_plugin='', enable_in_reasoning=False), observability_config=None, seed=0, served_model_name=None, enable_prefix_caching=True, enable_chunked_prefill=True, pooler_config=None, compilation_config={'custom_ops': [], 'cudagraph_mode': <CUDAGraphMode.%s: '%s'>, 'use_breakable_cudagraph': None}, kernel_config=None\n" "$2" "$spec" "$2" "$3" "$5" "$4" "$4" >"$ST/canned/$1.log"
 }
 
 mk_state() {  # a fresh state: the reference engine up, the canned log of every boot in place, every knob cleared
@@ -553,7 +617,7 @@ mk_state() {  # a fresh state: the reference engine up, the canned log of every 
   echo reference-stub >"$ST/reference_name"
   echo "$1" >"$ST/reference_model"
   local b
-  for b in a b; do
+  for b in a b c; do
     canned_log "qwen3.8-27b-fp8_tp2_published-$b" "/models/qwen3.8-27b-fp8" True NONE auto mtp
     canned_log "qwen3.8-27b-fp8_tp2_target-$b" "/models/qwen3.8-27b-fp8" False PIECEWISE fp8 mtp
     canned_log "qwen4-35b-a3b-fp8_tp2_published-$b" "/models/qwen4-35b-a3b-fp8" False PIECEWISE auto none
@@ -659,7 +723,8 @@ GMP=gemma-4-31b_tp2_published
 GMT=gemma-4-31b_tp2_target
 NONE=NONE
 PIECEWISE=PIECEWISE
-REPO_RUNNER=tools/vllm-xpu/run_battery.sh
+# the defect copies derive from the bytes under test, --script's included
+REPO_RUNNER=$SCRIPT
 
 # The exact stdout of a green leg over the stubs: every verdict line, in the
 # runner's order. Nothing a second run could print differently is on stdout;
@@ -680,7 +745,18 @@ OUTPUT_BATTERY_${Q38P}-a_OK n_ok=17
 NONTEXT_${Q38P}-a_OK n_ok=2
 POSTURE_FLAGS_${Q38P}-a_OK
 ENGINE_CONFIG_${Q38P}-a version=v0.36.0rc1 enforce_eager=True cudagraph_mode=${NONE} use_breakable_cudagraph=None kv_cache_dtype=auto speculative=mtp:3
+STRUCTURED_OUTPUTS_${Q38P}-a backend=auto disable_any_whitespace=False
 STOP_${Q38P}-a_OK
+QUIESCE_${Q38P}-c_OK
+BOOT_${Q38P}-c_OK
+GUIDED_JSON_${Q38P}-c_OK
+GUIDED_REGEX_${Q38P}-c_OK
+GUIDED_CHOICE_${Q38P}-c_OK
+GUIDED_COMPACT_${Q38P}-c_OK
+POSTURE_FLAGS_${Q38P}-c_OK
+ENGINE_CONFIG_${Q38P}-c version=v0.36.0rc1 enforce_eager=True cudagraph_mode=${NONE} use_breakable_cudagraph=None kv_cache_dtype=auto speculative=mtp:3
+STRUCTURED_OUTPUTS_${Q38P}-c backend=xgrammar disable_any_whitespace=True
+STOP_${Q38P}-c_OK
 QUIESCE_${Q38P}-b_OK
 BOOT_${Q38P}-b_OK
 RATES_${Q38P}-b_OK n_ok=8
@@ -695,7 +771,18 @@ OUTPUT_BATTERY_${Q38T}-a_OK n_ok=17
 NONTEXT_${Q38T}-a_OK n_ok=2
 POSTURE_FLAGS_${Q38T}-a_OK
 ENGINE_CONFIG_${Q38T}-a version=v0.36.0rc1 enforce_eager=False cudagraph_mode=${PIECEWISE} use_breakable_cudagraph=None kv_cache_dtype=fp8 speculative=mtp:3
+STRUCTURED_OUTPUTS_${Q38T}-a backend=auto disable_any_whitespace=False
 STOP_${Q38T}-a_OK
+QUIESCE_${Q38T}-c_OK
+BOOT_${Q38T}-c_OK
+GUIDED_JSON_${Q38T}-c_OK
+GUIDED_REGEX_${Q38T}-c_OK
+GUIDED_CHOICE_${Q38T}-c_OK
+GUIDED_COMPACT_${Q38T}-c_OK
+POSTURE_FLAGS_${Q38T}-c_OK
+ENGINE_CONFIG_${Q38T}-c version=v0.36.0rc1 enforce_eager=False cudagraph_mode=${PIECEWISE} use_breakable_cudagraph=None kv_cache_dtype=fp8 speculative=mtp:3
+STRUCTURED_OUTPUTS_${Q38T}-c backend=xgrammar disable_any_whitespace=True
+STOP_${Q38T}-c_OK
 QUIESCE_${Q38T}-b_OK
 BOOT_${Q38T}-b_OK
 RATES_${Q38T}-b_OK n_ok=8
@@ -710,7 +797,18 @@ OUTPUT_BATTERY_${Q4P}-a_OK n_ok=17
 NONTEXT_${Q4P}-a_OK n_ok=2
 POSTURE_FLAGS_${Q4P}-a_OK
 ENGINE_CONFIG_${Q4P}-a version=v0.36.0rc1 enforce_eager=False cudagraph_mode=${PIECEWISE} use_breakable_cudagraph=None kv_cache_dtype=auto speculative=none
+STRUCTURED_OUTPUTS_${Q4P}-a backend=auto disable_any_whitespace=False
 STOP_${Q4P}-a_OK
+QUIESCE_${Q4P}-c_OK
+BOOT_${Q4P}-c_OK
+GUIDED_JSON_${Q4P}-c_OK
+GUIDED_REGEX_${Q4P}-c_OK
+GUIDED_CHOICE_${Q4P}-c_OK
+GUIDED_COMPACT_${Q4P}-c_OK
+POSTURE_FLAGS_${Q4P}-c_OK
+ENGINE_CONFIG_${Q4P}-c version=v0.36.0rc1 enforce_eager=False cudagraph_mode=${PIECEWISE} use_breakable_cudagraph=None kv_cache_dtype=auto speculative=none
+STRUCTURED_OUTPUTS_${Q4P}-c backend=xgrammar disable_any_whitespace=True
+STOP_${Q4P}-c_OK
 QUIESCE_${Q4P}-b_OK
 BOOT_${Q4P}-b_OK
 RATES_${Q4P}-b_OK n_ok=8
@@ -725,7 +823,18 @@ OUTPUT_BATTERY_${Q4T}-a_OK n_ok=17
 NONTEXT_${Q4T}-a_OK n_ok=2
 POSTURE_FLAGS_${Q4T}-a_OK
 ENGINE_CONFIG_${Q4T}-a version=v0.36.0rc1 enforce_eager=False cudagraph_mode=${PIECEWISE} use_breakable_cudagraph=None kv_cache_dtype=fp8 speculative=mtp:3
+STRUCTURED_OUTPUTS_${Q4T}-a backend=auto disable_any_whitespace=False
 STOP_${Q4T}-a_OK
+QUIESCE_${Q4T}-c_OK
+BOOT_${Q4T}-c_OK
+GUIDED_JSON_${Q4T}-c_OK
+GUIDED_REGEX_${Q4T}-c_OK
+GUIDED_CHOICE_${Q4T}-c_OK
+GUIDED_COMPACT_${Q4T}-c_OK
+POSTURE_FLAGS_${Q4T}-c_OK
+ENGINE_CONFIG_${Q4T}-c version=v0.36.0rc1 enforce_eager=False cudagraph_mode=${PIECEWISE} use_breakable_cudagraph=None kv_cache_dtype=fp8 speculative=mtp:3
+STRUCTURED_OUTPUTS_${Q4T}-c backend=xgrammar disable_any_whitespace=True
+STOP_${Q4T}-c_OK
 QUIESCE_${Q4T}-b_OK
 BOOT_${Q4T}-b_OK
 RATES_${Q4T}-b_OK n_ok=8
@@ -740,7 +849,18 @@ OUTPUT_BATTERY_${GMP}-a_OK n_ok=16
 NONTEXT_${GMP}-a_OK n_ok=2
 POSTURE_FLAGS_${GMP}-a_OK
 ENGINE_CONFIG_${GMP}-a version=v0.36.0rc1 enforce_eager=True cudagraph_mode=${NONE} use_breakable_cudagraph=None kv_cache_dtype=auto speculative=none
+STRUCTURED_OUTPUTS_${GMP}-a backend=auto disable_any_whitespace=False
 STOP_${GMP}-a_OK
+QUIESCE_${GMP}-c_OK
+BOOT_${GMP}-c_OK
+GUIDED_JSON_${GMP}-c_OK
+GUIDED_REGEX_${GMP}-c_OK
+GUIDED_CHOICE_${GMP}-c_OK
+GUIDED_COMPACT_${GMP}-c_OK
+POSTURE_FLAGS_${GMP}-c_OK
+ENGINE_CONFIG_${GMP}-c version=v0.36.0rc1 enforce_eager=True cudagraph_mode=${NONE} use_breakable_cudagraph=None kv_cache_dtype=auto speculative=none
+STRUCTURED_OUTPUTS_${GMP}-c backend=xgrammar disable_any_whitespace=True
+STOP_${GMP}-c_OK
 QUIESCE_${GMP}-b_OK
 BOOT_${GMP}-b_OK
 RATES_${GMP}-b_OK n_ok=8
@@ -755,7 +875,18 @@ OUTPUT_BATTERY_${GMT}-a_OK n_ok=16
 NONTEXT_${GMT}-a_OK n_ok=2
 POSTURE_FLAGS_${GMT}-a_OK
 ENGINE_CONFIG_${GMT}-a version=v0.36.0rc1 enforce_eager=True cudagraph_mode=${NONE} use_breakable_cudagraph=None kv_cache_dtype=fp8 speculative=none
+STRUCTURED_OUTPUTS_${GMT}-a backend=auto disable_any_whitespace=False
 STOP_${GMT}-a_OK
+QUIESCE_${GMT}-c_OK
+BOOT_${GMT}-c_OK
+GUIDED_JSON_${GMT}-c_OK
+GUIDED_REGEX_${GMT}-c_OK
+GUIDED_CHOICE_${GMT}-c_OK
+GUIDED_COMPACT_${GMT}-c_OK
+POSTURE_FLAGS_${GMT}-c_OK
+ENGINE_CONFIG_${GMT}-c version=v0.36.0rc1 enforce_eager=True cudagraph_mode=${NONE} use_breakable_cudagraph=None kv_cache_dtype=fp8 speculative=none
+STRUCTURED_OUTPUTS_${GMT}-c backend=xgrammar disable_any_whitespace=True
+STOP_${GMT}-c_OK
 QUIESCE_${GMT}-b_OK
 BOOT_${GMT}-b_OK
 RATES_${GMT}-b_OK n_ok=8
@@ -768,7 +899,7 @@ KERNEL_EVENTS_OK delta=0
 QUIESCE_CLOSE_OK
 REFERENCE_RESTORED_OK
 REFERENCE_GENERATION_OK n_ok=1
-RUNNER_SUMMARY ok=73 fail=0
+RUNNER_SUMMARY ok=121 fail=0
 EOF
 )
 
@@ -840,16 +971,16 @@ echo "== POS_GREEN: the whole runner, clean"
 mk_state reference-model
 run green
 expect_exact POS_GREEN 0 "$GREEN_EXPECTED"
-expect POS_GREEN_STATE 0 '@reference_up' "@!container.$Q38P-a" "@!container.$GMT-b"
-# every engine's container line (two boots per posture) mounts the model root
+expect POS_GREEN_STATE 0 '@reference_up' "@!container.$Q38P-a" "@!container.$Q38P-c" "@!container.$GMT-b"
+# every engine's container line (three boots per posture) mounts the model root
 # read-only at /models, the path the engine serves from (the second host
 # launch's defect)
-n_mounted=$(grep -l -F -- "--volume $MODELS:/models:ro" "$LEG"/*/a/docker_run.txt "$LEG"/*/b/docker_run.txt 2>/dev/null | wc -l)
-if [ "$n_mounted" -eq 12 ]; then
+n_mounted=$(grep -l -F -- "--volume $MODELS:/models:ro" "$LEG"/*/a/docker_run.txt "$LEG"/*/b/docker_run.txt "$LEG"/*/c/docker_run.txt 2>/dev/null | wc -l)
+if [ "$n_mounted" -eq 18 ]; then
   echo "POS_GREEN_MOUNT: _OK"
   ok=$((ok + 1))
 else
-  echo "POS_GREEN_MOUNT: FAIL -- $n_mounted of 12 engine container lines carry the model mount"
+  echo "POS_GREEN_MOUNT: FAIL -- $n_mounted of 18 engine container lines carry the model mount"
   bad=$((bad + 1))
 fi
 
@@ -932,6 +1063,31 @@ else
   bad=$((bad + 1))
 fi
 
+# the sampled face's sampling parameters, read from the requests the runner
+# wrote: the count of a posture's eight sampled requests at its card's own
+# recipe -- the Qwen cards' non-thinking recipe on the Qwen postures, the
+# gemma card's on the gemma postures; recipe_census prints one FAIL line per
+# posture that is not at eight
+recipe_count() {  # recipe_count <posture> <qwen|gemma>: the posture's sampled requests at the recipe
+  local n
+  case "$2" in
+    qwen) n=$(jq -s 'map(select(.temperature == 0.7 and .top_p == 0.8 and .top_k == 20 and .presence_penalty == 1.5)) | length' "$LEG/$1/a/battery/"*_sampled_request.json 2>/dev/null) ;;
+    gemma) n=$(jq -s 'map(select(.temperature == 1 and .top_p == 0.95 and .top_k == 64 and .presence_penalty == null)) | length' "$LEG/$1/a/battery/"*_sampled_request.json 2>/dev/null) ;;
+  esac
+  echo "${n:-0}"
+}
+recipe_census() {  # every FAIL line of the recipe census; nothing when every posture is at its recipe
+  local name
+  for name in $Q38P $Q38T $Q4P $Q4T; do
+    n=$(recipe_count "$name" qwen)
+    [ "$n" -eq 8 ] || echo "POS_GREEN_RECIPE: FAIL -- $name sampled requests at the Qwen card's non-thinking recipe: $n, expected 8"
+  done
+  for name in $GMP $GMT; do
+    n=$(recipe_count "$name" gemma)
+    [ "$n" -eq 8 ] || echo "POS_GREEN_RECIPE: FAIL -- $name sampled requests at the gemma card's recipe: $n, expected 8"
+  done
+}
+
 # the leg directory holds what the bank will hold: every response of the
 # battery under its checksum, the sampled face's per-prompt seeds, one
 # thinking request on the chat kinds and none on gemma, the non-text lane's
@@ -948,6 +1104,10 @@ check_n "qwen4 target response checksums" 17 "$(wc -l <"$LEG/$Q4T/a/battery/SHA2
 check_n "qwen4 target sampled requests with a seed" 8 "$(grep -l '"seed":10' "$LEG/$Q4T/a/battery/"*_sampled_request.json 2>/dev/null | wc -l)"
 check_n "qwen4 target thinking requests" 1 "$(find "$LEG/$Q4T/a/battery" -maxdepth 1 -name '*_thinking_request.json' 2>/dev/null | wc -l)"
 check_n "qwen4 target non-text responses" 2 "$(find "$LEG/$Q4T/a/nontext" -maxdepth 1 -name '*_response.json' 2>/dev/null | wc -l)"
+check_n "qwen4 target guided responses" 3 "$(find "$LEG/$Q4T/c/guided" -maxdepth 1 -name '*_response.json' 2>/dev/null | wc -l)"
+grep -qx 'structured_outputs_backend=xgrammar' "$LEG/$Q4T/c/config_census.txt" || { echo "POS_GREEN_FILES: FAIL -- the qwen4 target guided census names no xgrammar"; files_ok=0; }
+grep -qx 'disable_any_whitespace=True' "$LEG/$Q4T/c/config_census.txt" || { echo "POS_GREEN_FILES: FAIL -- the qwen4 target guided census names no compact switch"; files_ok=0; }
+grep -qx 'structured_outputs_backend=auto' "$LEG/$Q4T/a/config_census.txt" || { echo "POS_GREEN_FILES: FAIL -- the qwen4 target stock census names no auto backend"; files_ok=0; }
 check_n "gemma published battery responses" 16 "$(find "$LEG/$GMP/a/battery" -maxdepth 1 -name '*_response.json' 2>/dev/null | wc -l)"
 check_n "gemma published thinking requests" 0 "$(find "$LEG/$GMP/a/battery" -maxdepth 1 -name '*_thinking_request.json' 2>/dev/null | wc -l)"
 check_n "qwen4 target client results" 8 "$(find "$LEG/$Q4T/b/bench" -maxdepth 1 -name '*.json' 2>/dev/null | wc -l)"
@@ -983,6 +1143,42 @@ if [ "$files_ok" = 1 ]; then
   echo "POS_GREEN_FILES: _OK"
   ok=$((ok + 1))
 else
+  bad=$((bad + 1))
+fi
+
+# the structured-outputs configuration rides every guided boot's container
+# line -- the compact xgrammar form, as bash quotes it on the line -- and
+# no other boot's; the stock postures record the stock defaults
+so_ok=1
+for name in $Q38P $Q38T $Q4P $Q4T $GMP $GMT; do
+  grep -q -F -- '--structured-outputs-config \{\"backend\":\"xgrammar\"\,\"disable_any_whitespace\":true\}' "$LEG/$name/c/docker_run.txt" 2>/dev/null \
+    || { echo "POS_GREEN_SO_FLAG: FAIL -- $name's guided boot names no structured-outputs configuration"; so_ok=0; }
+  for b in a b; do
+    if grep -q -F -- '--structured-outputs-config' "$LEG/$name/$b/docker_run.txt" 2>/dev/null; then
+      echo "POS_GREEN_SO_FLAG: FAIL -- $name's $b boot carries the structured-outputs flag"
+      so_ok=0
+    fi
+  done
+  grep -qxF 'structured_outputs_backend_expected=auto' "$LEG/$name/posture.txt" 2>/dev/null \
+    || { echo "POS_GREEN_SO_FLAG: FAIL -- $name's posture records no stock backend"; so_ok=0; }
+done
+if [ "$so_ok" = 1 ]; then
+  echo "POS_GREEN_SO_FLAG: _OK"
+  ok=$((ok + 1))
+else
+  bad=$((bad + 1))
+fi
+
+# the sampled face's sampling parameters: each posture's eight sampled
+# requests carry its card's own recipe -- the four Qwen postures the Qwen
+# cards' non-thinking recipe, the two gemma postures the gemma card's --
+# read from the requests the runner wrote, so the proof is end to end
+recipe_out=$(recipe_census)
+if [ -z "$recipe_out" ]; then
+  echo "POS_GREEN_RECIPE: _OK"
+  ok=$((ok + 1))
+else
+  echo "$recipe_out"
   bad=$((bad + 1))
 fi
 
@@ -1104,7 +1300,8 @@ run model_absent
 expect NEG_MODEL_ABSENT 1 'MODEL_qwen4-35b-a3b-fp8: FAIL config_absent' \
   "OUTPUT_BATTERY_${Q4P}-a: FAIL skipped_model_absent" "RATES_${Q4P}-b: FAIL skipped_model_absent" \
   "OUTPUT_BATTERY_${Q4T}-a: FAIL skipped_model_absent" "RATES_${Q4T}-b: FAIL skipped_model_absent" \
-  'RUNNER_SUMMARY ok=52 fail=5' "!BOOT_${Q4P}_OK" "!QUIESCE_${Q4T}-a_OK" "!QUIESCE_${Q4P}: FAIL" \
+  "GUIDED_${Q4P}-c: FAIL skipped_model_absent" "GUIDED_${Q4T}-c: FAIL skipped_model_absent" \
+  'RUNNER_SUMMARY ok=84 fail=7' "!BOOT_${Q4P}_OK" "!QUIESCE_${Q4T}-a_OK" "!QUIESCE_${Q4P}: FAIL" \
   "BOOT_${Q38T}-a_OK" "BOOT_${GMP}-a_OK" 'REFERENCE_RESTORED_OK'
 mk_models
 
@@ -1112,29 +1309,29 @@ echo "== NEG_FLAG_DRIFT: the graph posture reports enforce_eager=True"
 mk_state reference-model
 canned_log "$Q38T-a" /models/qwen3.8-27b-fp8 True PIECEWISE fp8 mtp
 run flag_drift
-expect NEG_FLAG_DRIFT 1 "POSTURE_FLAGS_${Q38T}-a: FAIL enforce_eager=True expected=False kv_cache_dtype=fp8 expected=fp8 speculative=mtp:3 expected=mtp:3" \
+expect NEG_FLAG_DRIFT 1 "POSTURE_FLAGS_${Q38T}-a: FAIL enforce_eager=True expected=False kv_cache_dtype=fp8 expected=fp8 speculative=mtp:3 expected=mtp:3 structured_outputs=auto expected=auto disable_any_whitespace=False expected=False" \
   "ENGINE_CONFIG_${Q38T}-a version=v0.36.0rc1 enforce_eager=True cudagraph_mode=${PIECEWISE} use_breakable_cudagraph=None kv_cache_dtype=fp8 speculative=mtp:3" \
-  'RUNNER_SUMMARY ok=72 fail=1' "OUTPUT_BATTERY_${Q38T}-a_OK n_ok=17"
+  'RUNNER_SUMMARY ok=120 fail=1' "OUTPUT_BATTERY_${Q38T}-a_OK n_ok=17"
 
 echo "== NEG_SPEC_DRIFT: a posture without MTP reports a speculative config"
 mk_state reference-model
 canned_log "$Q4P-a" /models/qwen4-35b-a3b-fp8 False PIECEWISE auto mtp
 run spec_drift
-expect NEG_SPEC_DRIFT 1 "POSTURE_FLAGS_${Q4P}-a: FAIL enforce_eager=False expected=False kv_cache_dtype=auto expected=auto speculative=mtp:3 expected=none" \
-  'RUNNER_SUMMARY ok=72 fail=1' "NONTEXT_${Q4P}-a_OK n_ok=2"
+expect NEG_SPEC_DRIFT 1 "POSTURE_FLAGS_${Q4P}-a: FAIL enforce_eager=False expected=False kv_cache_dtype=auto expected=auto speculative=mtp:3 expected=none structured_outputs=auto expected=auto disable_any_whitespace=False expected=False" \
+  'RUNNER_SUMMARY ok=120 fail=1' "NONTEXT_${Q4P}-a_OK n_ok=2"
 
 echo "== NEG_DOCKER_RUN: the container runtime refuses the boot"
 mk_state reference-model
 echo "$Q38P-a" >"$ST/run_fail"
 run docker_run_refused
-expect NEG_DOCKER_RUN 1 "BOOT_${Q38P}-a: FAIL docker_run_rc=125" 'RUNNER_SUMMARY ok=64 fail=1' \
+expect NEG_DOCKER_RUN 1 "BOOT_${Q38P}-a: FAIL docker_run_rc=125" 'RUNNER_SUMMARY ok=104 fail=1' \
   "!OUTPUT_BATTERY_${Q38P}-a" "!STOP_${Q38P}-a" "QUIESCE_${Q38P}-a_OK" "BOOT_${Q38T}-a_OK" 'REFERENCE_RESTORED_OK'
 
 echo "== NEG_BOOT_TIMEOUT: the identity never answers"
 mk_state reference-model
 echo "$Q4P-a" >"$ST/boot_fail"
 run boot_timeout
-expect NEG_BOOT_TIMEOUT 1 "BOOT_${Q4P}-a: FAIL timeout" 'RUNNER_SUMMARY ok=64 fail=1' \
+expect NEG_BOOT_TIMEOUT 1 "BOOT_${Q4P}-a: FAIL timeout" 'RUNNER_SUMMARY ok=104 fail=1' \
   "!OUTPUT_BATTERY_${Q4P}-a" "BOOT_${Q4T}-a_OK" 'REFERENCE_RESTORED_OK' "@!container.$Q4P-a"
 
 echo "== NEG_BOOT_EXITED: boot a's container exits on its own"
@@ -1143,14 +1340,14 @@ echo "$Q4T-a" >"$ST/exit_early"
 run boot_exited
 # both verdict forms of the posture are pinned absent: a boot that exited by
 # itself generates nothing, and the leg continues with the next posture
-expect NEG_BOOT_EXITED 1 "BOOT_${Q4T}-a: FAIL container_exited" 'RUNNER_SUMMARY ok=64 fail=1' \
+expect NEG_BOOT_EXITED 1 "BOOT_${Q4T}-a: FAIL container_exited" 'RUNNER_SUMMARY ok=104 fail=1' \
   "!OUTPUT_BATTERY_${Q4T}-a: FAIL" "!OUTPUT_BATTERY_${Q4T}-a_OK" "BOOT_${GMP}-a_OK" 'REFERENCE_RESTORED_OK' "@!exited.$Q4T-a"
 
 echo "== NEG_BOOT_EXITED_B: boot b's container exits on its own"
 mk_state reference-model
 echo "$Q4T-b" >"$ST/exit_early"
 run boot_exited_b
-expect NEG_BOOT_EXITED_B 1 "BOOT_${Q4T}-b: FAIL container_exited" 'RUNNER_SUMMARY ok=70 fail=1' \
+expect NEG_BOOT_EXITED_B 1 "BOOT_${Q4T}-b: FAIL container_exited" 'RUNNER_SUMMARY ok=118 fail=1' \
   "!RATES_${Q4T}-b: FAIL" "!RATES_${Q4T}-b_OK" "!STOP_${Q4T}-b_OK" "OUTPUT_BATTERY_${Q4T}-a_OK n_ok=17" \
   "BOOT_${GMP}-a_OK" "@!exited.$Q4T-b"
 
@@ -1160,21 +1357,21 @@ echo "$Q38T-a" >"$ST/gen_fail"
 run battery_empty
 expect NEG_BATTERY_EMPTY 1 "OUTPUT_BATTERY_${Q38T}-a: FAIL n_ok=0 of 17 first=prompt00_greedy.empty_text tokens=0" \
   "NONTEXT_${Q38T}-a: FAIL n_ok=0 of 2 image=empty_text tokens=0 video=empty_text tokens=0" \
-  'RUNNER_SUMMARY ok=71 fail=2' "POSTURE_FLAGS_${Q38T}-a_OK" "STOP_${Q38T}-a_OK" 'REFERENCE_RESTORED_OK'
+  'RUNNER_SUMMARY ok=119 fail=2' "POSTURE_FLAGS_${Q38T}-a_OK" "STOP_${Q38T}-a_OK" 'REFERENCE_RESTORED_OK'
 
 echo "== NEG_SAMPLED_FAIL: the sampled face is refused"
 mk_state reference-model
 echo "$Q38P-a" >"$ST/sampled_fail"
 run sampled_fail
 expect NEG_SAMPLED_FAIL 1 "OUTPUT_BATTERY_${Q38P}-a: FAIL n_ok=9 of 17 first=prompt00_sampled.http_400" \
-  'RUNNER_SUMMARY ok=72 fail=1' "NONTEXT_${Q38P}-a_OK n_ok=2"
+  'RUNNER_SUMMARY ok=120 fail=1' "NONTEXT_${Q38P}-a_OK n_ok=2"
 
 echo "== NEG_THINKING_EMPTY: the thinking face answers empty"
 mk_state reference-model
 echo "$Q38P-a" >"$ST/thinking_empty"
 run thinking_empty
 expect NEG_THINKING_EMPTY 1 "OUTPUT_BATTERY_${Q38P}-a: FAIL n_ok=16 of 17 first=prompt03_thinking.empty_text tokens=0" \
-  'RUNNER_SUMMARY ok=72 fail=1' "NONTEXT_${Q38P}-a_OK n_ok=2"
+  'RUNNER_SUMMARY ok=120 fail=1' "NONTEXT_${Q38P}-a_OK n_ok=2"
 
 echo "== NEG_NONTEXT_IMAGE: the image request is refused; the server's reason kept"
 # a knob on the qwen4 published engine refuses the image: the lane is red
@@ -1183,7 +1380,7 @@ echo "== NEG_NONTEXT_IMAGE: the image request is refused; the server's reason ke
 mk_state reference-model
 echo "$Q4P-a" >"$ST/nontext_fail_image"
 run nontext_image
-expect NEG_NONTEXT_IMAGE 1 "NONTEXT_${Q4P}-a: FAIL n_ok=1 of 2 image=http_400" 'RUNNER_SUMMARY ok=72 fail=1' \
+expect NEG_NONTEXT_IMAGE 1 "NONTEXT_${Q4P}-a: FAIL n_ok=1 of 2 image=http_400" 'RUNNER_SUMMARY ok=120 fail=1' \
   "OUTPUT_BATTERY_${Q4P}-a_OK n_ok=17"
 if grep -q 'chat template' "$LEG/$Q4P/a/nontext/image_url_response.json"; then
   echo "NEG_NONTEXT_IMAGE_CAUSE: _OK"
@@ -1197,22 +1394,23 @@ echo "== NEG_NONTEXT_VIDEO: the video request is refused"
 mk_state reference-model
 echo "$Q4P-a" >"$ST/nontext_fail_video"
 run nontext_video
-expect NEG_NONTEXT_VIDEO 1 "NONTEXT_${Q4P}-a: FAIL n_ok=1 of 2 video=http_400" 'RUNNER_SUMMARY ok=72 fail=1'
+expect NEG_NONTEXT_VIDEO 1 "NONTEXT_${Q4P}-a: FAIL n_ok=1 of 2 video=http_400" 'RUNNER_SUMMARY ok=120 fail=1'
 
 echo "== NEG_SERVE_LOG: the serve log cannot be read"
 mk_state reference-model
 echo "$Q4P-a" >"$ST/logs_fail"
 run serve_log
 expect NEG_SERVE_LOG 1 "SERVE_LOG_${Q4P}-a: FAIL docker_logs_failed" \
-  "POSTURE_FLAGS_${Q4P}-a: FAIL enforce_eager=na expected=False kv_cache_dtype=na expected=auto speculative=none expected=none" \
+  "POSTURE_FLAGS_${Q4P}-a: FAIL enforce_eager=na expected=False kv_cache_dtype=na expected=auto speculative=none expected=none structured_outputs=na expected=auto disable_any_whitespace=na expected=False" \
   "ENGINE_CONFIG_${Q4P}-a version=na enforce_eager=na cudagraph_mode=na use_breakable_cudagraph=na kv_cache_dtype=na speculative=none" \
-  'RUNNER_SUMMARY ok=72 fail=2' "OUTPUT_BATTERY_${Q4P}-a_OK n_ok=17" 'REFERENCE_RESTORED_OK'
+  "STRUCTURED_OUTPUTS_${Q4P}-a backend=na disable_any_whitespace=na" \
+  'RUNNER_SUMMARY ok=120 fail=2' "OUTPUT_BATTERY_${Q4P}-a_OK n_ok=17" 'REFERENCE_RESTORED_OK'
 
 echo "== NEG_STOP_FAIL: the stop of a posture's container fails"
 mk_state reference-model
 echo "$Q4P-a" >"$ST/stop_fail"
 run stop_fail
-expect NEG_STOP_FAIL 1 "STOP_${Q4P}-a: FAIL rc=1" 'RUNNER_SUMMARY ok=72 fail=1' 'REFERENCE_RESTORED_OK' "@!container.$Q4P-a"
+expect NEG_STOP_FAIL 1 "STOP_${Q4P}-a: FAIL rc=1" 'RUNNER_SUMMARY ok=120 fail=1' 'REFERENCE_RESTORED_OK' "@!container.$Q4P-a"
 
 echo "== NEG_REF_STOP_FAIL: the reference engine does not stop"
 mk_state reference-model
@@ -1236,24 +1434,24 @@ expect NEG_MEM_UNREADABLE 1 "QUIESCE_${Q38P}-a: FAIL timeout" 'QUIESCE_CLOSE: FA
   "!BOOT_${Q38P}-a" 'REFERENCE_RESTORED_OK' 'REFERENCE_GENERATION_OK n_ok=1'
 
 echo "== NEG_KERNEL_DELTA: a GPU fault in the kernel log during the leg"
-# one line per engine start: twelve boots in a full leg
+# one line per engine start: eighteen boots in a full leg
 mk_state reference-model
 touch "$ST/kern_delta"
 run kernel_delta
-expect NEG_KERNEL_DELTA 1 'KERNEL_EVENTS: FAIL before=0 after=12' 'RUNNER_SUMMARY ok=72 fail=1' \
+expect NEG_KERNEL_DELTA 1 'KERNEL_EVENTS: FAIL before=0 after=18' 'RUNNER_SUMMARY ok=120 fail=1' \
   'REFERENCE_RESTORED_OK' 'REFERENCE_GENERATION_OK n_ok=1'
 
 echo "== NEG_DMESG_UNREADABLE: the kernel log cannot be read"
 mk_state reference-model
 touch "$ST/dmesg_unreadable"
 run dmesg_unreadable
-expect NEG_DMESG_UNREADABLE 1 'KERNEL_EVENTS: FAIL unreadable' 'RUNNER_SUMMARY ok=72 fail=1' 'REFERENCE_RESTORED_OK'
+expect NEG_DMESG_UNREADABLE 1 'KERNEL_EVENTS: FAIL unreadable' 'RUNNER_SUMMARY ok=120 fail=1' 'REFERENCE_RESTORED_OK'
 
 echo "== NEG_TOOLCHAIN: the toolchain listing fails"
 mk_state reference-model
 touch "$ST/toolchain_fail"
 run toolchain
-expect NEG_TOOLCHAIN 1 'TOOLCHAIN: FAIL' 'RUNNER_SUMMARY ok=73 fail=1' 'PREFLIGHT_OK' 'REFERENCE_RESTORED_OK'
+expect NEG_TOOLCHAIN 1 'TOOLCHAIN: FAIL' 'RUNNER_SUMMARY ok=121 fail=1' 'PREFLIGHT_OK' 'REFERENCE_RESTORED_OK'
 
 echo "== NEG_RESTORE_FAIL: the restore command fails"
 mk_state reference-model
@@ -1261,19 +1459,19 @@ touch "$ST/restore_fail"
 run restore_fail
 # The failed restore also withholds the reference generation: two green lines
 # fewer than the healthy run.
-expect NEG_RESTORE_FAIL 2 'REFERENCE_RESTORED: FAIL rc=1 id=none' 'RUNNER_SUMMARY ok=71 fail=1' '!REFERENCE_GENERATION' '@!reference_up'
+expect NEG_RESTORE_FAIL 2 'REFERENCE_RESTORED: FAIL rc=1 id=none' 'RUNNER_SUMMARY ok=119 fail=1' '!REFERENCE_GENERATION' '@!reference_up'
 
 echo "== NEG_RESTORE_ID: the restore returns 0 but the identity is absent"
 mk_state reference-model
 touch "$ST/restore_no_identity"
 run restore_no_identity
-expect NEG_RESTORE_ID 2 'REFERENCE_RESTORED: FAIL rc=0 id=none' 'RUNNER_SUMMARY ok=71 fail=1' '!REFERENCE_GENERATION'
+expect NEG_RESTORE_ID 2 'REFERENCE_RESTORED: FAIL rc=0 id=none' 'RUNNER_SUMMARY ok=119 fail=1' '!REFERENCE_GENERATION'
 
 echo "== NEG_REF_GEN_EMPTY: the restored reference answers an empty generation"
 mk_state reference-model
 touch "$ST/gen_fail_reference"
 run ref_gen_empty
-expect NEG_REF_GEN_EMPTY 1 'REFERENCE_GENERATION: FAIL empty_text tokens=0' 'RUNNER_SUMMARY ok=72 fail=1' 'REFERENCE_RESTORED_OK'
+expect NEG_REF_GEN_EMPTY 1 'REFERENCE_GENERATION: FAIL empty_text tokens=0' 'RUNNER_SUMMARY ok=120 fail=1' 'REFERENCE_RESTORED_OK'
 echo "== NEG_BENCH_FAIL: the client fails"
 # one posture, so the rate lane is read alone: the client's failure is the
 # run's red with the client's first words, and no cell yields a mean
@@ -1282,7 +1480,7 @@ touch "$ST/bench_fail"
 POSTURES=$Q38T
 run bench_fail
 expect NEG_BENCH_FAIL 1 "RATES_${Q38T}-b: FAIL n_ok=0 of 8 first=solo_run1 rc=1 err=stub bench client failed" \
-  "RATE_${Q38T}_solo mean_tok_s=na runs=0" "RATE_${Q38T}_agg mean_tok_s=na runs=0" 'RUNNER_SUMMARY ok=20 fail=1' \
+  "RATE_${Q38T}_solo mean_tok_s=na runs=0" "RATE_${Q38T}_agg mean_tok_s=na runs=0" 'RUNNER_SUMMARY ok=28 fail=1' \
   "OUTPUT_BATTERY_${Q38T}-a_OK n_ok=17"
 
 echo "== NEG_BENCH_NO_RESULT: the client ends without a result"
@@ -1291,7 +1489,7 @@ touch "$ST/bench_no_result"
 POSTURES=$Q38T
 run bench_no_result
 expect NEG_BENCH_NO_RESULT 1 "RATES_${Q38T}-b: FAIL n_ok=0 of 8 first=solo_run1 no_result err=stub bench client ended without a result" \
-  'RUNNER_SUMMARY ok=20 fail=1'
+  'RUNNER_SUMMARY ok=28 fail=1'
 
 echo "== NEG_BENCH_FAIL_ONE: the client completes one request short"
 # the client exits 0 and its arrays yield a rate; the run is red because
@@ -1301,7 +1499,7 @@ touch "$ST/bench_fail_one"
 POSTURES=$Q38T
 run bench_fail_one
 expect NEG_BENCH_FAIL_ONE 1 "RATES_${Q38T}-b: FAIL n_ok=0 of 8 first=solo_run1 completed=1 failed=1 rate=na err=Bad Request max_model_len=262144 input_len=64" \
-  'RUNNER_SUMMARY ok=20 fail=1'
+  'RUNNER_SUMMARY ok=28 fail=1'
 n_short=$(grep -c 'FAIL completed=' "$LEG/$Q38T/b/bench/rates.txt")
 # a rated line is the runner's third-field form; the red lines name rate=na
 n_rate=$(grep -c -E '^[a-z0-9]+ run=[0-9]+ rate=' "$LEG/$Q38T/b/bench/rates.txt")
@@ -1320,7 +1518,7 @@ touch "$ST/bench_hang"
 BENCH_TIMEOUT=1
 POSTURES=$Q38T
 run bench_hang
-expect NEG_BENCH_HANG 1 "RATES_${Q38T}-b: FAIL n_ok=0 of 8 first=solo_run1 rc=124 err=" 'RUNNER_SUMMARY ok=20 fail=1'
+expect NEG_BENCH_HANG 1 "RATES_${Q38T}-b: FAIL n_ok=0 of 8 first=solo_run1 rc=124 err=" 'RUNNER_SUMMARY ok=28 fail=1'
 if grep -qx 124 "$LEG/$Q38T/b/bench/solo_run1_rc.txt" 2>/dev/null; then
   echo "NEG_BENCH_HANG_RC: _OK"
   ok=$((ok + 1))
@@ -1338,7 +1536,7 @@ POSTURES=$GMP
 run window_small
 expect NEG_WINDOW_SMALL 1 "RATES_${GMP}-b: FAIL n_ok=4 of 8 first=prefill8k_run1 completed=0 failed=2 rate=na err=Bad Request max_model_len=5120 input_len=8192" \
   "RATE_${GMP}_solo mean_tok_s=20 runs=2" "RATE_${GMP}_agg mean_tok_s=102.4 runs=2" \
-  "RATE_${GMP}_prefill8k mean_tok_s=na runs=0" "RATE_${GMP}_prefill32k mean_tok_s=na runs=0" 'RUNNER_SUMMARY ok=20 fail=1'
+  "RATE_${GMP}_prefill8k mean_tok_s=na runs=0" "RATE_${GMP}_prefill32k mean_tok_s=na runs=0" 'RUNNER_SUMMARY ok=28 fail=1'
 if grep -q '"max_model_len":5120' "$LEG/$GMP/b/identity.json"; then
   echo "NEG_WINDOW_SMALL_IDENTITY: _OK"
   ok=$((ok + 1))
@@ -1352,7 +1550,7 @@ mk_state reference-model
 CHAIN="continue"
 run chain_continue
 expect CHAIN_CONTINUE 0 "CHAIN_KEEP_${GMT}-b container=vllm-xpu-${GMT}-b" "CHAIN_CONTINUE_OK container=vllm-xpu-${GMT}-b" \
-  'RUNNER_SUMMARY ok=70 fail=0' "!STOP_${GMT}-b" '!QUIESCE_CLOSE' '!REFERENCE_RESTORED' "OUTPUT_BATTERY_${GMT}-a_OK n_ok=16" \
+  'RUNNER_SUMMARY ok=118 fail=0' "!STOP_${GMT}-b" '!QUIESCE_CLOSE' '!REFERENCE_RESTORED' "OUTPUT_BATTERY_${GMT}-a_OK n_ok=16" \
   "RATES_${GMT}-b_OK n_ok=8" "@container.${GMT}-b" "@!container.${Q38P}-a" '@!reference_up'
 
 echo "== POS_REASONING_FIELD: an answer whole in the reasoning field is a real generation"
@@ -1363,7 +1561,7 @@ echo "== POS_REASONING_FIELD: an answer whole in the reasoning field is a real g
 mk_state reference-model
 echo "$Q4P-a" >"$ST/gen_reasoning"
 run reasoning_field
-expect POS_REASONING_FIELD 0 "OUTPUT_BATTERY_${Q4P}-a_OK n_ok=17" "NONTEXT_${Q4P}-a_OK n_ok=2" 'RUNNER_SUMMARY ok=73 fail=0'
+expect POS_REASONING_FIELD 0 "OUTPUT_BATTERY_${Q4P}-a_OK n_ok=17" "NONTEXT_${Q4P}-a_OK n_ok=2" 'RUNNER_SUMMARY ok=121 fail=0'
 echo "== DEFECT_BATTERY: a runner without the answer gates' checks is seen"
 # The copy deletes the two lines that judge an answer, in each of the three
 # functions that issue a request (generate, battery_request, nontext_request):
@@ -1384,7 +1582,7 @@ else
   SCRIPT="$WORK/defective.sh"
   run defective
   SCRIPT=$REPO_RUNNER
-  expect DEFECT_BATTERY 0 "OUTPUT_BATTERY_${Q38T}-a_OK n_ok=17" "NONTEXT_${Q38T}-a_OK n_ok=2" 'RUNNER_SUMMARY ok=21 fail=0'
+  expect DEFECT_BATTERY 0 "OUTPUT_BATTERY_${Q38T}-a_OK n_ok=17" "NONTEXT_${Q38T}-a_OK n_ok=2" 'RUNNER_SUMMARY ok=29 fail=0'
 fi
 
 echo "== DEFECT_BENCH: a runner that rates a run the client did not complete is seen"
@@ -1411,7 +1609,7 @@ else
   SCRIPT="$WORK/ungated.sh"
   run ungated
   SCRIPT=$REPO_RUNNER
-  expect DEFECT_BENCH 0 "RATES_${Q38T}-b_OK n_ok=8" 'RUNNER_SUMMARY ok=21 fail=0'
+  expect DEFECT_BENCH 0 "RATES_${Q38T}-b_OK n_ok=8" 'RUNNER_SUMMARY ok=29 fail=0'
 fi
 
 echo "== DEFECT_MEM_FLOAT: a runner that prints the monitor's fraction untruncated is seen"
@@ -1484,7 +1682,7 @@ else
   run oldfilter
   SCRIPT=$REPO_RUNNER
   expect DEFECT_REASONING_FIELD 1 "OUTPUT_BATTERY_${Q4P}-a: FAIL n_ok=0 of 17 first=prompt00_greedy.empty_text tokens=8" \
-    'RUNNER_SUMMARY ok=72 fail=1' 'REFERENCE_RESTORED_OK'
+    'RUNNER_SUMMARY ok=120 fail=1' 'REFERENCE_RESTORED_OK'
 fi
 
 echo "== DEFECT_SPELLING: a runner that assigns a name its readers spell otherwise is seen"
@@ -1704,7 +1902,8 @@ else
     "NONTEXT_${GMP}-a: FAIL n_ok=0 of 2 image=http_400 video=http_400" \
     "NONTEXT_${GMT}-a: FAIL n_ok=0 of 2 image=http_400 video=http_400" \
     "NONTEXT_${Q38P}-a_OK n_ok=2" "NONTEXT_${Q38T}-a_OK n_ok=2" "NONTEXT_${Q4P}-a_OK n_ok=2" "NONTEXT_${Q4T}-a_OK n_ok=2" \
-    'RUNNER_SUMMARY ok=71 fail=2'
+    "GUIDED_JSON_${GMP}-c: FAIL http_400" "GUIDED_REGEX_${GMT}-c: FAIL http_400" \
+    'RUNNER_SUMMARY ok=111 fail=10'
   if grep -q 'As of transformers v4.44, default chat template is no longer allowed' "$LEG/$GMP/a/nontext/image_url_response.json" \
     && grep -q 'As of transformers v4.44, default chat template is no longer allowed' "$LEG/$GMT/a/nontext/video_url_response.json"; then
     echo "DEFECT_NO_TEMPLATE_CLASS: _OK"
@@ -1723,6 +1922,159 @@ if [ "$n_tpl" = 2 ] && [ "$n_tpl_gemma" = 2 ]; then
 else
   echo "DEFECT_NO_TEMPLATE_CENSUS: FAIL -- the flag closes $n_tpl posture lines and follows $n_tpl_gemma gemma models, expected 2 and 2"
   bad=$((bad + 1))
+fi
+
+echo "== NEG_GUIDED_SCHEMA: the guided JSON answer breaks the schema"
+# the qwen4 target's guided engine answers outside the enum: the schema
+# check is red with the answer, the compact check with the same reason; the
+# expression and the choice answers stay green
+mk_state reference-model
+echo "$Q4T-c" >"$ST/guided_schema_bad"
+run guided_schema
+expect NEG_GUIDED_SCHEMA 1 "GUIDED_JSON_${Q4T}-c: FAIL bad_answer {\"verdict\":\"maybe\",\"tone\":\"formal\"}" \
+  "GUIDED_COMPACT_${Q4T}-c: FAIL bad_answer" "GUIDED_REGEX_${Q4T}-c_OK" "GUIDED_CHOICE_${Q4T}-c_OK" \
+  'RUNNER_SUMMARY ok=119 fail=2' 'REFERENCE_RESTORED_OK'
+
+echo "== NEG_GUIDED_HTTP: the guided request is refused; the server's reason kept"
+mk_state reference-model
+echo "$Q38P-c" >"$ST/guided_http"
+run guided_http
+expect NEG_GUIDED_HTTP 1 "GUIDED_JSON_${Q38P}-c: FAIL http_500 grammar compile failed on the stub engine" \
+  "GUIDED_REGEX_${Q38P}-c: FAIL http_500" "GUIDED_CHOICE_${Q38P}-c: FAIL http_500" "GUIDED_COMPACT_${Q38P}-c: FAIL http_500" \
+  'RUNNER_SUMMARY ok=117 fail=4' "OUTPUT_BATTERY_${Q38P}-a_OK n_ok=17" 'REFERENCE_RESTORED_OK'
+if grep -q 'grammar compile failed' "$LEG/$Q38P/c/guided/json_response.json" 2>/dev/null; then
+  echo "NEG_GUIDED_HTTP_CAUSE: _OK"
+  ok=$((ok + 1))
+else
+  echo "NEG_GUIDED_HTTP_CAUSE: FAIL -- the refused guided response is not kept"
+  bad=$((bad + 1))
+fi
+
+echo "== NEG_GUIDED_LENGTH: the guided answers end at the token bound"
+mk_state reference-model
+echo "$Q38T-c" >"$ST/guided_length"
+run guided_length
+expect NEG_GUIDED_LENGTH 1 "GUIDED_JSON_${Q38T}-c: FAIL finish_length" "GUIDED_REGEX_${Q38T}-c: FAIL finish_length" \
+  "GUIDED_CHOICE_${Q38T}-c: FAIL finish_length" "GUIDED_COMPACT_${Q38T}-c: FAIL finish_length" 'RUNNER_SUMMARY ok=117 fail=4'
+
+echo "== NEG_GUIDED_COMPACT: the guided JSON answer carries whitespace"
+mk_state reference-model
+echo "$Q38T-c" >"$ST/guided_spaced"
+run guided_compact
+expect NEG_GUIDED_COMPACT 1 "GUIDED_JSON_${Q38T}-c_OK" \
+  "GUIDED_COMPACT_${Q38T}-c: FAIL bad_answer { \"verdict\": \"yes\", \"tone\": \"formal\" }" 'RUNNER_SUMMARY ok=120 fail=1'
+
+echo "== NEG_GUIDED_FORMS: the expression and the choice answers are off their grammars"
+mk_state reference-model
+echo "$GMT-c" >"$ST/guided_regex_bad"
+echo "$GMT-c" >"$ST/guided_choice_bad"
+run guided_forms
+expect NEG_GUIDED_FORMS 1 "GUIDED_REGEX_${GMT}-c: FAIL bad_answer The answer is 391." \
+  "GUIDED_CHOICE_${GMT}-c: FAIL bad_answer C++" "GUIDED_JSON_${GMT}-c_OK" "GUIDED_COMPACT_${GMT}-c_OK" \
+  'RUNNER_SUMMARY ok=119 fail=2'
+
+echo "== NEG_GUIDED_BOOT: the guided boot's container exits; the rate lanes still run"
+mk_state reference-model
+echo "$Q4T-c" >"$ST/exit_early"
+run guided_boot
+expect NEG_GUIDED_BOOT 1 "BOOT_${Q4T}-c: FAIL container_exited" "RATES_${Q4T}-b_OK n_ok=8" \
+  "!GUIDED_JSON_${Q4T}-c" "!POSTURE_FLAGS_${Q4T}-c" 'RUNNER_SUMMARY ok=114 fail=1' "@!exited.$Q4T-c" 'REFERENCE_RESTORED_OK'
+
+echo "== NEG_SO_DRIFT: the guided boot reports the stock backend, not xgrammar"
+# the engine was started with the configuration and prints the stock
+# defaults: the guided answers are served, the census alone is red
+mk_state reference-model
+echo "$Q4T-c" >"$ST/so_drift"
+run so_drift
+expect NEG_SO_DRIFT 1 "POSTURE_FLAGS_${Q4T}-c: FAIL enforce_eager=False expected=False kv_cache_dtype=fp8 expected=fp8 speculative=mtp:3 expected=mtp:3 structured_outputs=auto expected=xgrammar disable_any_whitespace=False expected=True" \
+  "STRUCTURED_OUTPUTS_${Q4T}-c backend=auto disable_any_whitespace=False" "GUIDED_JSON_${Q4T}-c_OK" \
+  'RUNNER_SUMMARY ok=120 fail=1'
+
+echo "== DEFECT_GUIDED_CHECKS: a runner without the JSON and compact checks is seen"
+# The copy replaces the two programs that judge the JSON answer -- its
+# schema, its whitespace -- with jq's true; the count pins the substitution
+# to exactly those two lines. Under the schema-breaking answer the copy
+# passes both checks.
+# shellcheck disable=SC2016
+sed -E -e 's|^  GUIDED_JSON=\$\(guided_content "\$dir" json \x27.*\x27\)$|  GUIDED_JSON=$(guided_content "$dir" json true)|' \
+  -e 's|^    GUIDED_COMPACT=\$\(guided_content "\$dir" json \x27.*\x27\)$|    GUIDED_COMPACT=$(guided_content "$dir" json true)|' \
+  "$REPO_RUNNER" >"$WORK/unguided.sh"
+n_true=$(grep -c -F 'json true)' "$WORK/unguided.sh")
+n_fromjson=$(grep -c -F 'fromjson' "$WORK/unguided.sh")
+if cmp -s "$REPO_RUNNER" "$WORK/unguided.sh" || [ "$n_true" -ne 2 ] || [ "$n_fromjson" -ne 0 ] \
+  || [ "$(wc -l <"$REPO_RUNNER")" -ne "$(wc -l <"$WORK/unguided.sh")" ] || ! bash -n "$WORK/unguided.sh"; then
+  echo "DEFECT_GUIDED_CHECKS: FAIL -- the copy carries jq's true in $n_true lines and fromjson in $n_fromjson, expected 2 and 0"
+  bad=$((bad + 1))
+else
+  mk_state reference-model
+  echo "$Q4T-c" >"$ST/guided_schema_bad"
+  POSTURES=$Q4T
+  SCRIPT="$WORK/unguided.sh"
+  run unguided
+  SCRIPT=$REPO_RUNNER
+  expect DEFECT_GUIDED_CHECKS 0 "GUIDED_JSON_${Q4T}-c_OK" "GUIDED_COMPACT_${Q4T}-c_OK" 'RUNNER_SUMMARY ok=29 fail=0'
+fi
+
+echo "== DEFECT_NO_SO_FLAG: a runner whose guided boot names no configuration is seen"
+# The copy drops the serve argument from the guided boot's call; the line
+# count holds and the name is read nowhere but assigned. Over the stubs the
+# stock engine answers: the JSON spaced, so every compact check reds, and
+# the stock configuration printed, so every guided census reds; the schema,
+# expression and choice answers stay green.
+# shellcheck disable=SC2016
+sed -e 's| --structured-outputs-config "\$GUIDED_SO_CONFIG"||' "$REPO_RUNNER" >"$WORK/nosoflag.sh"
+n_so=$(grep -c 'GUIDED_SO_CONFIG' "$WORK/nosoflag.sh")
+if cmp -s "$REPO_RUNNER" "$WORK/nosoflag.sh" || [ "$n_so" -ne 1 ] || [ "$(grep -c 'GUIDED_SO_CONFIG' "$REPO_RUNNER")" -ne 2 ] \
+  || [ "$(wc -l <"$REPO_RUNNER")" -ne "$(wc -l <"$WORK/nosoflag.sh")" ] || ! bash -n "$WORK/nosoflag.sh"; then
+  echo "DEFECT_NO_SO_FLAG: FAIL -- the copy is not the runner without the guided boot's argument"
+  bad=$((bad + 1))
+else
+  mk_state reference-model
+  SCRIPT="$WORK/nosoflag.sh"
+  run nosoflag
+  SCRIPT=$REPO_RUNNER
+  expect DEFECT_NO_SO_FLAG 1 \
+    "GUIDED_COMPACT_${Q38P}-c: FAIL bad_answer { \"verdict\": \"yes\", \"tone\": \"formal\" }" \
+    "POSTURE_FLAGS_${Q38P}-c: FAIL enforce_eager=True expected=True kv_cache_dtype=auto expected=auto speculative=mtp:3 expected=mtp:3 structured_outputs=auto expected=xgrammar disable_any_whitespace=False expected=True" \
+    "STRUCTURED_OUTPUTS_${Q4T}-c backend=auto disable_any_whitespace=False" \
+    "GUIDED_JSON_${GMT}-c_OK" "GUIDED_REGEX_${GMT}-c_OK" "GUIDED_CHOICE_${GMT}-c_OK" \
+    'RUNNER_SUMMARY ok=109 fail=12' 'REFERENCE_RESTORED_OK'
+fi
+
+echo "== DEFECT_SAMPLE_RECIPE: a runner whose gemma postures sample at the Qwen recipe is seen"
+# The copy replaces the gemma card's recipe with the Qwen card's on the two
+# gemma posture lines; the counts pin the substitution to exactly those
+# two lines. Everything else stays green: the recipe is the sampled face's
+# own property, and the recipe census alone reads it.
+# shellcheck disable=SC2016
+sed -e 's|P_SAMPLE=\x27[{]"temperature":1\.0,"top_p":0\.95,"top_k":64}\x27|P_SAMPLE=\x27{"temperature":0.7,"top_p":0.80,"top_k":20,"presence_penalty":1.5}\x27|' "$REPO_RUNNER" >"$WORK/swaprecipe.sh"
+n_pen_c=$(grep -c 'presence_penalty' "$WORK/swaprecipe.sh")
+n_pen_r=$(grep -c 'presence_penalty' "$REPO_RUNNER")
+n_g64_c=$(grep -c '"top_k":64}' "$WORK/swaprecipe.sh")
+n_g64_r=$(grep -c '"top_k":64}' "$REPO_RUNNER")
+if cmp -s "$REPO_RUNNER" "$WORK/swaprecipe.sh" || [ "$n_pen_c" -ne $((n_pen_r + 2)) ] || [ "$n_g64_c" -ne 0 ] || [ "$n_g64_r" -ne 2 ] \
+  || [ "$(wc -l <"$REPO_RUNNER")" -ne "$(wc -l <"$WORK/swaprecipe.sh")" ] || ! bash -n "$WORK/swaprecipe.sh"; then
+  echo "DEFECT_SAMPLE_RECIPE: FAIL -- the copy is not the runner with the gemma recipe swapped: presence_penalty lines $n_pen_c against $n_pen_r, top_k 64 lines $n_g64_c against $n_g64_r"
+  bad=$((bad + 1))
+else
+  mk_state reference-model
+  SCRIPT="$WORK/swaprecipe.sh"
+  run swaprecipe
+  SCRIPT=$REPO_RUNNER
+  # The runner's own output stays whole and green: it judges answers, never
+  # its own requests; the recipe census below is the only reader.
+  expect DEFECT_SAMPLE_RECIPE 0 'RUNNER_SUMMARY ok=121 fail=0' 'REFERENCE_RESTORED_OK'
+  got=$(recipe_census)
+  want="POS_GREEN_RECIPE: FAIL -- $GMP sampled requests at the gemma card's recipe: 0, expected 8
+POS_GREEN_RECIPE: FAIL -- $GMT sampled requests at the gemma card's recipe: 0, expected 8"
+  if [ "$got" = "$want" ]; then
+    echo "DEFECT_SAMPLE_RECIPE_CENSUS: _OK"
+    ok=$((ok + 1))
+  else
+    echo "DEFECT_SAMPLE_RECIPE_CENSUS: FAIL -- the census reads differently:"
+    echo "$got"
+    bad=$((bad + 1))
+  fi
 fi
 
 echo "TWIN: $ok ok, $bad failed"

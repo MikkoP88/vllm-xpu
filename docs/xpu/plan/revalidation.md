@@ -691,13 +691,24 @@ cause; the target posture, at `--max-model-len auto` with the FP8 KV
 cache, measures both cells.
 
 **The one difference in a face.** The output battery's sampled face
-runs at temperature 1.0, top_p 0.95 and top_k 20 with a per-prompt
-seed, a determinism check rather than a quality benchmark. That is the
-Qwen cards' thinking recipe, sampled with thinking off; the gemma card's
+ran at temperature 1.0, top_p 0.95 and top_k 20 with a per-prompt
+seed, a determinism check rather than a quality benchmark: the Qwen
+cards' thinking recipe, sampled with thinking off. The gemma card's
 recipe differs in top_k (64), and the Qwen non-thinking recipe in
-temperature, top_p and the presence penalty. The face is aligned to
-each card's non-thinking recipe in the next runner change, proven by
-the whole-runner twin (L19).
+temperature, top_p and the presence penalty. The runner now carries
+each card's recipe as a posture's own sampling parameters, in the
+change that adds the guided-output lane (D-22), proven by its
+whole-runner twin (L19): the four Qwen postures sample at the Qwen
+cards' non-thinking recipe, temperature 0.7, top_p 0.80, top_k 20 and
+presence penalty 1.5 (the fields that differ from the engine's
+defaults, `vllm/sampling_params.py:301-326`; the cards' `min_p` 0.0
+and `repetition_penalty` 1.0 are those defaults), and the two gemma
+postures at the gemma card's, 1.0, 0.95 and 64. The twin reads every
+sampled request of every posture against its recipe, and a copy of
+the runner whose gemma postures sample at the Qwen recipe is seen
+red by that census alone (`tools/vllm-xpu/run_battery_twin.sh`). The
+stock image's answers at the recipe are measured in that change's
+host leg, the guided-output lane's bank after the stock baseline.
 
 ## What the revalidation left open
 
@@ -705,8 +716,6 @@ the whole-runner twin (L19).
   `1d65a268ae` on 2026-12-19.
 - The GitHub fork, the owner's one external action.
 - Every `census pending` row of the alignment ledger (P0.1).
-- The sampled face of the output battery at each card's non-thinking
-  recipe (P0.3; the next runner change, with its twin).
 - The online-quantization dispatch on `main`: at `1d65a268ae`
   `vllm/model_executor/model_loader/weight_utils.py` no longer names
   `_ONLINE_SHORTHANDS` (at the tag the dispatch is its line 374); the fork
