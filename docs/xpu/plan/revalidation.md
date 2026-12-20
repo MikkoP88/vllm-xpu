@@ -202,6 +202,14 @@ pattern and per file with their reasons; a hit under any other pattern, or
 in any other file, still fires (the probe carried the word too, and was
 reported).
 
+The first bank then outran that command line. Windows caps one at 32,767
+characters; the staged build spike is 439 fork files, 32,623 bytes of paths,
+and the longest pattern put bash's command over the cap (`Argument list too
+long`, exit 126), so the sweep printed `SCAN ERROR [tracked:rfc1918]` and
+`[staged:rfc1918]` and exited 2. Honest, and useless as a gate: it could not
+read its own bank. The list is now walked in batches of at most 16,000
+characters of paths; a failed batch is still a scan error.
+
 Its whole-runner twin, `tools/vllm-xpu/leak_sweep_twin.sh`, is the standing
 proof (L19): the repository's sweep and allow file copied byte for byte into
 scratch repositories, the real script run from inside each, every private
@@ -221,12 +229,21 @@ runs over the twin as over any tracked file and finds nothing.
 | NEG_ALLOW_OTHER | another pattern in the allowed file | the first allowed, the second a hit; exit 1 |
 | NEG_SCANERR | an invalid site pattern | `SCAN ERROR` for each pass; exit 2, never `clean` |
 | NEG_NOBASE, POS_NOBASE | no release tag | a hit with `base <none>`, then clean with `base <none>` |
+| NEG_MANYFILES | 520 committed fork documents, 36,400 characters of paths, the address in the last | a tracked and a staged hit; exit 1 |
+| POS_MANYFILES_CLEAN | the same scope, the address removed | clean; exit 0 |
 
 Green twice, 11 of 11, byte-identical. Proven both ways: over a copy of the
 sweep whose status test never fires (the `-gt 1` comparison disabled),
 exactly `NEG_SCANERR` failed; the mutant printed the scanner's own
 `fatal: -e option` refusal and then `clean` with exit 0, which is the
 failed-scanner class the rebuild above closed.
+
+The batching added the last two arms, the address in the last document so
+that a sweep scanning only its first batch would miss it: 13 of 13, green
+twice, byte-identical. Proven both ways on this host: the earlier bytes,
+which hand the whole list to one `git grep`, fail exactly those two (11 ok,
+2 failed, `Argument list too long` then `SCAN ERROR`, exit 2). A host
+without the cap passes the earlier bytes too, so the proof is Windows'.
 
 ## The hook set
 
