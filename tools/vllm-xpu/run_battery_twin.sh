@@ -1,0 +1,1383 @@
+#!/bin/bash
+# tools/vllm-xpu/run_battery_twin.sh -- whole-runner twin of run_battery.sh.
+#
+# Runs the real stock-baseline runner end to end on this machine, over stubs
+# of the three things it touches outside its leg directory: the container
+# runtime (which answers as each fork engine, as the image's benchmark
+# client, and as the image's file system for the non-text assets), the HTTP
+# client (which answers as the reference engine and as each fork engine, one
+# on the port at a time, in the OpenAI protocol's forms), and the device
+# monitor (which reports the memory the stub engines hold). The stubs are
+# built at run time from the fragments below, live on PATH ahead of the real
+# tools, and keep their state in the scratch directory. Every check of the
+# runner is exercised clean and with the one defect it exists for; its exit
+# status is checked each time. The scratch directory is removed on exit;
+# nothing here touches this repository's files, a container, or a device.
+#
+#   tools/vllm-xpu/run_battery_twin.sh [--script <path>]
+#
+# --script points the twin at other bytes (a variant with one check
+# missing, to show that the twin sees the defect); the default is the
+# repository's own tools/vllm-xpu/run_battery.sh.
+#
+# Arms (each on a fresh state and a fresh leg directory; the waits are zero,
+# so the only sleeps are the one-second poll of a boot that never answers
+# and the one-second bound of a client that never returns; a knob is a file
+# in the stubs' state, named in the arm):
+#   POS_GREEN          every posture boots twice, answers the battery and
+#                      the non-text lane, is censused, and stops; the rate
+#                      lanes are green; the reference engine is restored:
+#                      the exact bytes
+#   POS_DETERMINISTIC  a second POS_GREEN run prints the same bytes
+#   POS_GREEN_STATE    the close leaves no fork container, the reference up
+#   POS_GREEN_MOUNT    every engine's container line mounts the model root
+#   POS_GREEN_ARGS     every posture is served with the arguments its name
+#                      claims, and the client carries trust-remote-code
+#                      exactly where the posture does
+#   POS_GREEN_CLIENT   every run of the client carries the measurement
+#                      flags: exact lengths, greedy, the warmup, the
+#                      detailed result
+#   POS_GREEN_FILES    the leg directory holds the battery's responses and
+#                      checksums, the client's results, the rate lines
+#   POS_REASONING_FIELD an answer whole in the chat protocol's "reasoning"
+#                      field is a real generation
+#   NEG_IMAGE_UNSET    a required input missing: refused, device untouched
+#   NEG_OUT_NOT_EMPTY  the leg directory holds a file
+#   NEG_IMAGE_MISSING  the image is absent
+#   NEG_GPU_COUNT      one card
+#   NEG_FORK_RUNNING   a fork container is already running
+#   NEG_REFERENCE_DOWN the reference engine is not running
+#   NEG_REFERENCE_ID   the reference names another model
+#   NEG_POSTURE        an unknown posture name
+#   NEG_POLL_ZERO      a poll interval of zero (a division by zero)
+#   NEG_RUNS_ZERO      zero benchmark runs per cell
+#   NEG_BENCH_CLIENT   the image carries no benchmark client
+#   NEG_BENCH_HELP     the client's help names no dataset flag
+#   NEG_ASSET_MISSING  the image holds no committed image for the lane
+#   NEG_VIDEO_MISSING  the synthetic video cannot be made
+#   NEG_MODEL_ABSENT   a checkpoint without config.json
+#   NEG_FLAG_DRIFT     a graph posture reports enforce_eager=True
+#   NEG_SPEC_DRIFT     a posture without MTP reports a speculative config
+#   NEG_DOCKER_RUN     the container runtime refuses the boot
+#   NEG_BOOT_TIMEOUT   the identity never answers
+#   NEG_BOOT_EXITED    boot a's container exits on its own
+#   NEG_BOOT_EXITED_B  boot b's container exits on its own
+#   NEG_BATTERY_EMPTY  a 200 with no text and no tokens
+#   NEG_SAMPLED_FAIL   the sampled face is refused
+#   NEG_THINKING_EMPTY the thinking face answers empty
+#   NEG_NONTEXT_IMAGE  the image request is refused; the server's reason kept
+#   NEG_NONTEXT_VIDEO  the video request is refused
+#   NEG_BENCH_FAIL     the client fails
+#   NEG_BENCH_NO_RESULT the client ends without a result
+#   NEG_BENCH_FAIL_ONE the client completes one request short
+#   NEG_BENCH_HANG     the client never returns (the bound fires)
+#   NEG_WINDOW_SMALL   the posture's window is shorter than a prefill cell
+#   NEG_SERVE_LOG      the serve log cannot be read (the census is blind)
+#   NEG_STOP_FAIL      the stop of a posture's container fails
+#   NEG_REF_STOP_FAIL  the reference engine does not stop
+#   NEG_QUIESCE_STUCK  a card never frees its memory
+#   NEG_MEM_UNREADABLE the monitor's memory read fails (never read as zero)
+#   NEG_KERNEL_DELTA   a GPU fault in the kernel log during the leg
+#   NEG_DMESG_UNREADABLE the kernel log cannot be read
+#   NEG_TOOLCHAIN      the toolchain listing fails
+#   NEG_RESTORE_FAIL   the restore command fails
+#   NEG_RESTORE_ID     the restore returns 0 but the identity is absent
+#   NEG_REF_GEN_EMPTY  the restored reference answers an empty generation
+#   CHAIN_CONTINUE     the chain leaves the last posture's boot b up
+#   DEFECT_BATTERY     a copy of the runner with the three answer gates'
+#                      checks deleted passes the empty answer
+#   DEFECT_BENCH       a copy of the runner that rates a run the client did
+#                      not complete passes the short run
+#   DEFECT_MEM_FLOAT   a copy of the runner that prints the memory reading
+#                      as read, a fraction, can never quiesce
+#   DEFECT_NO_MOUNT    a copy of the runner whose container line mounts no
+#                      model root: every engine exits at once
+#   DEFECT_REASONING_FIELD a copy of the runner whose text filter reads
+#                      "content" and "reasoning_content" only judges that
+#                      answer empty
+# Exit 0 = every arm as expected; exit 1 = an arm deviated. The output of
+# a green run is deterministic, so two runs are compared byte for byte
+# before the runner or this twin is committed (L19).
+set -uo pipefail
+cd "$(git rev-parse --show-toplevel)" || exit 2
+SCRIPT=tools/vllm-xpu/run_battery.sh
+if [ "${1:-}" = "--script" ]; then
+  SCRIPT="${2:?--script needs a path}"
+fi
+[ -f "$SCRIPT" ] || {
+  echo "SCRIPT: FAIL -- $SCRIPT not found"
+  exit 2
+}
+command -v jq >/dev/null 2>&1 || {
+  echo "TWIN: FAIL -- jq is needed"
+  exit 2
+}
+WORK=$(mktemp -d)
+trap 'rm -rf "$WORK"' EXIT
+BIN=$WORK/bin
+ST=$WORK/state
+MODELS=$WORK/models
+LEGS=$WORK/legs
+mkdir -p "$BIN" "$MODELS" "$LEGS"
+export STUB_STATE=$ST
+EXTRA_ENV=()
+ok=0
+bad=0
+
+write_stubs() {  # the three stubs, on PATH ahead of the real tools
+  cat >"$BIN/docker" <<'EOF'
+#!/bin/bash
+# stub container runtime; state in $STUB_STATE
+set -uo pipefail
+ST=${STUB_STATE:?}
+cmd=${1:-}
+shift || true
+resolve() {  # a container id or name to its posture name, or itself
+  local n
+  n=$(cat "$ST/idmap.$1" 2>/dev/null) || true
+  echo "${n:-$1}"
+}
+busy() {  # an engine holds the device: the reference or a fork container
+  [ -e "$ST/reference_up" ] || ls "$ST"/container.* >/dev/null 2>&1
+}
+mounted() {  # a path is under a mount's container side (the second field of host:container[:mode])
+  local m target
+  for m in "${mounts[@]}"; do
+    target=${m#*:}; target=${target%%:*}
+    case "$1" in "$target" | "$target"/*) return 0 ;; esac
+  done
+  return 1
+}
+to_host() {  # a path under a mount's container side to its host side
+  local m target
+  for m in "${mounts[@]}"; do
+    target=${m#*:}; target=${target%%:*}
+    case "$1" in "$target" | "$target"/*) printf '%s%s' "${m%%:*}" "${1#"$target"}"; return 0 ;; esac
+  done
+  return 1
+}
+case "$cmd" in
+  version) echo "27.0.0-stub" ;;
+  image)
+    if [ -e "$ST/image_missing" ]; then echo "Error: No such image: $1" >&2; exit 1; fi
+    echo "sha256:stub 2026-01-01T00:00:00Z 123456789"
+    ;;
+  run)
+    name='' entry='' image_seen=0 model=''
+    bench_args=() mounts=()
+    while [ $# -gt 0 ]; do
+      case "$1" in
+        --name | --volume | -v | --env | -e | --publish | -p | --entrypoint | --network | --log-driver | --device)
+          case "$1" in --entrypoint) entry=$2 ;; --name) name=$2 ;; --volume | -v) mounts+=("$2") ;; esac
+          shift 2
+          ;;
+        --detach | -d | --rm | --privileged | --ipc=* | --network=* | --shm-size=*) shift ;;
+        *)
+          if [ "$image_seen" = 0 ]; then image_seen=1; shift
+          else bench_args+=("$1"); shift; fi
+          ;;
+      esac
+    done
+    model=${bench_args[0]:-}
+    if [ "$entry" = uv ]; then
+      if [ -e "$ST/toolchain_fail" ]; then exit 1; fi
+      printf 'torch 2.15.0\ntriton 3.9.0+xpu\nvllm 0.36.0rc1\n'
+      exit 0
+    fi
+    if [ "$entry" = cat ]; then
+      # the image's copy of this repository (the final stage copies it to
+      # /vllm-workspace): the non-text lane's image comes from it
+      if [ -e "$ST/asset_missing" ]; then echo "stub: no such file in the image" >&2; exit 1; fi
+      printf 'stub-png\n'
+      exit 0
+    fi
+    if [ "$entry" = python3 ]; then
+      # the synthetic video from the client's generator inside the image
+      if [ -e "$ST/video_missing" ]; then echo "stub: cv2 unavailable" >&2; exit 1; fi
+      printf 'stub-mp4\n'
+      exit 0
+    fi
+    if [ "$entry" = vllm ]; then
+      # the benchmark client of the image under test, vllm bench serve: its
+      # help, or one run whose detailed result is written through the result
+      # mount in the client's form (vllm/benchmarks/serve.py at the tag:
+      # --result-filename is the file's name as given, under --result-dir)
+      if [ -e "$ST/bench_client_absent" ]; then echo "stub: vllm: command not found" >&2; exit 127; fi
+      if [ "${bench_args[2]:-}" = --help ]; then
+        if [ -e "$ST/bench_help_bare" ]; then printf 'usage: vllm bench serve [-h]\n'
+        else printf 'usage: vllm bench serve [-h] --dataset-name DATASET_NAME --backend BACKEND\n'; fi
+        exit 0
+      fi
+      fname='' n=0 in_len=0 out_len=0 result_dir=/bench want=0
+      for a in "${bench_args[@]:2}"; do
+        case "$want" in
+          1) n=$a; want=0; continue ;;
+          2) in_len=$a; want=0; continue ;;
+          3) out_len=$a; want=0; continue ;;
+          4) fname=$a; want=0; continue ;;
+          5) result_dir=$a; want=0; continue ;;
+        esac
+        case "$a" in
+          --num-prompts) want=1 ;;
+          --random-input-len) want=2 ;;
+          --random-output-len) want=3 ;;
+          --result-filename) want=4 ;;
+          --result-dir) want=5 ;;
+        esac
+      done
+      if ! host_dir=$(to_host "$result_dir"); then echo "stub bench: $result_dir is under no mount" >&2; exit 1; fi
+      if [ -e "$ST/bench_hang" ]; then sleep 30; fi
+      if [ -e "$ST/bench_fail" ]; then echo "stub bench client failed" >&2; exit 1; fi
+      if [ -e "$ST/bench_no_result" ]; then echo "stub bench client ended without a result" >&2; exit 0; fi
+      window=$(cat "$ST/served_window" 2>/dev/null) || window=262144
+      if [ "$in_len" -gt "$window" ]; then
+        # every prompt is longer than the window: the server refuses each one
+        jq -nc --argjson n "$n" '{completed: 0, failed: $n, duration: 10.0, output_throughput: 0,
+          input_lens: [], output_lens: [], ttfts: [], latencies: [], errors: ["Bad Request"]}' >"$host_dir/$fname"
+        exit 0
+      fi
+      if [ -e "$ST/bench_fail_one" ]; then completed=$((n - 1)); failed=1; errors='["Bad Request"]'
+      else completed=$n; failed=0; errors='[]'; fi
+      out_tput=$(awk -v n="$n" -v o="$out_len" 'BEGIN {printf "%g", n * o / 10}')
+      ttft=$(awk -v i="$in_len" 'BEGIN {printf "%g", i / 1000}')
+      jq -nc --argjson n "$n" --argjson in_len "$in_len" --argjson out_len "$out_len" \
+        --argjson completed "$completed" --argjson failed "$failed" --argjson errors "$errors" \
+        --argjson out_tput "$out_tput" --argjson ttft "$ttft" '
+        {completed: $completed, failed: $failed, duration: 10.0,
+         total_input_tokens: ($n * $in_len), total_output_tokens: ($n * $out_len),
+         output_throughput: $out_tput, input_lens: ([range($n)] | map($in_len)),
+         output_lens: ([range($n)] | map($out_len)), ttfts: ([range($n)] | map($ttft)),
+         latencies: ([range($n)] | map(10.0)), errors: $errors}' >"$host_dir/$fname"
+      exit 0
+    fi
+    if busy; then
+      echo "docker: Error response from daemon: Bind for 0.0.0.0:8000 failed: port is already allocated" >&2
+      exit 125
+    fi
+    if [ -e "$ST/run_fail" ] && grep -q "^${name#vllm-xpu-}$" "$ST/run_fail"; then
+      echo "docker: Error response from daemon: driver failed programming external connectivity" >&2
+      exit 125
+    fi
+    n=${name#vllm-xpu-}
+    # the container's view: a model path no mount covers does not exist in
+    # it, and the engine exits at once (the second host launch's bytes)
+    if ! mounted "$model"; then
+      echo "stub engine: $model is under no mount; exiting" >"$ST/canned/$n.log"
+      touch "$ST/exited.$n"
+      cid="c0ffee$(printf '%s' "$name" | cksum | cut -c1-8)"
+      echo "$n" >"$ST/idmap.$cid"
+      echo "$cid"
+      exit 0
+    fi
+    touch "$ST/container.$n"
+    echo "$model" >"$ST/served_model"
+    echo "$n" >"$ST/last_container"
+    p=${n%-[ab]}
+    if [ -e "$ST/window.$p" ]; then cp "$ST/window.$p" "$ST/served_window"; else echo 262144 >"$ST/served_window"; fi
+    if [ -e "$ST/kern_delta" ]; then echo "Engine reset on stub card" >>"$ST/dmesg_lines"; fi
+    cid="c0ffee$(printf '%s' "$name" | cksum | cut -c1-8)"
+    echo "$n" >"$ST/idmap.$cid"
+    if [ -e "$ST/exit_early" ] && grep -q "^$n$" "$ST/exit_early"; then
+      rm -f "$ST/container.$n"
+      touch "$ST/exited.$n"
+    fi
+    echo "$cid"
+    ;;
+  inspect)
+    fmt=''; target=''
+    for a in "$@"; do
+      case "$a" in -f | --format) continue ;; esac
+      if [ "${a#*\{}" != "$a" ]; then fmt=$a; else target=$a; fi
+    done
+    if [ "$target" = "$(cat "$ST/reference_name")" ]; then
+      if [ -e "$ST/reference_up" ]; then echo "reference-image running 2026-01-01T00:00:00Z"
+      else echo "reference-image exited 2026-01-01T00:00:00Z"; fi
+      exit 0
+    fi
+    target=$(resolve "$target")
+    if [ -e "$ST/container.$target" ]; then echo true; else echo false; fi
+    ;;
+  logs)
+    target=$(resolve "${@: -1}")
+    if [ -e "$ST/logs_fail" ] && grep -q "^$target$" "$ST/logs_fail"; then exit 1; fi
+    if [ -e "$ST/canned/$target.log" ]; then cat "$ST/canned/$target.log"; else echo "stub serve log for $target"; fi
+    ;;
+  stop)
+    # The runner stops by container id; the knob names the posture.
+    target=$(resolve "${@: -1}")
+    if [ -e "$ST/stop_fail" ] && grep -q "^$target$" "$ST/stop_fail"; then exit 1; fi
+    if [ "$target" = "$(cat "$ST/reference_name")" ]; then rm -f "$ST/reference_up"; exit 0; fi
+    target=${target#vllm-xpu-}
+    rm -f "$ST/container.$target"
+    ;;
+  rm)
+    for target in "$@"; do
+      [ "$target" = -f ] && continue
+      if [ "$target" = "$(cat "$ST/reference_name")" ]; then continue; fi
+      target=$(resolve "$target")
+      target=${target#vllm-xpu-}
+      rm -f "$ST/container.$target" "$ST/exited.$target"
+    done
+    ;;
+  ps)
+    all=0
+    names_only=0
+    for a in "$@"; do
+      [ "$a" = -a ] && all=1
+      [ "$a" = "{{.Names}}" ] && names_only=1
+    done
+    for f in "$ST"/container.*; do
+      [ -e "$f" ] || continue
+      n=${f##*/container.}
+      if [ "$names_only" = 1 ]; then echo "vllm-xpu-$n"; else echo "id$vllm-xpu-$n vllm-xpu-$n Up"; fi
+    done
+    if [ "$all" = 1 ]; then
+      for f in "$ST"/exited.*; do
+        [ -e "$f" ] || continue
+        n=${f##*/exited.}
+        if [ "$names_only" = 1 ]; then echo "vllm-xpu-$n"; else echo "id$vllm-xpu-$n vllm-xpu-$n Exited"; fi
+      done
+    fi
+    ;;
+  *) echo "stub docker: unknown command $cmd" >&2; exit 1 ;;
+esac
+EOF
+  cat >"$BIN/curl" <<'EOF'
+#!/bin/bash
+# stub HTTP client: the engine on the port answers, or nothing does
+set -uo pipefail
+ST=${STUB_STATE:?}
+out=''; url=''; wfmt=''; body=''
+while [ $# -gt 0 ]; do
+  case "$1" in
+    -o) out=$2; shift 2 ;;
+    -m | -H) shift 2 ;;
+    -d) body=$2; shift 2 ;;
+    -w) wfmt=$2; shift 2 ;;
+    -s) shift ;;
+    *) url=$1; shift ;;
+  esac
+done
+current=$(cat "$ST/last_container" 2>/dev/null) || current=''
+up=0
+ls "$ST"/container.* >/dev/null 2>&1 && up=1
+if [ "$up" = 1 ]; then model=$(cat "$ST/served_model")
+elif [ -e "$ST/reference_up" ]; then model=$(cat "$ST/reference_model")
+else model=''; fi
+case "$body" in @*) body=$(cat "${body#@}" 2>/dev/null) ;; esac
+window=$(cat "$ST/served_window" 2>/dev/null) || window=262144
+code=200
+knob() {  # the engine on the port is named in a knob file
+  [ -n "$current" ] && [ "$up" = 1 ] && grep -q "^$current$" "$ST/$1" 2>/dev/null
+}
+fail=0
+case "$url" in
+  */v1/models)
+    if [ -z "$model" ]; then fail=1; fi
+    if [ "$up" = 1 ] && knob boot_fail; then fail=1; fi
+    body=$(printf '{"object":"list","data":[{"id":"%s","max_model_len":%s}]}' "$model" "$window")
+    ;;
+  */v1/chat/completions)
+    if [ -z "$model" ]; then fail=1
+    elif knob gen_fail || { [ "$up" = 0 ] && [ -e "$ST/gen_fail_reference" ]; }; then
+      body='{"choices":[{"message":{"content":"","reasoning_content":""}}],"usage":{"completion_tokens":0}}'
+    elif [[ "$body" == *'"image_url"'* ]]; then
+      if knob nontext_fail_image; then code=400; body='{"error":{"message":"The chat template is not set on this tokenizer; the server needs --chat-template.","type":"BadRequestError","param":null,"code":400}}'
+      else body='{"choices":[{"message":{"content":"A diagram of an attention block.","reasoning_content":""}}],"usage":{"completion_tokens":8}}'; fi
+    elif [[ "$body" == *'"video_url"'* ]]; then
+      if knob nontext_fail_video; then code=400; body='{"error":{"message":"The chat template is not set on this tokenizer; the server needs --chat-template.","type":"BadRequestError","param":null,"code":400}}'
+      else body='{"choices":[{"message":{"content":"A grey rectangle moving right.","reasoning_content":""}}],"usage":{"completion_tokens":7}}'; fi
+    elif knob gen_reasoning; then
+      body='{"choices":[{"message":{"content":null,"reasoning":"2, 3, 5 done."}}],"usage":{"completion_tokens":8}}'
+    elif [[ "$body" == *'"seed"'* ]]; then
+      if knob sampled_fail; then code=400; body='{"error":{"message":"seed is not supported on this engine","type":"BadRequestError","param":"seed","code":400}}'
+      else body='{"choices":[{"message":{"content":"2, 3, 5 done.","reasoning_content":""}}],"usage":{"completion_tokens":8}}'; fi
+    elif [[ "$body" == *'"enable_thinking":true'* ]]; then
+      if knob thinking_empty; then body='{"choices":[{"message":{"content":"","reasoning":""}}],"usage":{"completion_tokens":0}}'
+      else body='{"choices":[{"message":{"content":"The third one is 3.","reasoning":"the sequence"}}],"usage":{"completion_tokens":12}}'; fi
+    else body='{"choices":[{"message":{"content":"2, 3, 5 done.","reasoning_content":""}}],"usage":{"completion_tokens":8}}'; fi
+    ;;
+  */v1/completions)
+    if [ -z "$model" ]; then fail=1
+    elif knob gen_fail || { [ "$up" = 0 ] && [ -e "$ST/gen_fail_reference" ]; }; then
+      body='{"choices":[{"text":""}],"usage":{"completion_tokens":0}}'
+    elif [[ "$body" == *'"seed"'* ]] && knob sampled_fail; then
+      code=400; body='{"error":{"message":"seed is not supported on this engine","type":"BadRequestError","param":"seed","code":400}}'
+    else body='{"choices":[{"text":" Helsinki."}],"usage":{"completion_tokens":3}}'; fi
+    ;;
+  *) fail=1 ;;
+esac
+if [ "$fail" = 1 ]; then
+  if [ -n "$out" ]; then : >"$out"; fi
+  [ -n "$wfmt" ] && printf 000
+  exit 7
+fi
+if [ -n "$out" ]; then printf '%s' "$body" >"$out"; else printf '%s' "$body"; fi
+if [ -n "$wfmt" ]; then printf '%s' "$code"; fi
+EOF
+  cat >"$BIN/xpu-smi" <<'EOF'
+#!/bin/bash
+# stub device monitor: two cards, busy while an engine holds them
+set -uo pipefail
+ST=${STUB_STATE:?}
+used=100
+if [ -e "$ST/reference_up" ] || ls "$ST"/container.* >/dev/null 2>&1 || [ -e "$ST/mem_stuck" ]; then used=32000; fi
+case "${1:-}" in
+  --query-gpu=*)
+    echo "index, name, memory.used (MiB), memory.total (MiB)"
+    echo "0, Stub Card, $used.4375, 32656"
+    [ -e "$ST/gpu_count_1" ] || echo "1, Stub Card, $used.4375, 32656"
+    ;;
+  dump)
+    # the host's real data line: nine fields, the fifth a fraction (43.08203125
+    # for 43 MiB); an unreadable monitor prints nothing and fails
+    [ -e "$ST/mem_unreadable" ] && exit 1
+    dev=${3:-0}
+    echo "Timestamp, DeviceId, utilization.memory (%), memory.total (MiB), memory.used (MiB), memory.free (MiB), memory.read.bandwidth (kB/s), memory.write.bandwidth (kB/s), memory.bandwidth.utilization (%)"
+    echo "2026-01-01T00:00:00.000, $dev, 0.13, 32656, $used.08203125, 32612.91796875, 9199.945132755745, 4595.50648262987, 0.0022158093286430945"
+    ;;
+  *) echo "stub xpu-smi: unknown command" >&2; exit 1 ;;
+esac
+EOF
+  cat >"$BIN/dmesg" <<'EOF'
+#!/bin/bash
+# stub kernel log
+ST=${STUB_STATE:?}
+[ -e "$ST/dmesg_unreadable" ] && exit 1
+cat "$ST/dmesg_lines" 2>/dev/null
+exit 0
+EOF
+  cat >"$BIN/restore" <<'EOF'
+#!/bin/bash
+# the host's clean restore command, as the twin writes it
+ST=${STUB_STATE:?}
+[ -e "$ST/restore_fail" ] && exit 1
+[ -e "$ST/restore_no_identity" ] && exit 0
+touch "$ST/reference_up"
+exit 0
+EOF
+  chmod +x "$BIN"/*
+}
+
+# The checkpoints: config.json, one weight shard, the tokenizer files.
+mk_models() {
+  local d
+  for d in qwen3.8-27b-fp8 qwen4-35b-a3b-fp8 gemma4-31b; do
+    mkdir -p "$MODELS/$d"
+    printf '{"architectures":["StubForCausalLM"],"model_type":"stub"}\n' >"$MODELS/$d/config.json"
+    printf 'stub\n' >"$MODELS/$d/model.safetensors"
+    printf '{}\n' >"$MODELS/$d/tokenizer_config.json"
+  done
+}
+
+# The serve log each stub engine answers with: the configuration line the
+# engine prints once, in the form of VllmConfig.__str__ at the tag (the model
+# and cache fields as name=value, the compilation config a dict of the fields
+# that were set), with the posture's flags resolved.
+canned_log() {  # canned_log <boot name> <model> <enforce_eager> <cudagraph_mode> <kv_cache_dtype> <spec: none|mtp>
+  mkdir -p "$ST/canned"
+  local spec=None
+  [ "$6" = mtp ] && spec="SpeculativeConfig(method='mtp', model='$2', num_spec_tokens=3)"
+  printf "INFO 01-01 00:00:00 [vllm.v1.engine.core] Initializing a V1 LLM engine (v0.36.0rc1) with config: model='%s', speculative_config=%s, tokenizer='%s', skip_tokenizer_init=False, tokenizer_mode=auto, revision=None, tokenizer_revision=None, trust_remote_code=False, dtype=torch.bfloat16, max_seq_len=32768, download_dir=None, load_format=auto, tensor_parallel_size=2, pipeline_parallel_size=1, data_parallel_size=1, decode_context_parallel_size=1, dcp_comm_backend=na, disable_custom_all_reduce=False, quantization=None, quantization_config=None, enforce_eager=%s, aux_output_config=None, kv_cache_dtype=%s, device_config=xpu, structured_outputs_config=None, observability_config=None, seed=0, served_model_name=None, enable_prefix_caching=True, enable_chunked_prefill=True, pooler_config=None, compilation_config={'custom_ops': [], 'cudagraph_mode': <CUDAGraphMode.%s: '%s'>, 'use_breakable_cudagraph': None}, kernel_config=None\n" "$2" "$spec" "$2" "$3" "$5" "$4" "$4" >"$ST/canned/$1.log"
+}
+
+mk_state() {  # a fresh state: the reference engine up, the canned log of every boot in place, every knob cleared
+  NO_IMAGE='' LEG_FILE='' POSTURES=''
+  BENCH_TIMEOUT=1800 RUNS=2 CHAIN=restore EXTRA_ENV=()
+  rm -rf "$ST"
+  mkdir -p "$ST"
+  touch "$ST/reference_up"
+  echo reference-stub >"$ST/reference_name"
+  echo "$1" >"$ST/reference_model"
+  local b
+  for b in a b; do
+    canned_log "qwen3.8-27b-fp8_tp2_published-$b" "/models/qwen3.8-27b-fp8" True NONE auto mtp
+    canned_log "qwen3.8-27b-fp8_tp2_target-$b" "/models/qwen3.8-27b-fp8" False PIECEWISE fp8 mtp
+    canned_log "qwen4-35b-a3b-fp8_tp2_published-$b" "/models/qwen4-35b-a3b-fp8" False PIECEWISE auto none
+    canned_log "qwen4-35b-a3b-fp8_tp2_target-$b" "/models/qwen4-35b-a3b-fp8" False PIECEWISE fp8 mtp
+    canned_log "gemma-4-31b_tp2_published-$b" "/models/gemma4-31b" True NONE auto none
+    canned_log "gemma-4-31b_tp2_target-$b" "/models/gemma4-31b" True NONE fp8 none
+  done
+}
+
+show_out() {  # the captured output, indented, under a failing arm's verdict line
+  local l
+  while IFS= read -r l; do
+    echo "    | $l"
+  done <<<"$OUT"
+}
+
+run() {  # run [name of a fresh leg directory]: the runner's output in $OUT, its status in $RC
+  LEG="$LEGS/$1"
+  rm -rf "$LEG"
+  [ "${LEG_FILE:-}" = 1 ] && { mkdir -p "$LEG"; touch "$LEG/stale.txt"; }
+  local env=(env PATH="$BIN:$PATH"
+    VLLM_TEST_XPU_OUT="$LEG"
+    VLLM_TEST_XPU_REFERENCE_CONTAINER=reference-stub
+    VLLM_TEST_XPU_REFERENCE_MODEL=reference-model
+    VLLM_TEST_XPU_RESTORE="bash $BIN/restore"
+    VLLM_TEST_XPU_MODEL_ROOT="$MODELS"
+    VLLM_TEST_XPU_POLL_INTERVAL=1
+    VLLM_TEST_XPU_BOOT_TIMEOUT=1
+    VLLM_TEST_XPU_QUIESCE_TIMEOUT=0
+    VLLM_TEST_XPU_SETTLE=0
+    VLLM_TEST_XPU_SETTLE_KILL=0
+    VLLM_TEST_XPU_BENCH_TIMEOUT="${BENCH_TIMEOUT:-1800}"
+    VLLM_TEST_XPU_RUNS="${RUNS:-2}"
+    VLLM_TEST_XPU_POSTURES="${POSTURES:-}"
+    VLLM_TEST_XPU_CHAIN="${CHAIN:-restore}")
+  [ "${NO_IMAGE:-}" = 1 ] || env+=(VLLM_TEST_XPU_IMAGE=twin-image:stub)
+  env+=("${EXTRA_ENV[@]}" "$SCRIPT")
+  OUT=$("${env[@]}" 2>&1)
+  RC=$?
+}
+
+expect() {  # expect <label> <status> <line>...: the status matches; each fixed line is in $OUT; `!` must be absent from it; @file must exist in the stubs' state, @!file must not
+  local label="$1" want="$2" line miss=0
+  shift 2
+  if [ "$RC" != "$want" ]; then
+    echo "$label: FAIL -- exit $RC, expected $want"
+    show_out
+    bad=$((bad + 1))
+    return
+  fi
+  for line in "$@"; do
+    if [ "${line#@}" != "$line" ] || [ "${line#@!}" != "$line" ]; then
+      if [ "${line#@!}" != "$line" ]; then
+        line=${line#@!}
+        if [ -e "$ST/$line" ]; then echo "$label: FAIL -- state must not hold: $line"; miss=1; fi
+      else
+        line=${line#@}
+        if [ ! -e "$ST/$line" ]; then echo "$label: FAIL -- state lacks: $line"; miss=1; fi
+      fi
+    elif [ "${line#!}" != "$line" ]; then
+      line="${line#!}"
+      if grep -qF -- "$line" <<<"$OUT"; then
+        echo "$label: FAIL -- output must not contain: $line"
+        miss=1
+      fi
+    elif ! grep -qF -- "$line" <<<"$OUT"; then
+      echo "$label: FAIL -- output lacks: $line"
+      show_out
+      miss=1
+    fi
+  done
+  if [ "$miss" -eq 0 ]; then
+    echo "$label: _OK"
+    ok=$((ok + 1))
+  else
+    bad=$((bad + 1))
+  fi
+}
+
+# The setup: the stubs on PATH, the checkpoints. The stubs must be the tools
+# the runner finds: a real tool of the same name further on PATH would be
+# driven instead, so each lookup is checked to resolve inside the scratch
+# directory before the first arm.
+write_stubs
+mk_models
+stub_ok=1
+for t in docker curl xpu-smi dmesg; do
+  found=$(PATH="$BIN:$PATH" command -v "$t")
+  if [ "$found" != "$BIN/$t" ]; then
+    echo "STUBS_ON_PATH: FAIL -- $t resolves to ${found:-nothing}, not $BIN/$t"
+    stub_ok=0
+  fi
+done
+if [ "$stub_ok" = 1 ]; then echo "STUBS_ON_PATH: _OK"; ok=$((ok + 1)); else bad=$((bad + 1)); fi
+
+# ---- the arms -----------------------------------------------------------------
+
+Q38P=qwen3.8-27b-fp8_tp2_published
+Q38T=qwen3.8-27b-fp8_tp2_target
+Q4P=qwen4-35b-a3b-fp8_tp2_published
+Q4T=qwen4-35b-a3b-fp8_tp2_target
+GMP=gemma-4-31b_tp2_published
+GMT=gemma-4-31b_tp2_target
+NONE=NONE
+PIECEWISE=PIECEWISE
+REPO_RUNNER=tools/vllm-xpu/run_battery.sh
+
+# The exact stdout of a green leg over the stubs: every verdict line, in the
+# runner's order. Nothing a second run could print differently is on stdout;
+# the timings, the container ids, and the logs are in the leg directory.
+GREEN_EXPECTED=$(cat <<EOF
+BENCH_CLIENT_OK
+NONTEXT_ASSETS_OK
+GPU_COUNT_OK n=2
+REFERENCE_IDENTITY_OK
+MODEL_qwen3.8-27b-fp8_OK
+MODEL_qwen4-35b-a3b-fp8_OK
+MODEL_gemma4-31b_OK
+PREFLIGHT_OK
+REFERENCE_STOP_OK
+QUIESCE_${Q38P}-a_OK
+BOOT_${Q38P}-a_OK
+OUTPUT_BATTERY_${Q38P}-a_OK n_ok=17
+NONTEXT_${Q38P}-a_OK n_ok=2
+POSTURE_FLAGS_${Q38P}-a_OK
+ENGINE_CONFIG_${Q38P}-a version=v0.36.0rc1 enforce_eager=True cudagraph_mode=${NONE} use_breakable_cudagraph=None kv_cache_dtype=auto speculative=mtp:3
+STOP_${Q38P}-a_OK
+QUIESCE_${Q38P}-b_OK
+BOOT_${Q38P}-b_OK
+RATES_${Q38P}-b_OK n_ok=8
+RATE_${Q38P}_solo mean_tok_s=20 runs=2
+RATE_${Q38P}_agg mean_tok_s=102.4 runs=2
+RATE_${Q38P}_prefill8k mean_tok_s=1000 runs=2
+RATE_${Q38P}_prefill32k mean_tok_s=1000 runs=2
+STOP_${Q38P}-b_OK
+QUIESCE_${Q38T}-a_OK
+BOOT_${Q38T}-a_OK
+OUTPUT_BATTERY_${Q38T}-a_OK n_ok=17
+NONTEXT_${Q38T}-a_OK n_ok=2
+POSTURE_FLAGS_${Q38T}-a_OK
+ENGINE_CONFIG_${Q38T}-a version=v0.36.0rc1 enforce_eager=False cudagraph_mode=${PIECEWISE} use_breakable_cudagraph=None kv_cache_dtype=fp8 speculative=mtp:3
+STOP_${Q38T}-a_OK
+QUIESCE_${Q38T}-b_OK
+BOOT_${Q38T}-b_OK
+RATES_${Q38T}-b_OK n_ok=8
+RATE_${Q38T}_solo mean_tok_s=20 runs=2
+RATE_${Q38T}_agg mean_tok_s=102.4 runs=2
+RATE_${Q38T}_prefill8k mean_tok_s=1000 runs=2
+RATE_${Q38T}_prefill32k mean_tok_s=1000 runs=2
+STOP_${Q38T}-b_OK
+QUIESCE_${Q4P}-a_OK
+BOOT_${Q4P}-a_OK
+OUTPUT_BATTERY_${Q4P}-a_OK n_ok=17
+NONTEXT_${Q4P}-a_OK n_ok=2
+POSTURE_FLAGS_${Q4P}-a_OK
+ENGINE_CONFIG_${Q4P}-a version=v0.36.0rc1 enforce_eager=False cudagraph_mode=${PIECEWISE} use_breakable_cudagraph=None kv_cache_dtype=auto speculative=none
+STOP_${Q4P}-a_OK
+QUIESCE_${Q4P}-b_OK
+BOOT_${Q4P}-b_OK
+RATES_${Q4P}-b_OK n_ok=8
+RATE_${Q4P}_solo mean_tok_s=20 runs=2
+RATE_${Q4P}_agg mean_tok_s=102.4 runs=2
+RATE_${Q4P}_prefill8k mean_tok_s=1000 runs=2
+RATE_${Q4P}_prefill32k mean_tok_s=1000 runs=2
+STOP_${Q4P}-b_OK
+QUIESCE_${Q4T}-a_OK
+BOOT_${Q4T}-a_OK
+OUTPUT_BATTERY_${Q4T}-a_OK n_ok=17
+NONTEXT_${Q4T}-a_OK n_ok=2
+POSTURE_FLAGS_${Q4T}-a_OK
+ENGINE_CONFIG_${Q4T}-a version=v0.36.0rc1 enforce_eager=False cudagraph_mode=${PIECEWISE} use_breakable_cudagraph=None kv_cache_dtype=fp8 speculative=mtp:3
+STOP_${Q4T}-a_OK
+QUIESCE_${Q4T}-b_OK
+BOOT_${Q4T}-b_OK
+RATES_${Q4T}-b_OK n_ok=8
+RATE_${Q4T}_solo mean_tok_s=20 runs=2
+RATE_${Q4T}_agg mean_tok_s=102.4 runs=2
+RATE_${Q4T}_prefill8k mean_tok_s=1000 runs=2
+RATE_${Q4T}_prefill32k mean_tok_s=1000 runs=2
+STOP_${Q4T}-b_OK
+QUIESCE_${GMP}-a_OK
+BOOT_${GMP}-a_OK
+OUTPUT_BATTERY_${GMP}-a_OK n_ok=16
+NONTEXT_${GMP}-a_OK n_ok=2
+POSTURE_FLAGS_${GMP}-a_OK
+ENGINE_CONFIG_${GMP}-a version=v0.36.0rc1 enforce_eager=True cudagraph_mode=${NONE} use_breakable_cudagraph=None kv_cache_dtype=auto speculative=none
+STOP_${GMP}-a_OK
+QUIESCE_${GMP}-b_OK
+BOOT_${GMP}-b_OK
+RATES_${GMP}-b_OK n_ok=8
+RATE_${GMP}_solo mean_tok_s=20 runs=2
+RATE_${GMP}_agg mean_tok_s=102.4 runs=2
+RATE_${GMP}_prefill8k mean_tok_s=1000 runs=2
+RATE_${GMP}_prefill32k mean_tok_s=1000 runs=2
+STOP_${GMP}-b_OK
+QUIESCE_${GMT}-a_OK
+BOOT_${GMT}-a_OK
+OUTPUT_BATTERY_${GMT}-a_OK n_ok=16
+NONTEXT_${GMT}-a_OK n_ok=2
+POSTURE_FLAGS_${GMT}-a_OK
+ENGINE_CONFIG_${GMT}-a version=v0.36.0rc1 enforce_eager=True cudagraph_mode=${NONE} use_breakable_cudagraph=None kv_cache_dtype=fp8 speculative=none
+STOP_${GMT}-a_OK
+QUIESCE_${GMT}-b_OK
+BOOT_${GMT}-b_OK
+RATES_${GMT}-b_OK n_ok=8
+RATE_${GMT}_solo mean_tok_s=20 runs=2
+RATE_${GMT}_agg mean_tok_s=102.4 runs=2
+RATE_${GMT}_prefill8k mean_tok_s=1000 runs=2
+RATE_${GMT}_prefill32k mean_tok_s=1000 runs=2
+STOP_${GMT}-b_OK
+KERNEL_EVENTS_OK delta=0
+QUIESCE_CLOSE_OK
+REFERENCE_RESTORED_OK
+REFERENCE_GENERATION_OK n_ok=1
+RUNNER_SUMMARY ok=73 fail=0
+EOF
+)
+
+expect_exact() {  # expect_exact <label> <status> <expected stdout>: the status and the whole stdout are exactly these
+  local label=$1 want=$2 expected=$3
+  if [ "$RC" != "$want" ] || [ "$OUT" != "$expected" ]; then
+    echo "$label: FAIL -- exit $RC, expected $want; the stdout against the expectation:"
+    diff <(printf '%s\n' "$expected") <(printf '%s\n' "$OUT") | sed 's/^/    | /'
+    bad=$((bad + 1))
+    return
+  fi
+  echo "$label: _OK"
+  ok=$((ok + 1))
+}
+var_census() {  # var_census <runner>: the uppercase names it assigns but never reads, one per line
+  # The spelling defect of the first twin run: the asset lines assigned
+  # NONTEXT_IMAGE while every reader spelled another name, one the top of
+  # the script had initialised empty, so nounset never fired and the image
+  # redirect opened the empty string. A name that is assigned and never
+  # read under that spelling is that defect, whatever the spelling. A
+  # NAME=value word in a P_ENV array is the engine's environment, carried
+  # as data to --env: not a read of the shell's own. Comments are dropped
+  # first: a mention in a comment is not a read.
+  local text name total assigned envonly
+  text=$(sed -E 's/#.*$//' "$1")
+  for name in $(printf '%s\n' "$text" | grep -o -E '(^|[^A-Za-z0-9_])[A-Z][A-Z0-9_]*=' \
+      | sed -E 's/^[^A-Z]*//' | tr -d '=' | sort -u); do
+    total=$(printf '%s\n' "$text" | grep -o -w -- "$name" | wc -l)
+    assigned=$(printf '%s\n' "$text" | grep -o -E "(^|[^A-Za-z0-9_])${name}=" | wc -l)
+    envonly=$(printf '%s\n' "$text" | grep -E '^[[:space:]]*P_ENV=\(' | grep -o -E "(^|[^A-Za-z0-9_])${name}=" | wc -l)
+    if [ "$total" -le "$assigned" ] && [ "$envonly" -ne "$assigned" ]; then printf '%s\n' "$name"; fi
+  done
+}
+echo "== POS_GREEN: the whole runner, clean"
+mk_state reference-model
+run green
+expect_exact POS_GREEN 0 "$GREEN_EXPECTED"
+expect POS_GREEN_STATE 0 '@reference_up' "@!container.$Q38P-a" "@!container.$GMT-b"
+# every engine's container line (two boots per posture) mounts the model root
+# read-only at /models, the path the engine serves from (the second host
+# launch's defect)
+n_mounted=$(grep -l -F -- "--volume $MODELS:/models:ro" "$LEG"/*/a/docker_run.txt "$LEG"/*/b/docker_run.txt 2>/dev/null | wc -l)
+if [ "$n_mounted" -eq 12 ]; then
+  echo "POS_GREEN_MOUNT: _OK"
+  ok=$((ok + 1))
+else
+  echo "POS_GREEN_MOUNT: FAIL -- $n_mounted of 12 engine container lines carry the model mount"
+  bad=$((bad + 1))
+fi
+
+# every posture is served with the arguments its name claims -- the
+# checkpoint, the XPU override, the recipe's levers, the fork's target
+# posture -- recorded one argument per line in its directory; no graph
+# posture carries the eager override, no posture without MTP the
+# speculative flag (a posture that silently lost an argument would boot
+# green over these stubs and red on the hardware); and the benchmark client
+# carries --trust-remote-code exactly where the posture does
+pos_args_ok=1
+while read -r name wanted; do
+  for a in $wanted; do
+    if ! grep -qxF -- "$a" "$LEG/$name/posture.txt" 2>/dev/null; then
+      echo "POS_GREEN_ARGS: FAIL -- $name is served without: $a"
+      pos_args_ok=0
+    fi
+  done
+done <<EOF
+$Q38P model=/models/qwen3.8-27b-fp8 --enforce-eager --speculative-config {"method":"mtp","num_speculative_tokens":3}
+$Q38T model=/models/qwen3.8-27b-fp8 --max-model-len --kv-cache-dtype kv_cache_dtype_expected=fp8
+$Q4P model=/models/qwen4-35b-a3b-fp8 --trust-remote-code --enable-prefix-caching --max-model-len speculative_expected=none
+$Q4T model=/models/qwen4-35b-a3b-fp8 --gpu-memory-utilization --max-num-seqs --kv-cache-dtype {"method":"mtp","num_speculative_tokens":3,"index_share_for_mtp_iteration":true}
+$GMP model=/models/gemma4-31b --quantization 5120 --max-model-len
+$GMT model=/models/gemma4-31b --kv-cache-dtype fp8 kv_cache_dtype_expected=fp8
+EOF
+for name in $Q38T $Q4P $Q4T; do
+  if grep -qxF -- --enforce-eager "$LEG/$name/posture.txt" 2>/dev/null; then
+    echo "POS_GREEN_ARGS: FAIL -- $name is served with --enforce-eager"
+    pos_args_ok=0
+  fi
+done
+for name in $Q4P $GMP $GMT; do
+  if grep -qxF -- --speculative-config "$LEG/$name/posture.txt" 2>/dev/null; then
+    echo "POS_GREEN_ARGS: FAIL -- $name is served with --speculative-config"
+    pos_args_ok=0
+  fi
+done
+for name in $Q4P $Q4T $GMP $GMT; do
+  n_trc=$(grep -l -F -- '--trust-remote-code' "$LEG/$name/b/bench/"*_cmd.txt 2>/dev/null | wc -l)
+  if [ "$n_trc" -ne 8 ]; then
+    echo "POS_GREEN_ARGS: FAIL -- $name's client carries --trust-remote-code in $n_trc of 8 runs"
+    pos_args_ok=0
+  fi
+done
+for name in $Q38P $Q38T; do
+  n_trc=$(grep -l -F -- '--trust-remote-code' "$LEG/$name/b/bench/"*_cmd.txt 2>/dev/null | wc -l)
+  if [ "$n_trc" -ne 0 ]; then
+    echo "POS_GREEN_ARGS: FAIL -- $name's client carries --trust-remote-code in $n_trc runs"
+    pos_args_ok=0
+  fi
+done
+if [ "$pos_args_ok" = 1 ]; then
+  echo "POS_GREEN_ARGS: _OK"
+  ok=$((ok + 1))
+else
+  bad=$((bad + 1))
+fi
+
+# every run of the client asks for exact lengths, greedy sampling, the salted
+# warmup, and the detailed result (the measurement rules)
+n_cmd=0 n_cmd_ok=0
+for f in "$LEG"/*/b/bench/*_cmd.txt; do
+  n_cmd=$((n_cmd + 1))
+  if grep -q -F -- ' --random-range-ratio 0.0 ' "$f" && grep -q -F -- ' --temperature 0 ' "$f" \
+    && grep -q -F -- ' --num-warmups 1 ' "$f" && grep -q -F -- ' --save-detailed ' "$f" \
+    && grep -q -F -- ' --backend openai ' "$f" && grep -q -F -- ' --endpoint /v1/completions ' "$f"; then
+    n_cmd_ok=$((n_cmd_ok + 1))
+  fi
+done
+if [ "$n_cmd" -eq 48 ] && [ "$n_cmd_ok" -eq 48 ]; then
+  echo "POS_GREEN_CLIENT: _OK"
+  ok=$((ok + 1))
+else
+  echo "POS_GREEN_CLIENT: FAIL -- $n_cmd_ok of $n_cmd client lines carry the measurement flags"
+  bad=$((bad + 1))
+fi
+
+# the leg directory holds what the bank will hold: every response of the
+# battery under its checksum, the sampled face's per-prompt seeds, one
+# thinking request on the chat kinds and none on gemma, the non-text lane's
+# data URLs, the client's results and rate lines, the per-boot census
+files_ok=1
+check_n() {  # check_n <label> <want> <count>
+  if [ "$3" -ne "$2" ]; then
+    echo "POS_GREEN_FILES: FAIL -- $1: $3, expected $2"
+    files_ok=0
+  fi
+}
+check_n "qwen4 target battery responses" 17 "$(find "$LEG/$Q4T/a/battery" -maxdepth 1 -name '*_response.json' 2>/dev/null | wc -l)"
+check_n "qwen4 target response checksums" 17 "$(wc -l <"$LEG/$Q4T/a/battery/SHA256RESPONSES")"
+check_n "qwen4 target sampled requests with a seed" 8 "$(grep -l '"seed":10' "$LEG/$Q4T/a/battery/"*_sampled_request.json 2>/dev/null | wc -l)"
+check_n "qwen4 target thinking requests" 1 "$(find "$LEG/$Q4T/a/battery" -maxdepth 1 -name '*_thinking_request.json' 2>/dev/null | wc -l)"
+check_n "qwen4 target non-text responses" 2 "$(find "$LEG/$Q4T/a/nontext" -maxdepth 1 -name '*_response.json' 2>/dev/null | wc -l)"
+check_n "gemma published battery responses" 16 "$(find "$LEG/$GMP/a/battery" -maxdepth 1 -name '*_response.json' 2>/dev/null | wc -l)"
+check_n "gemma published thinking requests" 0 "$(find "$LEG/$GMP/a/battery" -maxdepth 1 -name '*_thinking_request.json' 2>/dev/null | wc -l)"
+check_n "qwen4 target client results" 8 "$(find "$LEG/$Q4T/b/bench" -maxdepth 1 -name '*.json' 2>/dev/null | wc -l)"
+check_n "qwen4 target green rate lines" 8 "$(grep -c ' rate=' "$LEG/$Q4T/b/bench/rates.txt")"
+check_n "qwen4 target means" 4 "$(wc -l <"$LEG/$Q4T/b/bench/means.txt")"
+check_n "non-text asset checksums" 2 "$(wc -l <"$LEG/preflight/nontext_assets_sha256.txt")"
+grep -q '"image_url":{"url":"data:image/png;base64,' "$LEG/$Q4T/a/nontext/image_url_request.json" || { echo "POS_GREEN_FILES: FAIL -- the image request carries no PNG data URL"; files_ok=0; }
+grep -q '"video_url":{"url":"data:video/mp4;base64,' "$LEG/$Q4T/a/nontext/video_url_request.json" || { echo "POS_GREEN_FILES: FAIL -- the video request carries no MP4 data URL"; files_ok=0; }
+grep -qx 'speculative=mtp:3' "$LEG/$Q4T/a/config_census.txt" || { echo "POS_GREEN_FILES: FAIL -- the qwen4 target census names no mtp:3"; files_ok=0; }
+grep -qx 'kv_cache_dtype=fp8' "$LEG/$GMT/a/config_census.txt" || { echo "POS_GREEN_FILES: FAIL -- the gemma target census names no fp8"; files_ok=0; }
+grep -q '"max_model_len":262144' "$LEG/$Q4T/b/identity.json" || { echo "POS_GREEN_FILES: FAIL -- the identity carries no window"; files_ok=0; }
+grep -q -F -- '--publish 8000:8000' "$LEG/$Q4T/b/docker_run.txt" || { echo "POS_GREEN_FILES: FAIL -- the engine line publishes no port"; files_ok=0; }
+if [ "$files_ok" = 1 ]; then
+  echo "POS_GREEN_FILES: _OK"
+  ok=$((ok + 1))
+else
+  bad=$((bad + 1))
+fi
+
+echo "== POS_DETERMINISTIC: a second run, the same bytes"
+mk_state reference-model
+run green_again
+expect_exact POS_DETERMINISTIC 0 "$GREEN_EXPECTED"
+echo "== NEG_IMAGE_UNSET: a required input missing"
+mk_state reference-model
+NO_IMAGE=1
+run image_unset
+expect NEG_IMAGE_UNSET 3 'PREFLIGHT: FAIL VLLM_TEST_XPU_IMAGE_unset' 'RUNNER_SUMMARY ok=0 fail=1' '!PREFLIGHT_OK' '@reference_up' "@!container.$Q38P-a"
+
+echo "== NEG_OUT_NOT_EMPTY: the leg directory holds a file"
+mk_state reference-model
+LEG_FILE=1
+run out_not_empty
+expect NEG_OUT_NOT_EMPTY 3 'PREFLIGHT: FAIL OUT_not_empty' 'RUNNER_SUMMARY ok=0 fail=1' '!PREFLIGHT_OK' '@reference_up'
+
+echo "== NEG_IMAGE_MISSING: the image is absent"
+mk_state reference-model
+touch "$ST/image_missing"
+run image_missing
+expect NEG_IMAGE_MISSING 3 'PREFLIGHT: FAIL image_absent' 'RUNNER_SUMMARY ok=0 fail=1' '!PREFLIGHT_OK' '@reference_up'
+
+echo "== NEG_GPU_COUNT: one card"
+mk_state reference-model
+touch "$ST/gpu_count_1"
+run gpu_count_1
+expect NEG_GPU_COUNT 3 'PREFLIGHT: FAIL gpu_count_1' 'RUNNER_SUMMARY ok=2 fail=1' '!PREFLIGHT_OK' '@reference_up'
+
+echo "== NEG_FORK_RUNNING: a fork container is already running"
+mk_state reference-model
+touch "$ST/container.leftover"
+run fork_running
+expect NEG_FORK_RUNNING 3 'PREFLIGHT: FAIL fork_container_running' 'RUNNER_SUMMARY ok=3 fail=1' '!PREFLIGHT_OK' '@reference_up' '@container.leftover'
+
+echo "== NEG_REFERENCE_DOWN: the reference engine is not running"
+mk_state reference-model
+rm -f "$ST/reference_up"
+run reference_down
+expect NEG_REFERENCE_DOWN 3 'PREFLIGHT: FAIL reference_not_running' 'RUNNER_SUMMARY ok=3 fail=1' '!PREFLIGHT_OK'
+
+echo "== NEG_REFERENCE_ID: the reference names another model"
+mk_state other-model
+run reference_id
+expect NEG_REFERENCE_ID 3 'PREFLIGHT: FAIL reference_identity_got_other-model' 'RUNNER_SUMMARY ok=3 fail=1' '!PREFLIGHT_OK' '@reference_up'
+
+echo "== NEG_POSTURE: an unknown posture name"
+mk_state reference-model
+POSTURES=bogus
+run posture_unknown
+expect NEG_POSTURE 3 'PREFLIGHT: FAIL unknown_posture_bogus' 'RUNNER_SUMMARY ok=4 fail=1' '!PREFLIGHT_OK' '@reference_up'
+
+echo "== NEG_POLL_ZERO: a poll interval of zero"
+mk_state reference-model
+EXTRA_ENV=(VLLM_TEST_XPU_POLL_INTERVAL=0)
+run poll_zero
+expect NEG_POLL_ZERO 3 'PREFLIGHT: FAIL POLL_INTERVAL_0' 'RUNNER_SUMMARY ok=0 fail=1' '@reference_up'
+
+echo "== NEG_RUNS_ZERO: zero benchmark runs per cell"
+mk_state reference-model
+EXTRA_ENV=(VLLM_TEST_XPU_RUNS=0)
+run runs_zero
+expect NEG_RUNS_ZERO 3 'PREFLIGHT: FAIL RUNS_0' 'RUNNER_SUMMARY ok=0 fail=1' '@reference_up'
+
+echo "== NEG_BENCH_CLIENT: the image carries no benchmark client"
+mk_state reference-model
+touch "$ST/bench_client_absent"
+run bench_client_absent
+expect NEG_BENCH_CLIENT 3 'PREFLIGHT: FAIL bench_client_absent' 'RUNNER_SUMMARY ok=0 fail=1' '!PREFLIGHT_OK' '@reference_up'
+
+echo "== NEG_BENCH_HELP: the client's help names no dataset flag"
+mk_state reference-model
+touch "$ST/bench_help_bare"
+run bench_help_bare
+expect NEG_BENCH_HELP 3 'PREFLIGHT: FAIL bench_client_no_dataset_flag' 'RUNNER_SUMMARY ok=0 fail=1' '!PREFLIGHT_OK' '@reference_up'
+
+echo "== NEG_ASSET_MISSING: the image holds no committed image for the lane"
+mk_state reference-model
+touch "$ST/asset_missing"
+run asset_missing
+expect NEG_ASSET_MISSING 3 'PREFLIGHT: FAIL nontext_image_absent' 'RUNNER_SUMMARY ok=1 fail=1' '!PREFLIGHT_OK' '@reference_up'
+
+echo "== NEG_VIDEO_MISSING: the synthetic video cannot be made"
+mk_state reference-model
+touch "$ST/video_missing"
+run video_missing
+expect NEG_VIDEO_MISSING 3 'PREFLIGHT: FAIL nontext_video_absent' 'RUNNER_SUMMARY ok=1 fail=1' '!PREFLIGHT_OK' '@reference_up'
+
+echo "== NEG_MODEL_ABSENT: a checkpoint without config.json"
+# the qwen4 checkpoint serves two postures: every one is skipped, each
+# with its battery line and its rate line red, and the census names it
+mk_state reference-model
+rm -f "$MODELS/qwen4-35b-a3b-fp8/config.json"
+run model_absent
+expect NEG_MODEL_ABSENT 1 'MODEL_qwen4-35b-a3b-fp8: FAIL config_absent' \
+  "OUTPUT_BATTERY_${Q4P}-a: FAIL skipped_model_absent" "RATES_${Q4P}-b: FAIL skipped_model_absent" \
+  "OUTPUT_BATTERY_${Q4T}-a: FAIL skipped_model_absent" "RATES_${Q4T}-b: FAIL skipped_model_absent" \
+  'RUNNER_SUMMARY ok=52 fail=5' "!BOOT_${Q4P}_OK" "!QUIESCE_${Q4T}-a_OK" "!QUIESCE_${Q4P}: FAIL" \
+  "BOOT_${Q38T}-a_OK" "BOOT_${GMP}-a_OK" 'REFERENCE_RESTORED_OK'
+mk_models
+
+echo "== NEG_FLAG_DRIFT: the graph posture reports enforce_eager=True"
+mk_state reference-model
+canned_log "$Q38T-a" /models/qwen3.8-27b-fp8 True PIECEWISE fp8 mtp
+run flag_drift
+expect NEG_FLAG_DRIFT 1 "POSTURE_FLAGS_${Q38T}-a: FAIL enforce_eager=True expected=False kv_cache_dtype=fp8 expected=fp8 speculative=mtp:3 expected=mtp:3" \
+  "ENGINE_CONFIG_${Q38T}-a version=v0.36.0rc1 enforce_eager=True cudagraph_mode=${PIECEWISE} use_breakable_cudagraph=None kv_cache_dtype=fp8 speculative=mtp:3" \
+  'RUNNER_SUMMARY ok=72 fail=1' "OUTPUT_BATTERY_${Q38T}-a_OK n_ok=17"
+
+echo "== NEG_SPEC_DRIFT: a posture without MTP reports a speculative config"
+mk_state reference-model
+canned_log "$Q4P-a" /models/qwen4-35b-a3b-fp8 False PIECEWISE auto mtp
+run spec_drift
+expect NEG_SPEC_DRIFT 1 "POSTURE_FLAGS_${Q4P}-a: FAIL enforce_eager=False expected=False kv_cache_dtype=auto expected=auto speculative=mtp:3 expected=none" \
+  'RUNNER_SUMMARY ok=72 fail=1' "NONTEXT_${Q4P}-a_OK n_ok=2"
+
+echo "== NEG_DOCKER_RUN: the container runtime refuses the boot"
+mk_state reference-model
+echo "$Q38P-a" >"$ST/run_fail"
+run docker_run_refused
+expect NEG_DOCKER_RUN 1 "BOOT_${Q38P}-a: FAIL docker_run_rc=125" 'RUNNER_SUMMARY ok=64 fail=1' \
+  "!OUTPUT_BATTERY_${Q38P}-a" "!STOP_${Q38P}-a" "QUIESCE_${Q38P}-a_OK" "BOOT_${Q38T}-a_OK" 'REFERENCE_RESTORED_OK'
+
+echo "== NEG_BOOT_TIMEOUT: the identity never answers"
+mk_state reference-model
+echo "$Q4P-a" >"$ST/boot_fail"
+run boot_timeout
+expect NEG_BOOT_TIMEOUT 1 "BOOT_${Q4P}-a: FAIL timeout" 'RUNNER_SUMMARY ok=64 fail=1' \
+  "!OUTPUT_BATTERY_${Q4P}-a" "BOOT_${Q4T}-a_OK" 'REFERENCE_RESTORED_OK' "@!container.$Q4P-a"
+
+echo "== NEG_BOOT_EXITED: boot a's container exits on its own"
+mk_state reference-model
+echo "$Q4T-a" >"$ST/exit_early"
+run boot_exited
+# both verdict forms of the posture are pinned absent: a boot that exited by
+# itself generates nothing, and the leg continues with the next posture
+expect NEG_BOOT_EXITED 1 "BOOT_${Q4T}-a: FAIL container_exited" 'RUNNER_SUMMARY ok=64 fail=1' \
+  "!OUTPUT_BATTERY_${Q4T}-a: FAIL" "!OUTPUT_BATTERY_${Q4T}-a_OK" "BOOT_${GMP}-a_OK" 'REFERENCE_RESTORED_OK' "@!exited.$Q4T-a"
+
+echo "== NEG_BOOT_EXITED_B: boot b's container exits on its own"
+mk_state reference-model
+echo "$Q4T-b" >"$ST/exit_early"
+run boot_exited_b
+expect NEG_BOOT_EXITED_B 1 "BOOT_${Q4T}-b: FAIL container_exited" 'RUNNER_SUMMARY ok=70 fail=1' \
+  "!RATES_${Q4T}-b: FAIL" "!RATES_${Q4T}-b_OK" "!STOP_${Q4T}-b_OK" "OUTPUT_BATTERY_${Q4T}-a_OK n_ok=17" \
+  "BOOT_${GMP}-a_OK" "@!exited.$Q4T-b"
+
+echo "== NEG_BATTERY_EMPTY: a 200 with no text and no tokens"
+mk_state reference-model
+echo "$Q38T-a" >"$ST/gen_fail"
+run battery_empty
+expect NEG_BATTERY_EMPTY 1 "OUTPUT_BATTERY_${Q38T}-a: FAIL n_ok=0 of 17 first=prompt00_greedy.empty_text tokens=0" \
+  "NONTEXT_${Q38T}-a: FAIL n_ok=0 of 2 image=empty_text tokens=0 video=empty_text tokens=0" \
+  'RUNNER_SUMMARY ok=71 fail=2' "POSTURE_FLAGS_${Q38T}-a_OK" "STOP_${Q38T}-a_OK" 'REFERENCE_RESTORED_OK'
+
+echo "== NEG_SAMPLED_FAIL: the sampled face is refused"
+mk_state reference-model
+echo "$Q38P-a" >"$ST/sampled_fail"
+run sampled_fail
+expect NEG_SAMPLED_FAIL 1 "OUTPUT_BATTERY_${Q38P}-a: FAIL n_ok=9 of 17 first=prompt00_sampled.http_400" \
+  'RUNNER_SUMMARY ok=72 fail=1' "NONTEXT_${Q38P}-a_OK n_ok=2"
+
+echo "== NEG_THINKING_EMPTY: the thinking face answers empty"
+mk_state reference-model
+echo "$Q38P-a" >"$ST/thinking_empty"
+run thinking_empty
+expect NEG_THINKING_EMPTY 1 "OUTPUT_BATTERY_${Q38P}-a: FAIL n_ok=16 of 17 first=prompt03_thinking.empty_text tokens=0" \
+  'RUNNER_SUMMARY ok=72 fail=1' "NONTEXT_${Q38P}-a_OK n_ok=2"
+
+echo "== NEG_NONTEXT_IMAGE: the image request is refused; the server's reason kept"
+# the base checkpoint carries no chat template, and no posture passes one:
+# the lane is red with the server's own answer, kept in the response file
+mk_state reference-model
+echo "$Q4P-a" >"$ST/nontext_fail_image"
+run nontext_image
+expect NEG_NONTEXT_IMAGE 1 "NONTEXT_${Q4P}-a: FAIL n_ok=1 of 2 image=http_400" 'RUNNER_SUMMARY ok=72 fail=1' \
+  "OUTPUT_BATTERY_${Q4P}-a_OK n_ok=17"
+if grep -q 'chat template' "$LEG/$Q4P/a/nontext/image_url_response.json"; then
+  echo "NEG_NONTEXT_IMAGE_CAUSE: _OK"
+  ok=$((ok + 1))
+else
+  echo "NEG_NONTEXT_IMAGE_CAUSE: FAIL -- the refused image response is not kept"
+  bad=$((bad + 1))
+fi
+
+echo "== NEG_NONTEXT_VIDEO: the video request is refused"
+mk_state reference-model
+echo "$Q4P-a" >"$ST/nontext_fail_video"
+run nontext_video
+expect NEG_NONTEXT_VIDEO 1 "NONTEXT_${Q4P}-a: FAIL n_ok=1 of 2 video=http_400" 'RUNNER_SUMMARY ok=72 fail=1'
+
+echo "== NEG_SERVE_LOG: the serve log cannot be read"
+mk_state reference-model
+echo "$Q4P-a" >"$ST/logs_fail"
+run serve_log
+expect NEG_SERVE_LOG 1 "SERVE_LOG_${Q4P}-a: FAIL docker_logs_failed" \
+  "POSTURE_FLAGS_${Q4P}-a: FAIL enforce_eager=na expected=False kv_cache_dtype=na expected=auto speculative=none expected=none" \
+  "ENGINE_CONFIG_${Q4P}-a version=na enforce_eager=na cudagraph_mode=na use_breakable_cudagraph=na kv_cache_dtype=na speculative=none" \
+  'RUNNER_SUMMARY ok=72 fail=2' "OUTPUT_BATTERY_${Q4P}-a_OK n_ok=17" 'REFERENCE_RESTORED_OK'
+
+echo "== NEG_STOP_FAIL: the stop of a posture's container fails"
+mk_state reference-model
+echo "$Q4P-a" >"$ST/stop_fail"
+run stop_fail
+expect NEG_STOP_FAIL 1 "STOP_${Q4P}-a: FAIL rc=1" 'RUNNER_SUMMARY ok=72 fail=1' 'REFERENCE_RESTORED_OK' "@!container.$Q4P-a"
+
+echo "== NEG_REF_STOP_FAIL: the reference engine does not stop"
+mk_state reference-model
+echo reference-stub >"$ST/stop_fail"
+run ref_stop_fail
+expect NEG_REF_STOP_FAIL 1 'REFERENCE_STOP: FAIL rc=1' "QUIESCE_${Q38P}-a: FAIL timeout" 'QUIESCE_CLOSE: FAIL timeout' \
+  'RUNNER_SUMMARY ok=11 fail=3' "!BOOT_${Q38P}-a" 'REFERENCE_RESTORED_OK' 'REFERENCE_GENERATION_OK n_ok=1'
+
+echo "== NEG_QUIESCE_STUCK: a card never frees its memory"
+mk_state reference-model
+touch "$ST/mem_stuck"
+run quiesce_stuck
+expect NEG_QUIESCE_STUCK 1 "QUIESCE_${Q38P}-a: FAIL timeout" 'QUIESCE_CLOSE: FAIL timeout' 'RUNNER_SUMMARY ok=12 fail=2' \
+  "!BOOT_${Q38P}-a" 'REFERENCE_RESTORED_OK' 'REFERENCE_GENERATION_OK n_ok=1'
+
+echo "== NEG_MEM_UNREADABLE: the device monitor's memory read fails"
+mk_state reference-model
+touch "$ST/mem_unreadable"
+run mem_unreadable
+expect NEG_MEM_UNREADABLE 1 "QUIESCE_${Q38P}-a: FAIL timeout" 'QUIESCE_CLOSE: FAIL timeout' 'RUNNER_SUMMARY ok=12 fail=2' \
+  "!BOOT_${Q38P}-a" 'REFERENCE_RESTORED_OK' 'REFERENCE_GENERATION_OK n_ok=1'
+
+echo "== NEG_KERNEL_DELTA: a GPU fault in the kernel log during the leg"
+# one line per engine start: twelve boots in a full leg
+mk_state reference-model
+touch "$ST/kern_delta"
+run kernel_delta
+expect NEG_KERNEL_DELTA 1 'KERNEL_EVENTS: FAIL before=0 after=12' 'RUNNER_SUMMARY ok=72 fail=1' \
+  'REFERENCE_RESTORED_OK' 'REFERENCE_GENERATION_OK n_ok=1'
+
+echo "== NEG_DMESG_UNREADABLE: the kernel log cannot be read"
+mk_state reference-model
+touch "$ST/dmesg_unreadable"
+run dmesg_unreadable
+expect NEG_DMESG_UNREADABLE 1 'KERNEL_EVENTS: FAIL unreadable' 'RUNNER_SUMMARY ok=72 fail=1' 'REFERENCE_RESTORED_OK'
+
+echo "== NEG_TOOLCHAIN: the toolchain listing fails"
+mk_state reference-model
+touch "$ST/toolchain_fail"
+run toolchain
+expect NEG_TOOLCHAIN 1 'TOOLCHAIN: FAIL' 'RUNNER_SUMMARY ok=73 fail=1' 'PREFLIGHT_OK' 'REFERENCE_RESTORED_OK'
+
+echo "== NEG_RESTORE_FAIL: the restore command fails"
+mk_state reference-model
+touch "$ST/restore_fail"
+run restore_fail
+# The failed restore also withholds the reference generation: two green lines
+# fewer than the healthy run.
+expect NEG_RESTORE_FAIL 2 'REFERENCE_RESTORED: FAIL rc=1 id=none' 'RUNNER_SUMMARY ok=71 fail=1' '!REFERENCE_GENERATION' '@!reference_up'
+
+echo "== NEG_RESTORE_ID: the restore returns 0 but the identity is absent"
+mk_state reference-model
+touch "$ST/restore_no_identity"
+run restore_no_identity
+expect NEG_RESTORE_ID 2 'REFERENCE_RESTORED: FAIL rc=0 id=none' 'RUNNER_SUMMARY ok=71 fail=1' '!REFERENCE_GENERATION'
+
+echo "== NEG_REF_GEN_EMPTY: the restored reference answers an empty generation"
+mk_state reference-model
+touch "$ST/gen_fail_reference"
+run ref_gen_empty
+expect NEG_REF_GEN_EMPTY 1 'REFERENCE_GENERATION: FAIL empty_text tokens=0' 'RUNNER_SUMMARY ok=72 fail=1' 'REFERENCE_RESTORED_OK'
+echo "== NEG_BENCH_FAIL: the client fails"
+# one posture, so the rate lane is read alone: the client's failure is the
+# run's red with the client's first words, and no cell yields a mean
+mk_state reference-model
+touch "$ST/bench_fail"
+POSTURES=$Q38T
+run bench_fail
+expect NEG_BENCH_FAIL 1 "RATES_${Q38T}-b: FAIL n_ok=0 of 8 first=solo_run1 rc=1 err=stub bench client failed" \
+  "RATE_${Q38T}_solo mean_tok_s=na runs=0" "RATE_${Q38T}_agg mean_tok_s=na runs=0" 'RUNNER_SUMMARY ok=20 fail=1' \
+  "OUTPUT_BATTERY_${Q38T}-a_OK n_ok=17"
+
+echo "== NEG_BENCH_NO_RESULT: the client ends without a result"
+mk_state reference-model
+touch "$ST/bench_no_result"
+POSTURES=$Q38T
+run bench_no_result
+expect NEG_BENCH_NO_RESULT 1 "RATES_${Q38T}-b: FAIL n_ok=0 of 8 first=solo_run1 no_result err=stub bench client ended without a result" \
+  'RUNNER_SUMMARY ok=20 fail=1'
+
+echo "== NEG_BENCH_FAIL_ONE: the client completes one request short"
+# the client exits 0 and its arrays yield a rate; the run is red because
+# the client did not complete the cell, and every rates line names it
+mk_state reference-model
+touch "$ST/bench_fail_one"
+POSTURES=$Q38T
+run bench_fail_one
+expect NEG_BENCH_FAIL_ONE 1 "RATES_${Q38T}-b: FAIL n_ok=0 of 8 first=solo_run1 completed=1 failed=1 rate=na err=Bad Request max_model_len=262144 input_len=64" \
+  'RUNNER_SUMMARY ok=20 fail=1'
+n_short=$(grep -c 'FAIL completed=' "$LEG/$Q38T/b/bench/rates.txt")
+# a rated line is the runner's third-field form; the red lines name rate=na
+n_rate=$(grep -c -E '^[a-z0-9]+ run=[0-9]+ rate=' "$LEG/$Q38T/b/bench/rates.txt")
+if [ "$n_short" -eq 8 ] && [ "$n_rate" -eq 0 ]; then
+  echo "NEG_BENCH_FAIL_ONE_LINES: _OK"
+  ok=$((ok + 1))
+else
+  echo "NEG_BENCH_FAIL_ONE_LINES: FAIL -- $n_short short lines, $n_rate rated lines, expected 8 and 0"
+  bad=$((bad + 1))
+fi
+
+echo "== NEG_BENCH_HANG: the client never returns"
+# the bound is the run's red, never a wait; its status is kept per run
+mk_state reference-model
+touch "$ST/bench_hang"
+BENCH_TIMEOUT=1
+POSTURES=$Q38T
+run bench_hang
+expect NEG_BENCH_HANG 1 "RATES_${Q38T}-b: FAIL n_ok=0 of 8 first=solo_run1 rc=124 err=" 'RUNNER_SUMMARY ok=20 fail=1'
+if grep -qx 124 "$LEG/$Q38T/b/bench/solo_run1_rc.txt" 2>/dev/null; then
+  echo "NEG_BENCH_HANG_RC: _OK"
+  ok=$((ok + 1))
+else
+  echo "NEG_BENCH_HANG_RC: FAIL -- the bounded run's status is not 124"
+  bad=$((bad + 1))
+fi
+
+echo "== NEG_WINDOW_SMALL: the posture's window is shorter than a prefill cell"
+# the identity names the window; both prefill cells are red with it, the
+# decode cells stay green, and no mean is printed for a red cell
+mk_state reference-model
+echo 5120 >"$ST/window.$GMP"
+POSTURES=$GMP
+run window_small
+expect NEG_WINDOW_SMALL 1 "RATES_${GMP}-b: FAIL n_ok=4 of 8 first=prefill8k_run1 completed=0 failed=2 rate=na err=Bad Request max_model_len=5120 input_len=8192" \
+  "RATE_${GMP}_solo mean_tok_s=20 runs=2" "RATE_${GMP}_agg mean_tok_s=102.4 runs=2" \
+  "RATE_${GMP}_prefill8k mean_tok_s=na runs=0" "RATE_${GMP}_prefill32k mean_tok_s=na runs=0" 'RUNNER_SUMMARY ok=20 fail=1'
+if grep -q '"max_model_len":5120' "$LEG/$GMP/b/identity.json"; then
+  echo "NEG_WINDOW_SMALL_IDENTITY: _OK"
+  ok=$((ok + 1))
+else
+  echo "NEG_WINDOW_SMALL_IDENTITY: FAIL -- the identity does not name the window"
+  bad=$((bad + 1))
+fi
+
+echo "== CHAIN_CONTINUE: the chain leaves the last posture's boot b up"
+mk_state reference-model
+CHAIN="continue"
+run chain_continue
+expect CHAIN_CONTINUE 0 "CHAIN_KEEP_${GMT}-b container=vllm-xpu-${GMT}-b" "CHAIN_CONTINUE_OK container=vllm-xpu-${GMT}-b" \
+  'RUNNER_SUMMARY ok=70 fail=0' "!STOP_${GMT}-b" '!QUIESCE_CLOSE' '!REFERENCE_RESTORED' "OUTPUT_BATTERY_${GMT}-a_OK n_ok=16" \
+  "RATES_${GMT}-b_OK n_ok=8" "@container.${GMT}-b" "@!container.${Q38P}-a" '@!reference_up'
+
+echo "== POS_REASONING_FIELD: an answer whole in the reasoning field is a real generation"
+# The chat protocol at the tag names the field "reasoning" and renames the
+# deprecated "reasoning_content" on the way out: the fourth host launch's
+# gemma answer came whole in it, and a reader of the other two names judged
+# the generation empty.
+mk_state reference-model
+echo "$Q4P-a" >"$ST/gen_reasoning"
+run reasoning_field
+expect POS_REASONING_FIELD 0 "OUTPUT_BATTERY_${Q4P}-a_OK n_ok=17" "NONTEXT_${Q4P}-a_OK n_ok=2" 'RUNNER_SUMMARY ok=73 fail=0'
+echo "== DEFECT_BATTERY: a runner without the answer gates' checks is seen"
+# The copy deletes the two lines that judge an answer, in each of the three
+# functions that issue a request (generate, battery_request, nontext_request):
+# the line count must drop by exactly six, or the proof is about other
+# bytes. Under the empty answer of NEG_BATTERY_EMPTY the copy passes it.
+# shellcheck disable=SC2016
+sed -e '/if \[ -z "\$text" \]; then echo "empty_text tokens=\$tokens"; return 1; fi/d' \
+  -e '/if ! is_uint "\$tokens" || ! \[ "\$tokens" -gt 0 \]; then echo "tokens_\$tokens"; return 1; fi/d' \
+  "$REPO_RUNNER" >"$WORK/defective.sh"
+n_defect=$(( $(wc -l <"$REPO_RUNNER") - $(wc -l <"$WORK/defective.sh") ))
+if [ "$n_defect" -ne 6 ]; then
+  echo "DEFECT_BATTERY: FAIL -- the copy dropped $n_defect lines, not 6"
+  bad=$((bad + 1))
+else
+  mk_state reference-model
+  echo "$Q38T-a" >"$ST/gen_fail"
+  POSTURES=$Q38T
+  SCRIPT="$WORK/defective.sh"
+  run defective
+  SCRIPT=$REPO_RUNNER
+  expect DEFECT_BATTERY 0 "OUTPUT_BATTERY_${Q38T}-a_OK n_ok=17" "NONTEXT_${Q38T}-a_OK n_ok=2" 'RUNNER_SUMMARY ok=21 fail=0'
+fi
+
+echo "== DEFECT_BENCH: a runner that rates a run the client did not complete is seen"
+# The copy lifts the completion condition off the rate: the arrays of a run
+# the client ended one request short still yield a rate. The line count must
+# hold, the gated form must be gone and the ungated form present once, or
+# the proof is about other bytes. Under NEG_BENCH_FAIL_ONE's state the copy
+# passes the short run.
+# shellcheck disable=SC2016
+sed -e 's|^      if \[ "\$completed" = "\$n" \] && \[ "\$failed" = 0 \]; then rate=\$(bench_rate "\$dir/\$stem\.json" "\$cell"); fi$|      rate=$(bench_rate "$dir/$stem.json" "$cell")|' \
+  "$REPO_RUNNER" >"$WORK/ungated.sh"
+# shellcheck disable=SC2016
+n_ungated=$(grep -cF '  rate=$(bench_rate' "$WORK/ungated.sh")
+# shellcheck disable=SC2016
+n_gated=$(grep -cF 'then rate=$(bench_rate' "$WORK/ungated.sh")
+if cmp -s "$REPO_RUNNER" "$WORK/ungated.sh" || [ "$n_ungated" -ne 1 ] || [ "$n_gated" -ne 0 ] \
+  || [ "$(wc -l <"$REPO_RUNNER")" -ne "$(wc -l <"$WORK/ungated.sh")" ]; then
+  echo "DEFECT_BENCH: FAIL -- the copy ungated $n_ungated lines and kept $n_gated, expected 1 and 0"
+  bad=$((bad + 1))
+else
+  mk_state reference-model
+  touch "$ST/bench_fail_one"
+  POSTURES=$Q38T
+  SCRIPT="$WORK/ungated.sh"
+  run ungated
+  SCRIPT=$REPO_RUNNER
+  expect DEFECT_BENCH 0 "RATES_${Q38T}-b_OK n_ok=8" 'RUNNER_SUMMARY ok=21 fail=0'
+fi
+
+echo "== DEFECT_MEM_FLOAT: a runner that prints the monitor's fraction untruncated is seen"
+# The copy restores the launch-1 defect in the one reader of the monitor's
+# fraction (the truncating printf "%d" becomes a plain print); the count
+# assertion pins the substitution to exactly that line, or the proof is about
+# other bytes.
+# shellcheck disable=SC2016
+sed -e 's/printf "%d", \$5/print $5/' "$REPO_RUNNER" >"$WORK/untruncated.sh"
+# shellcheck disable=SC2016
+n_untruncated=$(grep -c 'print \$5' "$WORK/untruncated.sh")
+if cmp -s "$REPO_RUNNER" "$WORK/untruncated.sh" || [ "$n_untruncated" -ne 1 ]; then
+  echo "DEFECT_MEM_FLOAT: FAIL -- the copy changed $n_untruncated lines, not 1"
+  bad=$((bad + 1))
+else
+  mk_state reference-model
+  SCRIPT="$WORK/untruncated.sh"
+  run mem_float
+  SCRIPT=$REPO_RUNNER
+  expect DEFECT_MEM_FLOAT 1 "QUIESCE_${Q38P}-a: FAIL timeout" 'QUIESCE_CLOSE: FAIL timeout' 'RUNNER_SUMMARY ok=12 fail=2'
+fi
+
+echo "== DEFECT_NO_MOUNT: a runner that serves a model path no mount covers is seen"
+# The copy deletes the engine's container-line model mount (the one array
+# element, not the benchmark client's own mount on its line); the line count
+# must drop by exactly one, or the proof is about other bytes. The stub
+# runtime gives the container its view: a model path no mount covers exits
+# at once, so every posture's first boot is red.
+# shellcheck disable=SC2016
+sed -e '/^  --volume "\$MODEL_ROOT:\$MODEL_MOUNT:ro"$/d' "$REPO_RUNNER" >"$WORK/unmounted.sh"
+n_mount=$(( $(wc -l <"$REPO_RUNNER") - $(wc -l <"$WORK/unmounted.sh") ))
+if cmp -s "$REPO_RUNNER" "$WORK/unmounted.sh" || [ "$n_mount" -ne 1 ]; then
+  echo "DEFECT_NO_MOUNT: FAIL -- the copy dropped $n_mount lines, not 1"
+  bad=$((bad + 1))
+else
+  mk_state reference-model
+  SCRIPT="$WORK/unmounted.sh"
+  run unmounted
+  SCRIPT=$REPO_RUNNER
+  expect DEFECT_NO_MOUNT 1 "QUIESCE_${Q38P}-a_OK" "BOOT_${Q38P}-a: FAIL container_exited" "BOOT_${Q38T}-a: FAIL container_exited" \
+    "BOOT_${Q4P}-a: FAIL container_exited" "BOOT_${Q4T}-a: FAIL container_exited" "BOOT_${GMP}-a: FAIL container_exited" \
+    "BOOT_${GMT}-a: FAIL container_exited" 'RUNNER_SUMMARY ok=19 fail=6' 'REFERENCE_RESTORED_OK' 'REFERENCE_GENERATION_OK n_ok=1'
+  n_mounted=$(grep -l -F -- "--volume $MODELS:/models:ro" "$LEG"/*/a/docker_run.txt 2>/dev/null | wc -l)
+  if [ "$n_mounted" -eq 0 ]; then
+    echo "DEFECT_NO_MOUNT_LINE: _OK"
+    ok=$((ok + 1))
+  else
+    echo "DEFECT_NO_MOUNT_LINE: FAIL -- $n_mounted container lines carry the model mount"
+    bad=$((bad + 1))
+  fi
+fi
+
+echo "== DEFECT_REASONING_FIELD: a runner that reads content and reasoning_content only is seen"
+# The copy restores the earlier text filter in each of the three request
+# functions; the count assertions pin the substitution to exactly those
+# lines, or the proof is about other bytes. Under POS_REASONING_FIELD's
+# answer the copy judges the battery empty.
+# shellcheck disable=SC2016
+sed -e 's/(.choices\[0\].message.reasoning \/\/ "") + //' "$REPO_RUNNER" >"$WORK/oldfilter.sh"
+# shellcheck disable=SC2016
+n_oldfilter=$(grep -c 'message\.reasoning //' "$WORK/oldfilter.sh")
+n_newfilter=$(grep -cF '(.choices[0].message.content // "") + (.choices[0].message.reasoning_content // "")' "$WORK/oldfilter.sh")
+if cmp -s "$REPO_RUNNER" "$WORK/oldfilter.sh" || [ "$n_oldfilter" -ne 0 ] || [ "$n_newfilter" -ne 3 ]; then
+  echo "DEFECT_REASONING_FIELD: FAIL -- the copy still reads the reasoning field in $n_oldfilter lines and carries the old filter in $n_newfilter, expected 0 and 3"
+  bad=$((bad + 1))
+else
+  mk_state reference-model
+  echo "$Q4P-a" >"$ST/gen_reasoning"
+  SCRIPT="$WORK/oldfilter.sh"
+  run oldfilter
+  SCRIPT=$REPO_RUNNER
+  expect DEFECT_REASONING_FIELD 1 "OUTPUT_BATTERY_${Q4P}-a: FAIL n_ok=0 of 17 first=prompt00_greedy.empty_text tokens=8" \
+    'RUNNER_SUMMARY ok=72 fail=1' 'REFERENCE_RESTORED_OK'
+fi
+
+echo "== DEFECT_SPELLING: a runner that assigns a name its readers spell otherwise is seen"
+# The first twin run's defect, kept as the proof of the variable census: the
+# copy spells the two asset assignments the way those first bytes did, two
+# letters apart from every reader, under a name the top of the script
+# initialises empty (so nounset never fires and the redirect opens the
+# empty string). The copy must differ in exactly those two lines and the
+# census must name exactly those two names; the runner itself, none.
+# shellcheck disable=SC2016
+sed -e 's/^  NONTEXT_IMAGE=\$OUT\/preflight\/nontext_image.png$/  NONENTEXT_IMAGE=$OUT\/preflight\/nontext_image.png/' \
+  -e 's/^  NONTEXT_VIDEO=\$OUT\/preflight\/nontext_video.mp4$/  NONENTEXT_VIDEO=$OUT\/preflight\/nontext_video.mp4/' \
+  "$REPO_RUNNER" >"$WORK/misspelled.sh"
+n_misspelled=$(grep -c -E '^  NONENTEXT_(IMAGE|VIDEO)=' "$WORK/misspelled.sh")
+if cmp -s "$REPO_RUNNER" "$WORK/misspelled.sh" || [ "$n_misspelled" -ne 2 ]; then
+  echo "DEFECT_SPELLING: FAIL -- the copy misspells $n_misspelled assignment lines, expected 2"
+  bad=$((bad + 1))
+else
+  got=$(var_census "$WORK/misspelled.sh")
+  if [ "$got" = "NONENTEXT_IMAGE
+NONENTEXT_VIDEO" ]; then
+    echo "DEFECT_SPELLING: _OK"
+    ok=$((ok + 1))
+  else
+    echo "DEFECT_SPELLING: FAIL -- the census names [$got] in the misspelled copy, expected the two asset names"
+    bad=$((bad + 1))
+  fi
+fi
+got=$(var_census "$REPO_RUNNER")
+if [ -z "$got" ]; then
+  echo "VAR_CENSUS: _OK"
+  ok=$((ok + 1))
+else
+  echo "VAR_CENSUS: FAIL -- the runner assigns and never reads: $got"
+  bad=$((bad + 1))
+fi
+
+echo "TWIN: $ok ok, $bad failed"
+[ "$bad" -eq 0 ]

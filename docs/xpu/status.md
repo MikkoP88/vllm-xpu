@@ -40,16 +40,17 @@ addresses; the machine-local facts are in the untracked `CLAUDE.local.md`.
   corrected in three documents. Before it, P0.1: every row of the
   [alignment ledger](registry/alignment-ledger.md) names file and line at
   the tag and the state on `main`; no row is pending.
-- **Next step.** P0.3: author the battery runner
-  (`tools/vllm-xpu/run_battery.sh`) with its whole-runner twin
-  (`run_battery_twin.sh`), proven both ways and green twice before any host
-  contact; measure stock upstream at the tag on the stock image in the two
-  posture sets of [plan/phases.md](plan/phases.md) (the posture upstream
-  publishes for each model, and the fork's target posture: the FP8
-  checkpoint, `--kv-cache-dtype fp8`, MTP with three draft tokens), with
-  fresh boots per measurement and the non-text lane once per model; bank the
-  leg under `results/<date>-p0-stock-baseline/` and add the baseline table
-  to [registry/reference-numbers.md](registry/reference-numbers.md). P0.0:
+- **Next step.** P0.3: the battery runner
+  (`tools/vllm-xpu/run_battery.sh`) and its whole-runner twin
+  (`run_battery_twin.sh`) are proven, green twice byte-identical over 64
+  checks on 52 arms before any host contact. Ship the runner and measure
+  stock upstream at the tag on the stock image in the two posture sets of
+  [plan/phases.md](plan/phases.md) (the posture upstream publishes for each
+  model, and the fork's target posture: the FP8 checkpoint,
+  `--kv-cache-dtype fp8`, MTP with three draft tokens), with fresh boots per
+  measurement and the non-text lane once per model; bank the leg under
+  `results/<date>-p0-stock-baseline/` and add the baseline table to
+  [registry/reference-numbers.md](registry/reference-numbers.md). P0.0:
   check for the GA tag at every loop pass.
 - **Hardware host.** No leg is running; the host serves its reference
   engine (restored, and it generated, at the close of launch 5). The fork
@@ -68,7 +69,7 @@ addresses; the machine-local facts are in the untracked `CLAUDE.local.md`.
 | P0.0 Tag freeze | open | `v0.36.0` GA not yet published |
 | P0.1 Census | done (2026-12-19) | no pending row; nine retired, sixteen planned, two landed |
 | P0.2 Build spike | done (2026-12-20) | six postures boot, serve, and generate; launch 5 green (ok=47 fail=0); the bank complete |
-| P0.3 Stock baseline | pending | the battery runner and its twin first; two posture sets per model |
+| P0.3 Stock baseline | pending | the battery runner and its twin proven (64 checks on 52 arms, green twice byte-identical); the stock measurement on the host next |
 | P1 Repository and governance | done (2026-12-19) | the gates and their twins pass; the commits are on `main` and read back from both remotes |
 | P2 Core runtime | not started | |
 | P3 Attention | not started | |
@@ -113,3 +114,4 @@ addresses; the machine-local facts are in the untracked `CLAUDE.local.md`.
 | 2026-12-19 | The P0.2 runner proof: `run_boot_generate.sh` with the allreduce probe and its whole-runner twin, green twice byte-identical over 31 arms before any host contact; five runner defects and eight twin defects caught locally, each from the bytes. |
 | 2026-12-19 | The first fork image, `vllm-xpu:v0.36.0rc1-0a987f57`, built on the hardware host from upstream's own `docker/Dockerfile.xpu` (32.4 minutes, `BUILD_RC=0`). Launches 1 to 4 red, every cause read from its bytes before a fix and each fix in its own commit: the device monitor's fraction (`c2e6698087`), the model root mount (`2225f970c3`), the postures that fit two cards (`a2fd5a2a50`), and the window and the request each checkpoint supports (`762f7e6f47`). |
 | 2026-12-20 | Launch 5 green (`ok=47 fail=0`); the bank `results/2026-12-19-p0-build-spike/` committed (`99850c2eb7`) with its redaction note; P0.2 closed on its gate. Two gate findings at the bank, each fixed at cause with its twin proven both ways: the citation gate now reads every bank (`16e57b71b2`), and the leak sweep scans its scope in batches after the staged bank outran a Windows command line (`9c3a1393b4`). The online FP8 erratum corrected in three documents. `main` pushed to `origin` and `github` and read back from both. |
+| 2026-12-20 | The P0.3 runner proof: `run_battery.sh`, the stock-baseline battery (two posture sets per model, two fresh boots per posture, the non-text lane, upstream's own benchmark client at exact lengths), with its whole-runner twin, green twice byte-identical over 64 checks on 52 arms before any host contact. Four runner defects and three twin defects caught locally, each from its bytes: a variable under two spellings that `set -u` could not see (the readers' empty global hid it; the first twin run's `: No such file or directory`), an error field that kept its line ending, a dead assignment carried from the spike, and a file-name stem in the sweep's leg-code shape that the runner's format string hid from the sweep while every banked file would have carried it; a stub that printed its body twice, a stub that appended a second `.json` to the client's result name (the tag's `vllm/benchmarks/serve.py` keeps the name as given), and a count in one arm that contradicted another's. A variable census joined the twin and is proven both ways; the two files pass upstream's shellcheck and typos hooks with no finding. |
