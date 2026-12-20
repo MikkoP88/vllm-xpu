@@ -53,6 +53,7 @@
 #   NEG_RUNS_ZERO      zero benchmark runs per cell
 #   NEG_BENCH_CLIENT   the image carries no benchmark client
 #   NEG_BENCH_HELP     the client's help names no dataset flag
+#   NEG_BENCH_HELP_LATE the help lacks the last flag the lanes pass
 #   NEG_ASSET_MISSING  the image holds no committed image for the lane
 #   NEG_VIDEO_MISSING  the synthetic video cannot be made
 #   NEG_MODEL_ABSENT   a checkpoint without config.json
@@ -203,9 +204,21 @@ case "$cmd" in
       # mount in the client's form (vllm/benchmarks/serve.py at the tag:
       # --result-filename is the file's name as given, under --result-dir)
       if [ -e "$ST/bench_client_absent" ]; then echo "stub: vllm: command not found" >&2; exit 127; fi
-      if [ "${bench_args[2]:-}" = --help ]; then
-        if [ -e "$ST/bench_help_bare" ]; then printf 'usage: vllm bench serve [-h]\n'
-        else printf 'usage: vllm bench serve [-h] --dataset-name DATASET_NAME --backend BACKEND\n'; fi
+      if [ "${bench_args[2]:-}" = --help=all ]; then
+        # the full help the image prints for --help=all (the bare --help
+        # names the config groups only at the tag): one line per flag; a
+        # knob drops one flag the lanes pass
+        drop=
+        [ -e "$ST/bench_help_bare" ] && drop=--dataset-name
+        [ -e "$ST/bench_help_late" ] && drop=--percentile-metrics
+        for f in --backend --base-url --endpoint --model --dataset-name \
+          --random-input-len --random-output-len --random-range-ratio --num-prompts \
+          --max-concurrency --request-rate --temperature --seed --num-warmups --ignore-eos \
+          --disable-tqdm --save-result --save-detailed --result-dir --result-filename \
+          --percentile-metrics --trust-remote-code; do
+          [ "$f" = "$drop" ] && continue
+          printf '  %s %s\n' "$f" "$(printf '%s' "${f#--}" | tr 'a-z-' 'A-Z_')"
+        done
         exit 0
       fi
       fname='' n=0 in_len=0 out_len=0 result_dir=/bench want=0
@@ -739,6 +752,21 @@ var_census() {  # var_census <runner>: the uppercase names it assigns but never 
     if [ "$total" -le "$assigned" ] && [ "$envonly" -ne "$assigned" ]; then printf '%s\n' "$name"; fi
   done
 }
+
+flag_sync() {  # flag_sync <runner>: the client flags bench_cell passes that BENCH_FLAGS lacks
+  # The preflight's flag list is a second copy of bench_cell's command: this
+  # reads the function's own --words (the container runtime's five aside, the
+  # one the array appends included) and names every one the list does not
+  # carry. The list may carry more. The range is the function's body: a range
+  # from the command's first line restarts at the detached run further down
+  # and, with no second end, reads to the end of the file.
+  sed -n '/^bench_cell() {/,/^}/p' "$1" \
+    | grep -o -E -- '--[a-z][a-z-]*' | sort -u \
+    | grep -v -x -E -- '--(rm|name|network|volume|entrypoint)' \
+    | while read -r f; do
+        sed -n '/^BENCH_FLAGS=(/,/^)/p' "$1" | grep -q -E "(^| )${f}( |\$)" || printf '%s\n' "$f"
+      done
+}
 echo "== POS_GREEN: the whole runner, clean"
 mk_state reference-model
 run green
@@ -936,10 +964,18 @@ run bench_client_absent
 expect NEG_BENCH_CLIENT 3 'PREFLIGHT: FAIL bench_client_absent' 'RUNNER_SUMMARY ok=0 fail=1' '!PREFLIGHT_OK' '@reference_up'
 
 echo "== NEG_BENCH_HELP: the client's help names no dataset flag"
+# the preflight reads the full help for every flag the lanes pass and
+# refuses on the first missing one, before the reference engine is stopped
 mk_state reference-model
 touch "$ST/bench_help_bare"
 run bench_help_bare
-expect NEG_BENCH_HELP 3 'PREFLIGHT: FAIL bench_client_no_dataset_flag' 'RUNNER_SUMMARY ok=0 fail=1' '!PREFLIGHT_OK' '@reference_up'
+expect NEG_BENCH_HELP 3 'PREFLIGHT: FAIL bench_client_no_flag_dataset_name' 'RUNNER_SUMMARY ok=0 fail=1' '!PREFLIGHT_OK' '@reference_up'
+
+echo "== NEG_BENCH_HELP_LATE: the help lacks the last flag the lanes pass"
+mk_state reference-model
+touch "$ST/bench_help_late"
+run bench_help_late
+expect NEG_BENCH_HELP_LATE 3 'PREFLIGHT: FAIL bench_client_no_flag_percentile_metrics' 'RUNNER_SUMMARY ok=0 fail=1' '!PREFLIGHT_OK' '@reference_up'
 
 echo "== NEG_ASSET_MISSING: the image holds no committed image for the lane"
 mk_state reference-model
@@ -1376,6 +1412,31 @@ if [ -z "$got" ]; then
   ok=$((ok + 1))
 else
   echo "VAR_CENSUS: FAIL -- the runner assigns and never reads: $got"
+  bad=$((bad + 1))
+fi
+
+# The copy drops one flag from the preflight's list while the command still
+# passes it: the census must name that flag alone
+sed -e 's/^  --percentile-metrics --trust-remote-code$/  --trust-remote-code/' "$REPO_RUNNER" >"$WORK/shortlist.sh"
+if cmp -s "$REPO_RUNNER" "$WORK/shortlist.sh"; then
+  echo "DEFECT_FLAG_SYNC: FAIL -- the copy did not change"
+  bad=$((bad + 1))
+else
+  got=$(flag_sync "$WORK/shortlist.sh")
+  if [ "$got" = "--percentile-metrics" ]; then
+    echo "DEFECT_FLAG_SYNC: _OK"
+    ok=$((ok + 1))
+  else
+    echo "DEFECT_FLAG_SYNC: FAIL -- the census names [$got] in the short-list copy, expected --percentile-metrics"
+    bad=$((bad + 1))
+  fi
+fi
+got=$(flag_sync "$REPO_RUNNER")
+if [ -z "$got" ]; then
+  echo "FLAG_SYNC: _OK"
+  ok=$((ok + 1))
+else
+  echo "FLAG_SYNC: FAIL -- bench_cell passes flags the list lacks: $got"
   bad=$((bad + 1))
 fi
 

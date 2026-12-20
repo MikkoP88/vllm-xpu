@@ -486,6 +486,17 @@ run_nontext() {  # run_nontext <dir> <model>
   fi
 }
 
+# Every flag the client gets in bench_cell, in its order: the preflight
+# proves the image's client takes each of them (the twin proves the two
+# agree).
+BENCH_FLAGS=(
+  --backend --base-url --endpoint --model --dataset-name --random-input-len
+  --random-output-len --random-range-ratio --num-prompts --max-concurrency
+  --request-rate --temperature --seed --num-warmups --ignore-eos --disable-tqdm
+  --save-result --save-detailed --result-dir --result-filename
+  --percentile-metrics --trust-remote-code
+)
+
 # A captured error or log as one line of at most 120 bytes: every run of
 # whitespace (a native client's CRLF included) becomes one space and the
 # ends are trimmed, so the verdict line that carries it is canonical.
@@ -612,10 +623,18 @@ preflight() {
   docker version --format '{{.Server.Version}}' > "$OUT/preflight/docker_version.txt" 2>&1 || refuse docker_unreachable
   docker image inspect "$IMAGE" --format '{{.Id}} {{.Created}} {{.Size}}' > "$OUT/preflight/image.txt" 2>&1 || refuse image_absent
   docker run --rm --entrypoint uv "$IMAGE" pip list > "$OUT/preflight/toolchain.txt" 2>&1 || red TOOLCHAIN
-  # The benchmark client must be in the image under test: its help must
-  # name the dataset flag the rate lanes pass.
-  docker run --rm --entrypoint vllm "$IMAGE" bench serve --help > "$OUT/preflight/bench_client_help.txt" 2>&1 || refuse bench_client_absent
-  grep -q -- '--dataset-name' "$OUT/preflight/bench_client_help.txt" || refuse bench_client_no_dataset_flag
+  # The benchmark client must be in the image under test and take every
+  # flag the rate lanes pass. Its help is grouped at the tag
+  # (vllm/utils/argparse_utils.py, FlexibleArgumentParser.format_help): the
+  # bare --help names the groups only, --help=<word> the arguments matching
+  # it, and --help=all the full help, where every flag is a line of its own.
+  # The first flag missing names the refusal, before the reference engine
+  # is stopped.
+  docker run --rm --entrypoint vllm "$IMAGE" bench serve --help=all > "$OUT/preflight/bench_client_help.txt" 2>&1 || refuse bench_client_absent
+  for flag in "${BENCH_FLAGS[@]}"; do
+    grep -q -E "^ *${flag}( |\$|\[)" "$OUT/preflight/bench_client_help.txt" \
+      || { f=${flag#--}; refuse "bench_client_no_flag_${f//-/_}"; }
+  done
   pass BENCH_CLIENT
   # The non-text lane's assets: a committed image of this repository, read
   # out of the image under test (the final stage copies the repository to
