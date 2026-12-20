@@ -1,0 +1,73 @@
+STUBS_ON_PATH: _OK
+== POS_GREEN: the whole runner, clean
+POS_GREEN: _OK
+POS_GREEN_STATE: _OK
+POS_GREEN_MOUNT: _OK
+== POS_DETERMINISTIC: a second run, the same bytes
+POS_DETERMINISTIC: _OK
+== NEG_IMAGE_UNSET: a required input missing
+NEG_IMAGE_UNSET: _OK
+== NEG_OUT_NOT_EMPTY: the leg directory holds a file
+NEG_OUT_NOT_EMPTY: _OK
+== NEG_IMAGE_MISSING: the image is absent
+NEG_IMAGE_MISSING: _OK
+== NEG_GPU_COUNT: one card
+NEG_GPU_COUNT: _OK
+== NEG_FORK_RUNNING: a fork container is already running
+NEG_FORK_RUNNING: _OK
+== NEG_REFERENCE_DOWN: the reference engine is not running
+NEG_REFERENCE_DOWN: _OK
+== NEG_REFERENCE_ID: the reference names another model
+NEG_REFERENCE_ID: _OK
+== NEG_POSTURE: an unknown posture name
+NEG_POSTURE: _OK
+== NEG_POLL_ZERO: a poll interval of zero
+NEG_POLL_ZERO: _OK
+== NEG_MODEL_ABSENT: a checkpoint without config.json
+NEG_MODEL_ABSENT: _OK
+== NEG_FLAG_DRIFT: the graph posture reports enforce_eager=True
+NEG_FLAG_DRIFT: _OK
+== NEG_DOCKER_RUN: the container runtime refuses the boot
+NEG_DOCKER_RUN: _OK
+== NEG_BOOT_TIMEOUT: the identity never answers
+NEG_BOOT_TIMEOUT: _OK
+== NEG_BOOT_EXITED: the container exits on its own
+NEG_BOOT_EXITED: _OK
+== NEG_GEN_EMPTY: a 200 with no text and no tokens
+NEG_GEN_EMPTY: _OK
+== NEG_SERVE_LOG: the serve log cannot be read
+NEG_SERVE_LOG: _OK
+== NEG_STOP_FAIL: the stop of a posture's container fails
+NEG_STOP_FAIL: _OK
+== NEG_REF_STOP_FAIL: the reference engine does not stop
+NEG_REF_STOP_FAIL: _OK
+== NEG_QUIESCE_STUCK: a card never frees its memory
+NEG_QUIESCE_STUCK: _OK
+== NEG_MEM_UNREADABLE: the device monitor's memory read fails
+NEG_MEM_UNREADABLE: _OK
+== NEG_PROBE_HANG: the probe never returns
+NEG_PROBE_HANG: _OK
+== NEG_PROBE_SHORT: the ladder stops before the cliff sizes
+NEG_PROBE_SHORT: _OK
+== NEG_KERNEL_DELTA: a GPU fault in the kernel log during the leg
+NEG_KERNEL_DELTA: _OK
+== NEG_DMESG_UNREADABLE: the kernel log cannot be read
+NEG_DMESG_UNREADABLE: _OK
+== NEG_TOOLCHAIN: the toolchain listing fails
+NEG_TOOLCHAIN: _OK
+== NEG_RESTORE_FAIL: the restore command fails
+NEG_RESTORE_FAIL: _OK
+== NEG_RESTORE_ID: the restore returns 0 but the identity is absent
+NEG_RESTORE_ID: _OK
+== NEG_REF_GEN_EMPTY: the restored reference answers an empty generation
+NEG_REF_GEN_EMPTY: _OK
+== CHAIN_CONTINUE: the chain leaves the last engine up
+CHAIN_CONTINUE: _OK
+== DEFECT_SEEN: a runner without the generation gate's checks is seen
+DEFECT_SEEN: _OK
+== DEFECT_MEM_FLOAT: a runner that prints the monitor's fraction untruncated is seen
+DEFECT_MEM_FLOAT: _OK
+== DEFECT_NO_MOUNT: a runner that serves a model path no mount covers is seen
+DEFECT_NO_MOUNT: _OK
+DEFECT_NO_MOUNT_LINE: _OK
+TWIN: 38 ok, 0 failed

@@ -1,0 +1,37 @@
+(MainProcess pid=1) ERROR 12-19 19:59:03 [repo_utils.py:126] Error retrieving file list: Repo id must be in the form 'repo_name' or 'namespace/repo_name': '/models/qwen3.8-27b'. Use `repo_type` argument if needed., retrying 1 of 2
+(MainProcess pid=1) ERROR 12-19 19:59:05 [repo_utils.py:124] Error retrieving file list: Repo id must be in the form 'repo_name' or 'namespace/repo_name': '/models/qwen3.8-27b'. Use `repo_type` argument if needed.
+(MainProcess pid=1) ERROR 12-19 19:59:05 [repo_utils.py:189] Error retrieving file list. Please ensure your `model_name_or_path``repo_type`, `token` and `revision` arguments are correctly set. Returning an empty list.
+Traceback (most recent call last):
+  File "/opt/venv/bin/vllm", line 10, in <module>
+    sys.exit(main())
+             ~~~~^^
+  File "/opt/venv/lib/python3.14/site-packages/vllm/entrypoints/cli/main.py", line 114, in main
+    cmd.validate(args)
+    ~~~~~~~~~~~~^^^^^^
+  File "/opt/venv/lib/python3.14/site-packages/vllm/entrypoints/cli/serve.py", line 178, in validate
+    select_frontend(args, headless=starts_headless(args))
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/venv/lib/python3.14/site-packages/vllm/entrypoints/launchers/frontend_selection.py", line 263, in select_frontend
+    decision = resolve_frontend(args)
+  File "/opt/venv/lib/python3.14/site-packages/vllm/entrypoints/launchers/frontend_selection.py", line 219, in resolve_frontend
+    facts = lookup_model_facts(args)
+  File "/opt/venv/lib/python3.14/site-packages/vllm/entrypoints/launchers/frontend_selection.py", line 92, in lookup_model_facts
+    model_config = AsyncEngineArgs.from_cli_args(args).create_model_config()
+  File "/opt/venv/lib/python3.14/site-packages/vllm/engine/arg_utils.py", line 2085, in create_model_config
+    return ModelConfig(
+        model=self.model,
+    ...<74 lines>...
+        renderer_num_workers=self.renderer_num_workers,
+    )
+  File "/opt/venv/lib/python3.14/site-packages/pydantic/_internal/_dataclasses.py", line 121, in __init__
+    s.__pydantic_validator__.validate_python(ArgsKwargs(args, kwargs), self_instance=s)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+pydantic_core._pydantic_core.ValidationError: 1 validation error for ModelConfig
+  Value error, Invalid repository ID or local directory specified: '/models/qwen3.8-27b'.
+Please verify the following requirements:
+1. Provide a valid Hugging Face repository ID.
+2. Specify a local directory that contains a recognized configuration file.
+   - For Hugging Face models: ensure the presence of a 'config.json'.
+   - For Mistral models: ensure the presence of a 'params.json'.
+ [type=value_error, input_value=ArgsKwargs((), {'model': ...rer_num_workers': None}), input_type=ArgsKwargs]
+    For further information visit https://errors.pydantic.dev/2.13/v/value_error

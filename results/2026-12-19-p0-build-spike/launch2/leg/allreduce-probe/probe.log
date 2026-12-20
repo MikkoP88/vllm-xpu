@@ -1,0 +1,20 @@
+W1219 20:20:51.540000 1 torch/distributed/run.py:982] 
+W1219 20:20:51.540000 1 torch/distributed/run.py:982] *****************************************
+W1219 20:20:51.540000 1 torch/distributed/run.py:982] Setting OMP_NUM_THREADS environment variable for each process to be 1 in default, to avoid your system being overloaded, please further tune the variable for optimal performance in your application as needed. 
+W1219 20:20:51.540000 1 torch/distributed/run.py:982] *****************************************
+PROBE torch=2.15.0+xpu oneccl=2022.1.2 world_size=2
+2026:12:19-20:20:54:   71 |CCL_WARN| did not find MPI-launcher specific variables, switch to ATL/OFI, to force enable ATL/MPI set CCL_ATL_TRANSPORT=mpi
+2026:12:19-20:20:54:   71 |CCL_WARN| could not get local_idx/count from environment variables, trying to get them from ATL
+2026:12:19-20:20:54:   72 |CCL_WARN| did not find MPI-launcher specific variables, switch to ATL/OFI, to force enable ATL/MPI set CCL_ATL_TRANSPORT=mpi
+2026:12:19-20:20:54:   72 |CCL_WARN| could not get local_idx/count from environment variables, trying to get them from ATL
+2026:12:19-20:20:56:   71:[0] |CCL_WARN| topology recognition shows PCIe connection between devices. If this is not correct, you can disable topology recognition, with CCL_TOPO_FABRIC_VERTEX_CONNECTION_CHECK=0. This will assume XeLinks across devices
+ALLREDUCE mib=1 sec_per_iter=0.000126 correct=1
+ALLREDUCE mib=4 sec_per_iter=0.000480 correct=1
+ALLREDUCE mib=16 sec_per_iter=0.001748 correct=1
+ALLREDUCE mib=20 sec_per_iter=0.002152 correct=1
+ALLREDUCE mib=24 sec_per_iter=0.002578 correct=1
+ALLREDUCE mib=32 sec_per_iter=0.003431 correct=1
+ALLREDUCE mib=64 sec_per_iter=0.006828 correct=1
+ALLREDUCE mib=128 sec_per_iter=0.013629 correct=1
+/opt/venv/lib/python3.14/site-packages/torch/distributed/c10d_logger.py:83: UserWarning: barrier(): using the device under current context. You can specify `device_id` in `init_process_group` to mute this warning.
+  return func(*args, **kwargs)

@@ -1,0 +1,31 @@
+2026-12-19T23:18:45Z preflight done
+2026-12-19T23:20:47Z reference stopped
+2026-12-19T23:21:49Z qwen3.8-27b-fp8_tp2_eager docker_run
+2026-12-19T23:24:11Z qwen3.8-27b-fp8_tp2_eager booted
+2026-12-19T23:24:28Z qwen3.8-27b-fp8_tp2_eager generation rc=0
+2026-12-19T23:24:37Z qwen3.8-27b-fp8_tp2_eager stopped
+2026-12-19T23:25:40Z qwen3.8-27b-fp8_tp2_graph_autolen docker_run
+2026-12-19T23:28:48Z qwen3.8-27b-fp8_tp2_graph_autolen booted
+2026-12-19T23:28:50Z qwen3.8-27b-fp8_tp2_graph_autolen generation rc=0
+2026-12-19T23:29:00Z qwen3.8-27b-fp8_tp2_graph_autolen stopped
+2026-12-19T23:30:03Z qwen4-35b-a3b-fp8_tp2_autolen docker_run
+2026-12-19T23:35:06Z qwen4-35b-a3b-fp8_tp2_autolen booted
+2026-12-19T23:35:09Z qwen4-35b-a3b-fp8_tp2_autolen generation rc=0
+2026-12-19T23:35:19Z qwen4-35b-a3b-fp8_tp2_autolen stopped
+2026-12-19T23:36:21Z qwen4-35b-a3b-fp8_tp2_eager_autolen docker_run
+2026-12-19T23:39:29Z qwen4-35b-a3b-fp8_tp2_eager_autolen booted
+2026-12-19T23:40:14Z qwen4-35b-a3b-fp8_tp2_eager_autolen generation rc=0
+2026-12-19T23:40:24Z qwen4-35b-a3b-fp8_tp2_eager_autolen stopped
+2026-12-19T23:41:27Z qwen4-35b-a3b-fp8_tp2_gmu0.96_maxseqs32_autolen docker_run
+2026-12-19T23:48:06Z qwen4-35b-a3b-fp8_tp2_gmu0.96_maxseqs32_autolen booted
+2026-12-19T23:48:07Z qwen4-35b-a3b-fp8_tp2_gmu0.96_maxseqs32_autolen generation rc=0
+2026-12-19T23:48:17Z qwen4-35b-a3b-fp8_tp2_gmu0.96_maxseqs32_autolen stopped
+2026-12-19T23:49:20Z gemma-4-31b_tp2_onlinefp8 docker_run
+2026-12-19T23:52:07Z gemma-4-31b_tp2_onlinefp8 booted
+2026-12-19T23:52:15Z gemma-4-31b_tp2_onlinefp8 generation rc=0
+2026-12-19T23:52:23Z gemma-4-31b_tp2_onlinefp8 stopped
+2026-12-19T23:53:26Z allreduce probe start
+2026-12-19T23:53:37Z allreduce probe rc=0
+2026-12-19T23:54:40Z restore start
+2026-12-20T00:03:11Z restore rc=0
+2026-12-20T00:03:12Z close done

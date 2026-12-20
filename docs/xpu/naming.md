@@ -178,7 +178,7 @@ outside this table.
 | `skinny_m.py` | the kernels package, `vllm-xpu-kernels` | measured gap only |
 | `esimd_fa/` | `vllm/v1/attention/backends/flash_attn.py` with the kernels package's SYCL attention | retire unless a measured gap |
 | dtype name `mxk8v4` | the `CacheDType` pattern `turboquant_k8v4` | `mx_k8v4` |
-| `ARC_MODEL`, `ARC_GRAPH`, `ARC_SPEC`, `ARC_FP8`, `ARC_QUANT` (runner knobs) | the engine arguments themselves | scripts pass `--model`, `--kv-cache-dtype`, `--quantization` (the online FP8 lane as `fp8_per_tensor`; `fp8` raises at the tag), `--speculative-config`, `--compilation-config` |
+| `ARC_MODEL`, `ARC_GRAPH`, `ARC_SPEC`, `ARC_FP8`, `ARC_QUANT` (runner knobs) | the engine arguments themselves | scripts pass `--model`, `--kv-cache-dtype`, `--quantization` (the online FP8 lane as `fp8_per_tensor`; `fp8` is deprecated at the tag and resolves to it with a warning), `--speculative-config`, `--compilation-config` |
 | images `vllm-arc:<tag>-...`, containers `arc-<leg>` | upstream image naming `vllm/vllm-openai-xpu:<tag>` and `vllm/vllm:<tag>-xpu` (`docs/deployment/docker.md`) | `vllm-xpu:<tag>-<sha8>`, container `vllm-xpu-<leg>` |
 | lane codes `m8`, `m4`, `mk`, `m8g`, ... | none needed: a posture is its flags | banks and ledgers name postures by their flag values (`kv=fp8_e4m3`, `quant=mxfp8`, `mtp=3`) |
 

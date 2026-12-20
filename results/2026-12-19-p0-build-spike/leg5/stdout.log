@@ -1,0 +1,54 @@
+GPU_COUNT_OK n=2
+REFERENCE_IDENTITY_OK
+MODEL_qwen3.8-27b-fp8_tp2_eager_OK
+MODEL_qwen3.8-27b-fp8_tp2_graph_autolen_OK
+MODEL_qwen4-35b-a3b-fp8_tp2_autolen_OK
+MODEL_qwen4-35b-a3b-fp8_tp2_eager_autolen_OK
+MODEL_qwen4-35b-a3b-fp8_tp2_gmu0.96_maxseqs32_autolen_OK
+MODEL_gemma-4-31b_tp2_onlinefp8_OK
+PREFLIGHT_OK
+REFERENCE_STOP_OK
+QUIESCE_qwen3.8-27b-fp8_tp2_eager_OK
+BOOT_qwen3.8-27b-fp8_tp2_eager_OK
+GENERATE_qwen3.8-27b-fp8_tp2_eager_OK n_ok=1
+POSTURE_FLAGS_qwen3.8-27b-fp8_tp2_eager_OK
+GRAPH_MODE_qwen3.8-27b-fp8_tp2_eager version=v0.36.0rc2.dev10+g0a987f57c enforce_eager=True cudagraph_mode=NONE use_breakable_cudagraph=True kv_cache_dtype=auto
+STOP_qwen3.8-27b-fp8_tp2_eager_OK
+QUIESCE_qwen3.8-27b-fp8_tp2_graph_autolen_OK
+BOOT_qwen3.8-27b-fp8_tp2_graph_autolen_OK
+GENERATE_qwen3.8-27b-fp8_tp2_graph_autolen_OK n_ok=1
+POSTURE_FLAGS_qwen3.8-27b-fp8_tp2_graph_autolen_OK
+GRAPH_MODE_qwen3.8-27b-fp8_tp2_graph_autolen version=v0.36.0rc2.dev10+g0a987f57c enforce_eager=False cudagraph_mode=FULL_AND_PIECEWISE use_breakable_cudagraph=True kv_cache_dtype=auto
+STOP_qwen3.8-27b-fp8_tp2_graph_autolen_OK
+QUIESCE_qwen4-35b-a3b-fp8_tp2_autolen_OK
+BOOT_qwen4-35b-a3b-fp8_tp2_autolen_OK
+GENERATE_qwen4-35b-a3b-fp8_tp2_autolen_OK n_ok=1
+POSTURE_FLAGS_qwen4-35b-a3b-fp8_tp2_autolen_OK
+GRAPH_MODE_qwen4-35b-a3b-fp8_tp2_autolen version=v0.36.0rc2.dev10+g0a987f57c enforce_eager=False cudagraph_mode=FULL_AND_PIECEWISE use_breakable_cudagraph=True kv_cache_dtype=auto
+STOP_qwen4-35b-a3b-fp8_tp2_autolen_OK
+QUIESCE_qwen4-35b-a3b-fp8_tp2_eager_autolen_OK
+BOOT_qwen4-35b-a3b-fp8_tp2_eager_autolen_OK
+GENERATE_qwen4-35b-a3b-fp8_tp2_eager_autolen_OK n_ok=1
+POSTURE_FLAGS_qwen4-35b-a3b-fp8_tp2_eager_autolen_OK
+GRAPH_MODE_qwen4-35b-a3b-fp8_tp2_eager_autolen version=v0.36.0rc2.dev10+g0a987f57c enforce_eager=True cudagraph_mode=NONE use_breakable_cudagraph=True kv_cache_dtype=auto
+STOP_qwen4-35b-a3b-fp8_tp2_eager_autolen_OK
+QUIESCE_qwen4-35b-a3b-fp8_tp2_gmu0.96_maxseqs32_autolen_OK
+BOOT_qwen4-35b-a3b-fp8_tp2_gmu0.96_maxseqs32_autolen_OK
+GENERATE_qwen4-35b-a3b-fp8_tp2_gmu0.96_maxseqs32_autolen_OK n_ok=1
+POSTURE_FLAGS_qwen4-35b-a3b-fp8_tp2_gmu0.96_maxseqs32_autolen_OK
+GRAPH_MODE_qwen4-35b-a3b-fp8_tp2_gmu0.96_maxseqs32_autolen version=v0.36.0rc2.dev10+g0a987f57c enforce_eager=False cudagraph_mode=FULL_AND_PIECEWISE use_breakable_cudagraph=True kv_cache_dtype=auto
+STOP_qwen4-35b-a3b-fp8_tp2_gmu0.96_maxseqs32_autolen_OK
+QUIESCE_gemma-4-31b_tp2_onlinefp8_OK
+BOOT_gemma-4-31b_tp2_onlinefp8_OK
+GENERATE_gemma-4-31b_tp2_onlinefp8_OK n_ok=1
+POSTURE_FLAGS_gemma-4-31b_tp2_onlinefp8_OK
+GRAPH_MODE_gemma-4-31b_tp2_onlinefp8 version=v0.36.0rc2.dev10+g0a987f57c enforce_eager=True cudagraph_mode=NONE use_breakable_cudagraph=False kv_cache_dtype=auto
+STOP_gemma-4-31b_tp2_onlinefp8_OK
+QUIESCE_ALLREDUCE_PROBE_OK
+ALLREDUCE_PROBE_OK sizes=8
+ALLREDUCE_CLIFF_OK n_ge20mib=5
+KERNEL_EVENTS_OK delta=0
+QUIESCE_CLOSE_OK
+REFERENCE_RESTORED_OK
+REFERENCE_GENERATION_OK n_ok=1
+RUNNER_SUMMARY ok=47 fail=0

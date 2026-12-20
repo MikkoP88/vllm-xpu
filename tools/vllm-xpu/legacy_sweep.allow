@@ -13,3 +13,13 @@ arc pro
 # blocks of recipes/models/*.yaml)
 arc_pro_b60
 arc_pro_b70
+# A leg's preflight census: the device's own name as the monitor prints it,
+# in its registered-mark form (the phrase above does not cover it)
+results/.*/preflight/gpus\.csv	Intel\(R\) [A]rc\(TM\) Pro	the device's own name as the monitor prints it
+# Upstream's build output names what it configures and compiles: UCX's own
+# UCT driver directory in the configure lines, in make's directory lines and
+# in its "Making ... in <directory>" recursion lines that name the leaf alone,
+# a Rust crate in the cargo lines (the build spike's build log; the full
+# 17-line census of the staged log, not the first lines read)
+results/.*/build\.log	uct/g[a]udi|GA[U]DI not found|Making (all|install) in g[a]udi	UCX's own UCT driver name in upstream's configure and make output
+results/.*/build\.log	[a]rc-swap v[0-9]	the Rust crate's name in upstream's cargo output

@@ -1,0 +1,5 @@
+version=v0.36.0rc2.dev10+g0a987f57c
+enforce_eager=False
+cudagraph_mode=FULL_AND_PIECEWISE
+use_breakable_cudagraph=True
+kv_cache_dtype=auto

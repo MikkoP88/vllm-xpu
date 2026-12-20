@@ -1,0 +1,13 @@
+image=vllm-xpu:v0.36.0rc1-0a987f57
+model=/models/qwen4-35b-a3b-fp8
+endpoint=chat
+enforce_eager_expected=False
+args:
+--tensor-parallel-size
+2
+--trust-remote-code
+--enable-prefix-caching
+--max-model-len
+auto
+env:
+VLLM_USE_RUST_FRONTEND=1
