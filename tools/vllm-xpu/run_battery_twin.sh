@@ -48,6 +48,13 @@
 #   POS_MEDIA_FIRST  the asset-order pin, proven both ways
 #   POS_REASONING_FIELD an answer whole in the chat protocol's "reasoning"
 #                      field is a real generation
+#   POS_REFERENCE      the three gemma postures, the -it one named through
+#                      VLLM_TEST_XPU_POSTURES: its non-text answers are
+#                      descriptions, every posture's control recorded
+#   POS_CONTROL_LOOP   a base gemma posture's text-only control answers a
+#                      loop: recorded, the lane green
+#   NEG_DESCRIBE_LOOP  the -it posture's image answer is a loop: red
+#   NEG_DESCRIBE_SAME  the -it posture's two answers are one text: red
 #   NEG_IMAGE_UNSET    a required input missing: refused, device untouched
 #   NEG_OUT_NOT_EMPTY  the leg directory holds a file
 #   NEG_IMAGE_MISSING  the image is absent
@@ -113,6 +120,8 @@
 #   DEFECT_REASONING_FIELD a copy of the runner whose text filter reads
 #                      "content" and "reasoning_content" only judges that
 #                      answer empty
+#   DEFECT_NO_LOOP_CHECK a copy of the runner whose description verdict
+#                      never names a loop passes the looping answer
 #   DEFECT_NO_WINDOW   a copy of the runner whose published posture names
 #                      no window boots green over the stubs; the argument
 #                      census alone sees it
@@ -491,11 +500,17 @@ case "$url" in
       # the stock server's own answer to a template-less tokenizer (the
       # third host leg's gemma image_url_response.json, byte for byte)
       code=400; body='{"error":{"message":"As of transformers v4.44, default chat template is no longer allowed, so you must provide a chat template if the tokenizer does not define one.","type":"BadRequestError","param":null,"code":400}}'
+    # the non-text lane of the reference posture is judged as descriptions;
+    # the knobs below are the answers that judgement exists for -- a loop,
+    # two answers that are one text -- and the loop a base posture's
+    # text-only control answers (the fourth host leg's shape, in ASCII)
     elif [[ "$body" == *'"image_url"'* ]]; then
       if knob nontext_fail_image; then code=400; body='{"error":{"message":"The chat template is not set on this tokenizer; the server needs --chat-template.","type":"BadRequestError","param":null,"code":400}}'
+      elif knob nontext_loop; then body='{"choices":[{"message":{"content":"thought Xthought Xthought Xthought Xthought Xthought Xthought Xthought Xthought Xthought Xthought Xthought Xthought Xthought Xthought Xthought Xthought Xthought Xthought Xthought Xthought Xthought Xthought Xthought Xthought Xthought Xthought Xthought Xthought Xthought Xthought Xthought Xthought Xthought Xthought Xthought Xthought Xthought Xthought Xthought Xthought Xthought Xthought X","reasoning_content":""},"finish_reason":"length"}],"usage":{"completion_tokens":128}}'
       else body='{"choices":[{"message":{"content":"A diagram of an attention block.","reasoning_content":""}}],"usage":{"completion_tokens":8}}'; fi
     elif [[ "$body" == *'"video_url"'* ]]; then
       if knob nontext_fail_video; then code=400; body='{"error":{"message":"The chat template is not set on this tokenizer; the server needs --chat-template.","type":"BadRequestError","param":null,"code":400}}'
+      elif knob nontext_same; then body='{"choices":[{"message":{"content":"A diagram of an attention block.","reasoning_content":""}}],"usage":{"completion_tokens":8}}'
       else body='{"choices":[{"message":{"content":"A grey rectangle moving right.","reasoning_content":""}}],"usage":{"completion_tokens":7}}'; fi
     elif [[ "$body" == *'"response_format":{"type":"json_schema"'* || "$body" == *'"structured_outputs":{"regex"'* || "$body" == *'"structured_outputs":{"choice"'* ]]; then
       # the guided-output lane: a grammar constrains the answer, the compact
@@ -522,6 +537,7 @@ case "$url" in
     elif [[ "$body" == *'"enable_thinking":true'* ]]; then
       if knob thinking_empty; then body='{"choices":[{"message":{"content":"","reasoning":""}}],"usage":{"completion_tokens":0}}'
       else body='{"choices":[{"message":{"content":"The third one is 3.","reasoning":"the sequence"}}],"usage":{"completion_tokens":12}}'; fi
+    elif knob control_loop; then body='{"choices":[{"message":{"content":"thought Xthought Xthought Xthought Xthought Xthought Xthought Xthought Xthought Xthought Xthought Xthought Xthought Xthought Xthought Xthought Xthought Xthought Xthought Xthought Xthought Xthought Xthought Xthought Xthought Xthought Xthought Xthought Xthought Xthought Xthought Xthought Xthought Xthought Xthought Xthought Xthought Xthought Xthought Xthought Xthought Xthought Xthought X","reasoning_content":""},"finish_reason":"length"}],"usage":{"completion_tokens":128}}'
     else body='{"choices":[{"message":{"content":"2, 3, 5 done.","reasoning_content":""}}],"usage":{"completion_tokens":8}}'; fi
     ;;
   */v1/completions)
@@ -589,12 +605,15 @@ EOF
 # The checkpoints: config.json, one weight shard, the tokenizer files.
 mk_models() {
   local d
-  for d in qwen3.8-27b-fp8 qwen4-35b-a3b-fp8 gemma4-31b; do
+  for d in qwen3.8-27b-fp8 qwen4-35b-a3b-fp8 gemma4-31b gemma4-31b-it; do
     mkdir -p "$MODELS/$d"
     printf '{"architectures":["StubForCausalLM"],"model_type":"stub"}\n' >"$MODELS/$d/config.json"
     printf 'stub\n' >"$MODELS/$d/model.safetensors"
     printf '{}\n' >"$MODELS/$d/tokenizer_config.json"
   done
+  # the instruction-tuned release ships the canonical chat template file;
+  # the base release ships none (the host-model census)
+  printf 'stub template\n' >"$MODELS/gemma4-31b-it/chat_template.jinja"
 }
 
 # The serve log each stub engine answers with: the configuration line the
@@ -624,6 +643,7 @@ mk_state() {  # a fresh state: the reference engine up, the canned log of every 
     canned_log "qwen4-35b-a3b-fp8_tp2_target-$b" "/models/qwen4-35b-a3b-fp8" False PIECEWISE fp8 mtp
     canned_log "gemma-4-31b_tp2_published-$b" "/models/gemma4-31b" True NONE auto none
     canned_log "gemma-4-31b_tp2_target-$b" "/models/gemma4-31b" True NONE fp8 none
+    canned_log "gemma-4-31b-it_tp2_published-$b" "/models/gemma4-31b-it" True NONE auto none
   done
 }
 
@@ -721,6 +741,7 @@ Q4P=qwen4-35b-a3b-fp8_tp2_published
 Q4T=qwen4-35b-a3b-fp8_tp2_target
 GMP=gemma-4-31b_tp2_published
 GMT=gemma-4-31b_tp2_target
+GMI=gemma-4-31b-it_tp2_published
 NONE=NONE
 PIECEWISE=PIECEWISE
 # the defect copies derive from the bytes under test, --script's included
@@ -742,7 +763,7 @@ REFERENCE_STOP_OK
 QUIESCE_${Q38P}-a_OK
 BOOT_${Q38P}-a_OK
 OUTPUT_BATTERY_${Q38P}-a_OK n_ok=17
-NONTEXT_${Q38P}-a_OK n_ok=2
+NONTEXT_${Q38P}-a_OK n_ok=2 loop=0,0 same=0
 POSTURE_FLAGS_${Q38P}-a_OK
 ENGINE_CONFIG_${Q38P}-a version=v0.36.0rc1 enforce_eager=True cudagraph_mode=${NONE} use_breakable_cudagraph=None kv_cache_dtype=auto speculative=mtp:3
 STRUCTURED_OUTPUTS_${Q38P}-a backend=auto disable_any_whitespace=False
@@ -768,7 +789,7 @@ STOP_${Q38P}-b_OK
 QUIESCE_${Q38T}-a_OK
 BOOT_${Q38T}-a_OK
 OUTPUT_BATTERY_${Q38T}-a_OK n_ok=17
-NONTEXT_${Q38T}-a_OK n_ok=2
+NONTEXT_${Q38T}-a_OK n_ok=2 loop=0,0 same=0
 POSTURE_FLAGS_${Q38T}-a_OK
 ENGINE_CONFIG_${Q38T}-a version=v0.36.0rc1 enforce_eager=False cudagraph_mode=${PIECEWISE} use_breakable_cudagraph=None kv_cache_dtype=fp8 speculative=mtp:3
 STRUCTURED_OUTPUTS_${Q38T}-a backend=auto disable_any_whitespace=False
@@ -794,7 +815,7 @@ STOP_${Q38T}-b_OK
 QUIESCE_${Q4P}-a_OK
 BOOT_${Q4P}-a_OK
 OUTPUT_BATTERY_${Q4P}-a_OK n_ok=17
-NONTEXT_${Q4P}-a_OK n_ok=2
+NONTEXT_${Q4P}-a_OK n_ok=2 loop=0,0 same=0
 POSTURE_FLAGS_${Q4P}-a_OK
 ENGINE_CONFIG_${Q4P}-a version=v0.36.0rc1 enforce_eager=False cudagraph_mode=${PIECEWISE} use_breakable_cudagraph=None kv_cache_dtype=auto speculative=none
 STRUCTURED_OUTPUTS_${Q4P}-a backend=auto disable_any_whitespace=False
@@ -820,7 +841,7 @@ STOP_${Q4P}-b_OK
 QUIESCE_${Q4T}-a_OK
 BOOT_${Q4T}-a_OK
 OUTPUT_BATTERY_${Q4T}-a_OK n_ok=17
-NONTEXT_${Q4T}-a_OK n_ok=2
+NONTEXT_${Q4T}-a_OK n_ok=2 loop=0,0 same=0
 POSTURE_FLAGS_${Q4T}-a_OK
 ENGINE_CONFIG_${Q4T}-a version=v0.36.0rc1 enforce_eager=False cudagraph_mode=${PIECEWISE} use_breakable_cudagraph=None kv_cache_dtype=fp8 speculative=mtp:3
 STRUCTURED_OUTPUTS_${Q4T}-a backend=auto disable_any_whitespace=False
@@ -846,7 +867,7 @@ STOP_${Q4T}-b_OK
 QUIESCE_${GMP}-a_OK
 BOOT_${GMP}-a_OK
 OUTPUT_BATTERY_${GMP}-a_OK n_ok=16
-NONTEXT_${GMP}-a_OK n_ok=2
+NONTEXT_${GMP}-a_OK n_ok=2 loop=0,0 same=0
 POSTURE_FLAGS_${GMP}-a_OK
 ENGINE_CONFIG_${GMP}-a version=v0.36.0rc1 enforce_eager=True cudagraph_mode=${NONE} use_breakable_cudagraph=None kv_cache_dtype=auto speculative=none
 STRUCTURED_OUTPUTS_${GMP}-a backend=auto disable_any_whitespace=False
@@ -872,7 +893,7 @@ STOP_${GMP}-b_OK
 QUIESCE_${GMT}-a_OK
 BOOT_${GMT}-a_OK
 OUTPUT_BATTERY_${GMT}-a_OK n_ok=16
-NONTEXT_${GMT}-a_OK n_ok=2
+NONTEXT_${GMT}-a_OK n_ok=2 loop=0,0 same=0
 POSTURE_FLAGS_${GMT}-a_OK
 ENGINE_CONFIG_${GMT}-a version=v0.36.0rc1 enforce_eager=True cudagraph_mode=${NONE} use_breakable_cudagraph=None kv_cache_dtype=fp8 speculative=none
 STRUCTURED_OUTPUTS_${GMT}-a backend=auto disable_any_whitespace=False
@@ -1135,6 +1156,24 @@ media_first() {  # media_first <request> <part>: status 0 when the part is conte
 }
 media_first "$LEG/$Q4T/a/nontext/image_url_request.json" image_url || { echo "POS_GREEN_FILES: FAIL -- the image request does not lead with the asset"; files_ok=0; }
 media_first "$LEG/$Q4T/a/nontext/video_url_request.json" video_url || { echo "POS_GREEN_FILES: FAIL -- the video request does not lead with the asset"; files_ok=0; }
+# the shape of every non-text answer is recorded; the text-only control
+# rides the postures that pass a chat template (the gemma postures) and
+# no other
+check_n "qwen4 target non-text shape lines" 2 "$(wc -l <"$LEG/$Q4T/a/nontext/answers.txt")"
+check_n "gemma published non-text shape lines" 3 "$(wc -l <"$LEG/$GMP/a/nontext/answers.txt")"
+check_n "gemma target non-text shape lines" 3 "$(wc -l <"$LEG/$GMT/a/nontext/answers.txt")"
+for name in $Q38P $Q38T $Q4P $Q4T; do
+  if [ -e "$LEG/$name/a/nontext/control.txt" ]; then echo "POS_GREEN_FILES: FAIL -- $name took the text-only control"; files_ok=0; fi
+done
+for name in $GMP $GMT; do
+  for shape in 'image chars=32 period=32 loop=0 tokens=8 finish=none' 'video chars=30 period=30 loop=0 tokens=7 finish=none' \
+    'control chars=13 period=13 loop=0 tokens=8 finish=none'; do
+    grep -qxF -- "$shape" "$LEG/$name/a/nontext/answers.txt" || { echo "POS_GREEN_FILES: FAIL -- $name's answers.txt lacks: $shape"; files_ok=0; }
+  done
+  # the control's own file is the shape without the line's prefix (the
+  # runner joins the prefix at answers.txt)
+  grep -qxF -- 'chars=13 period=13 loop=0 tokens=8 finish=none' "$LEG/$name/a/nontext/control.txt" || { echo "POS_GREEN_FILES: FAIL -- $name's control.txt differs"; files_ok=0; }
+done
 grep -qx 'speculative=mtp:3' "$LEG/$Q4T/a/config_census.txt" || { echo "POS_GREEN_FILES: FAIL -- the qwen4 target census names no mtp:3"; files_ok=0; }
 grep -qx 'kv_cache_dtype=fp8' "$LEG/$GMT/a/config_census.txt" || { echo "POS_GREEN_FILES: FAIL -- the gemma target census names no fp8"; files_ok=0; }
 grep -q '"max_model_len":262144' "$LEG/$Q4T/b/identity.json" || { echo "POS_GREEN_FILES: FAIL -- the identity carries no window"; files_ok=0; }
@@ -1318,7 +1357,7 @@ mk_state reference-model
 canned_log "$Q4P-a" /models/qwen4-35b-a3b-fp8 False PIECEWISE auto mtp
 run spec_drift
 expect NEG_SPEC_DRIFT 1 "POSTURE_FLAGS_${Q4P}-a: FAIL enforce_eager=False expected=False kv_cache_dtype=auto expected=auto speculative=mtp:3 expected=none structured_outputs=auto expected=auto disable_any_whitespace=False expected=False" \
-  'RUNNER_SUMMARY ok=120 fail=1' "NONTEXT_${Q4P}-a_OK n_ok=2"
+  'RUNNER_SUMMARY ok=120 fail=1' "NONTEXT_${Q4P}-a_OK n_ok=2 loop=0,0 same=0"
 
 echo "== NEG_DOCKER_RUN: the container runtime refuses the boot"
 mk_state reference-model
@@ -1356,7 +1395,7 @@ mk_state reference-model
 echo "$Q38T-a" >"$ST/gen_fail"
 run battery_empty
 expect NEG_BATTERY_EMPTY 1 "OUTPUT_BATTERY_${Q38T}-a: FAIL n_ok=0 of 17 first=prompt00_greedy.empty_text tokens=0" \
-  "NONTEXT_${Q38T}-a: FAIL n_ok=0 of 2 image=empty_text tokens=0 video=empty_text tokens=0" \
+  "NONTEXT_${Q38T}-a: FAIL n_ok=0 of 2 image=empty_text tokens=0 video=empty_text tokens=0 loop=0,0 same=0" \
   'RUNNER_SUMMARY ok=119 fail=2' "POSTURE_FLAGS_${Q38T}-a_OK" "STOP_${Q38T}-a_OK" 'REFERENCE_RESTORED_OK'
 
 echo "== NEG_SAMPLED_FAIL: the sampled face is refused"
@@ -1364,14 +1403,14 @@ mk_state reference-model
 echo "$Q38P-a" >"$ST/sampled_fail"
 run sampled_fail
 expect NEG_SAMPLED_FAIL 1 "OUTPUT_BATTERY_${Q38P}-a: FAIL n_ok=9 of 17 first=prompt00_sampled.http_400" \
-  'RUNNER_SUMMARY ok=120 fail=1' "NONTEXT_${Q38P}-a_OK n_ok=2"
+  'RUNNER_SUMMARY ok=120 fail=1' "NONTEXT_${Q38P}-a_OK n_ok=2 loop=0,0 same=0"
 
 echo "== NEG_THINKING_EMPTY: the thinking face answers empty"
 mk_state reference-model
 echo "$Q38P-a" >"$ST/thinking_empty"
 run thinking_empty
 expect NEG_THINKING_EMPTY 1 "OUTPUT_BATTERY_${Q38P}-a: FAIL n_ok=16 of 17 first=prompt03_thinking.empty_text tokens=0" \
-  'RUNNER_SUMMARY ok=120 fail=1' "NONTEXT_${Q38P}-a_OK n_ok=2"
+  'RUNNER_SUMMARY ok=120 fail=1' "NONTEXT_${Q38P}-a_OK n_ok=2 loop=0,0 same=0"
 
 echo "== NEG_NONTEXT_IMAGE: the image request is refused; the server's reason kept"
 # a knob on the qwen4 published engine refuses the image: the lane is red
@@ -1380,7 +1419,7 @@ echo "== NEG_NONTEXT_IMAGE: the image request is refused; the server's reason ke
 mk_state reference-model
 echo "$Q4P-a" >"$ST/nontext_fail_image"
 run nontext_image
-expect NEG_NONTEXT_IMAGE 1 "NONTEXT_${Q4P}-a: FAIL n_ok=1 of 2 image=http_400" 'RUNNER_SUMMARY ok=120 fail=1' \
+expect NEG_NONTEXT_IMAGE 1 "NONTEXT_${Q4P}-a: FAIL n_ok=1 of 2 image=http_400 loop=0,0 same=0" 'RUNNER_SUMMARY ok=120 fail=1' \
   "OUTPUT_BATTERY_${Q4P}-a_OK n_ok=17"
 if grep -q 'chat template' "$LEG/$Q4P/a/nontext/image_url_response.json"; then
   echo "NEG_NONTEXT_IMAGE_CAUSE: _OK"
@@ -1394,7 +1433,7 @@ echo "== NEG_NONTEXT_VIDEO: the video request is refused"
 mk_state reference-model
 echo "$Q4P-a" >"$ST/nontext_fail_video"
 run nontext_video
-expect NEG_NONTEXT_VIDEO 1 "NONTEXT_${Q4P}-a: FAIL n_ok=1 of 2 video=http_400" 'RUNNER_SUMMARY ok=120 fail=1'
+expect NEG_NONTEXT_VIDEO 1 "NONTEXT_${Q4P}-a: FAIL n_ok=1 of 2 video=http_400 loop=0,0 same=0" 'RUNNER_SUMMARY ok=120 fail=1'
 
 echo "== NEG_SERVE_LOG: the serve log cannot be read"
 mk_state reference-model
@@ -1561,7 +1600,183 @@ echo "== POS_REASONING_FIELD: an answer whole in the reasoning field is a real g
 mk_state reference-model
 echo "$Q4P-a" >"$ST/gen_reasoning"
 run reasoning_field
-expect POS_REASONING_FIELD 0 "OUTPUT_BATTERY_${Q4P}-a_OK n_ok=17" "NONTEXT_${Q4P}-a_OK n_ok=2" 'RUNNER_SUMMARY ok=121 fail=0'
+expect POS_REASONING_FIELD 0 "OUTPUT_BATTERY_${Q4P}-a_OK n_ok=17" "NONTEXT_${Q4P}-a_OK n_ok=2 loop=0,0 same=0" 'RUNNER_SUMMARY ok=121 fail=0'
+echo "== POS_REFERENCE: the three gemma postures in one leg; the -it posture's answers are descriptions"
+# The posture outside the table runs only when it is named. Its two answers
+# are no loop and not one text, so its lane is green with their shape on the
+# verdict line; every gemma posture takes the text-only control. The exact
+# stdout of the leg, then the records the bank will hold.
+mk_state reference-model
+POSTURES="$GMP $GMT $GMI"
+run reference
+REFERENCE_EXPECTED=$(cat <<EOF
+BENCH_CLIENT_OK
+NONTEXT_ASSETS_OK
+GPU_COUNT_OK n=2
+REFERENCE_IDENTITY_OK
+MODEL_gemma4-31b_OK
+MODEL_gemma4-31b-it_OK
+PREFLIGHT_OK
+REFERENCE_STOP_OK
+QUIESCE_${GMP}-a_OK
+BOOT_${GMP}-a_OK
+OUTPUT_BATTERY_${GMP}-a_OK n_ok=16
+NONTEXT_${GMP}-a_OK n_ok=2 loop=0,0 same=0
+POSTURE_FLAGS_${GMP}-a_OK
+ENGINE_CONFIG_${GMP}-a version=v0.36.0rc1 enforce_eager=True cudagraph_mode=${NONE} use_breakable_cudagraph=None kv_cache_dtype=auto speculative=none
+STRUCTURED_OUTPUTS_${GMP}-a backend=auto disable_any_whitespace=False
+STOP_${GMP}-a_OK
+QUIESCE_${GMP}-c_OK
+BOOT_${GMP}-c_OK
+GUIDED_JSON_${GMP}-c_OK
+GUIDED_REGEX_${GMP}-c_OK
+GUIDED_CHOICE_${GMP}-c_OK
+GUIDED_COMPACT_${GMP}-c_OK
+POSTURE_FLAGS_${GMP}-c_OK
+ENGINE_CONFIG_${GMP}-c version=v0.36.0rc1 enforce_eager=True cudagraph_mode=${NONE} use_breakable_cudagraph=None kv_cache_dtype=auto speculative=none
+STRUCTURED_OUTPUTS_${GMP}-c backend=xgrammar disable_any_whitespace=True
+STOP_${GMP}-c_OK
+QUIESCE_${GMP}-b_OK
+BOOT_${GMP}-b_OK
+RATES_${GMP}-b_OK n_ok=8
+RATE_${GMP}_solo mean_tok_s=20 runs=2
+RATE_${GMP}_agg mean_tok_s=102.4 runs=2
+RATE_${GMP}_prefill8k mean_tok_s=1000 runs=2
+RATE_${GMP}_prefill32k mean_tok_s=1000 runs=2
+STOP_${GMP}-b_OK
+QUIESCE_${GMT}-a_OK
+BOOT_${GMT}-a_OK
+OUTPUT_BATTERY_${GMT}-a_OK n_ok=16
+NONTEXT_${GMT}-a_OK n_ok=2 loop=0,0 same=0
+POSTURE_FLAGS_${GMT}-a_OK
+ENGINE_CONFIG_${GMT}-a version=v0.36.0rc1 enforce_eager=True cudagraph_mode=${NONE} use_breakable_cudagraph=None kv_cache_dtype=fp8 speculative=none
+STRUCTURED_OUTPUTS_${GMT}-a backend=auto disable_any_whitespace=False
+STOP_${GMT}-a_OK
+QUIESCE_${GMT}-c_OK
+BOOT_${GMT}-c_OK
+GUIDED_JSON_${GMT}-c_OK
+GUIDED_REGEX_${GMT}-c_OK
+GUIDED_CHOICE_${GMT}-c_OK
+GUIDED_COMPACT_${GMT}-c_OK
+POSTURE_FLAGS_${GMT}-c_OK
+ENGINE_CONFIG_${GMT}-c version=v0.36.0rc1 enforce_eager=True cudagraph_mode=${NONE} use_breakable_cudagraph=None kv_cache_dtype=fp8 speculative=none
+STRUCTURED_OUTPUTS_${GMT}-c backend=xgrammar disable_any_whitespace=True
+STOP_${GMT}-c_OK
+QUIESCE_${GMT}-b_OK
+BOOT_${GMT}-b_OK
+RATES_${GMT}-b_OK n_ok=8
+RATE_${GMT}_solo mean_tok_s=20 runs=2
+RATE_${GMT}_agg mean_tok_s=102.4 runs=2
+RATE_${GMT}_prefill8k mean_tok_s=1000 runs=2
+RATE_${GMT}_prefill32k mean_tok_s=1000 runs=2
+STOP_${GMT}-b_OK
+QUIESCE_${GMI}-a_OK
+BOOT_${GMI}-a_OK
+OUTPUT_BATTERY_${GMI}-a_OK n_ok=17
+NONTEXT_${GMI}-a_OK n_ok=2 loop=0,0 same=0
+POSTURE_FLAGS_${GMI}-a_OK
+ENGINE_CONFIG_${GMI}-a version=v0.36.0rc1 enforce_eager=True cudagraph_mode=${NONE} use_breakable_cudagraph=None kv_cache_dtype=auto speculative=none
+STRUCTURED_OUTPUTS_${GMI}-a backend=auto disable_any_whitespace=False
+STOP_${GMI}-a_OK
+QUIESCE_${GMI}-c_OK
+BOOT_${GMI}-c_OK
+GUIDED_JSON_${GMI}-c_OK
+GUIDED_REGEX_${GMI}-c_OK
+GUIDED_CHOICE_${GMI}-c_OK
+GUIDED_COMPACT_${GMI}-c_OK
+POSTURE_FLAGS_${GMI}-c_OK
+ENGINE_CONFIG_${GMI}-c version=v0.36.0rc1 enforce_eager=True cudagraph_mode=${NONE} use_breakable_cudagraph=None kv_cache_dtype=auto speculative=none
+STRUCTURED_OUTPUTS_${GMI}-c backend=xgrammar disable_any_whitespace=True
+STOP_${GMI}-c_OK
+QUIESCE_${GMI}-b_OK
+BOOT_${GMI}-b_OK
+RATES_${GMI}-b_OK n_ok=8
+RATE_${GMI}_solo mean_tok_s=20 runs=2
+RATE_${GMI}_agg mean_tok_s=102.4 runs=2
+RATE_${GMI}_prefill8k mean_tok_s=1000 runs=2
+RATE_${GMI}_prefill32k mean_tok_s=1000 runs=2
+STOP_${GMI}-b_OK
+KERNEL_EVENTS_OK delta=0
+QUIESCE_CLOSE_OK
+REFERENCE_RESTORED_OK
+REFERENCE_GENERATION_OK n_ok=1
+RUNNER_SUMMARY ok=66 fail=0
+EOF
+)
+expect_exact POS_REFERENCE 0 "$REFERENCE_EXPECTED"
+ref_ok=1
+ref_check() {  # ref_check <label> <want> <got>
+  if [ "$2" != "$3" ]; then echo "POS_REFERENCE_FILES: FAIL -- $1: got $3, expected $2"; ref_ok=0; fi
+}
+ref_check "the -it checkpoint's chat template census" file "$(sed -n 's/^chat_template=//p' "$LEG/preflight/model_gemma4-31b-it.txt")"
+ref_check "the base checkpoint's chat template census" none "$(sed -n 's/^chat_template=//p' "$LEG/preflight/model_gemma4-31b.txt")"
+ref_check "the -it image shape" "image chars=32 period=32 loop=0 tokens=8 finish=none" "$(sed -n '1p' "$LEG/$GMI/a/nontext/answers.txt")"
+ref_check "the -it video shape" "video chars=30 period=30 loop=0 tokens=7 finish=none" "$(sed -n '2p' "$LEG/$GMI/a/nontext/answers.txt")"
+ref_check "the -it control shape" "control chars=13 period=13 loop=0 tokens=8 finish=none" "$(sed -n '3p' "$LEG/$GMI/a/nontext/answers.txt")"
+ref_check "the published base posture's control shape" "control chars=13 period=13 loop=0 tokens=8 finish=none" "$(sed -n '3p' "$LEG/$GMP/a/nontext/answers.txt")"
+ref_check "the target base posture's control shape" "control chars=13 period=13 loop=0 tokens=8 finish=none" "$(sed -n '3p' "$LEG/$GMT/a/nontext/answers.txt")"
+ref_check "the -it battery's thinking requests" 1 "$(find "$LEG/$GMI/a/battery" -maxdepth 1 -name '*_thinking_request.json' 2>/dev/null | wc -l)"
+ref_check "the -it sampled requests at the gemma card's recipe" 8 "$(recipe_count "$GMI" gemma)"
+ref_check "the -it client's runs with trust-remote-code" 8 "$(grep -l -F -- '--trust-remote-code' "$LEG/$GMI/b/bench/"*_cmd.txt 2>/dev/null | wc -l)"
+it_args=$(sed -n '/^args:$/,/^env:$/p' "$LEG/$GMI/posture.txt" | tr '\n' ' ')
+for want in '--tensor-parallel-size 2 --quantization fp8_per_tensor' '--enable-auto-tool-choice --tool-call-parser gemma4 --reasoning-parser gemma4' '--max-model-len 5120 --chat-template examples/tool_chat_template_gemma4.jinja'; do
+  case "$it_args" in *"$want"*) ;; *) echo "POS_REFERENCE_FILES: FAIL -- the -it posture is served without: $want"; ref_ok=0 ;; esac
+done
+if [ "$ref_ok" = 1 ]; then
+  echo "POS_REFERENCE_FILES: _OK"
+  ok=$((ok + 1))
+else
+  bad=$((bad + 1))
+fi
+
+echo "== POS_CONTROL_LOOP: a base gemma posture's text-only control answers a loop"
+# The fourth host leg's finding: the base checkpoint under the recipe's
+# template answers the lane's prompt with a loop. The control is a record,
+# never a verdict: the lane stays green and the loop is in answers.txt.
+mk_state reference-model
+POSTURES=$GMP
+echo "$GMP-a" >"$ST/control_loop"
+run control_loop
+expect POS_CONTROL_LOOP 0 "NONTEXT_${GMP}-a_OK n_ok=2 loop=0,0 same=0" 'RUNNER_SUMMARY ok=29 fail=0'
+if grep -qxF 'control chars=387 period=9 loop=1 tokens=128 finish=length' "$LEG/$GMP/a/nontext/answers.txt" \
+  && grep -qxF 'chars=387 period=9 loop=1 tokens=128 finish=length' "$LEG/$GMP/a/nontext/control.txt"; then
+  echo "POS_CONTROL_LOOP_RECORD: _OK"
+  ok=$((ok + 1))
+else
+  echo "POS_CONTROL_LOOP_RECORD: FAIL -- the control's loop is not recorded: $(tr '\n' '|' <"$LEG/$GMP/a/nontext/answers.txt")"
+  bad=$((bad + 1))
+fi
+
+echo "== NEG_DESCRIBE_LOOP: the -it posture's image answer is a loop"
+# The judgement the reference posture exists for: a base-model loop behind
+# the recipe's template is no description, whatever the status of its two
+# requests. The lane is red with the shape and the word; the leg continues
+# (a counting gate).
+mk_state reference-model
+POSTURES=$GMI
+echo "$GMI-a" >"$ST/nontext_loop"
+run describe_loop
+expect NEG_DESCRIBE_LOOP 1 "NONTEXT_${GMI}-a: FAIL n_ok=2 of 2 loop=1,0 same=0 loop" "OUTPUT_BATTERY_${GMI}-a_OK n_ok=17" \
+  'RUNNER_SUMMARY ok=28 fail=1' 'REFERENCE_RESTORED_OK' "@!container.${GMI}-b"
+if grep -qxF 'image chars=387 period=9 loop=1 tokens=128 finish=length' "$LEG/$GMI/a/nontext/answers.txt" \
+  && grep -qxF 'video chars=30 period=30 loop=0 tokens=7 finish=none' "$LEG/$GMI/a/nontext/answers.txt"; then
+  echo "NEG_DESCRIBE_LOOP_SHAPE: _OK"
+  ok=$((ok + 1))
+else
+  echo "NEG_DESCRIBE_LOOP_SHAPE: FAIL -- the shapes are not recorded: $(tr '\n' '|' <"$LEG/$GMI/a/nontext/answers.txt")"
+  bad=$((bad + 1))
+fi
+
+echo "== NEG_DESCRIBE_SAME: the -it posture's two answers are one text"
+# The fourth host leg's other shape, the image and the video byte for byte
+# the same answer: two answers that do not differ describe no two assets.
+mk_state reference-model
+POSTURES=$GMI
+echo "$GMI-a" >"$ST/nontext_same"
+run describe_same
+expect NEG_DESCRIBE_SAME 1 "NONTEXT_${GMI}-a: FAIL n_ok=2 of 2 loop=0,0 same=1 same" "OUTPUT_BATTERY_${GMI}-a_OK n_ok=17" \
+  'RUNNER_SUMMARY ok=28 fail=1' 'REFERENCE_RESTORED_OK'
+
 echo "== DEFECT_BATTERY: a runner without the answer gates' checks is seen"
 # The copy deletes the two lines that judge an answer, in each of the three
 # functions that issue a request (generate, battery_request, nontext_request):
@@ -1582,7 +1797,7 @@ else
   SCRIPT="$WORK/defective.sh"
   run defective
   SCRIPT=$REPO_RUNNER
-  expect DEFECT_BATTERY 0 "OUTPUT_BATTERY_${Q38T}-a_OK n_ok=17" "NONTEXT_${Q38T}-a_OK n_ok=2" 'RUNNER_SUMMARY ok=29 fail=0'
+  expect DEFECT_BATTERY 0 "OUTPUT_BATTERY_${Q38T}-a_OK n_ok=17" "NONTEXT_${Q38T}-a_OK n_ok=2 loop=0,0 same=0" 'RUNNER_SUMMARY ok=29 fail=0'
 fi
 
 echo "== DEFECT_BENCH: a runner that rates a run the client did not complete is seen"
@@ -1683,6 +1898,29 @@ else
   SCRIPT=$REPO_RUNNER
   expect DEFECT_REASONING_FIELD 1 "OUTPUT_BATTERY_${Q4P}-a: FAIL n_ok=0 of 17 first=prompt00_greedy.empty_text tokens=8" \
     'RUNNER_SUMMARY ok=120 fail=1' 'REFERENCE_RESTORED_OK'
+fi
+
+echo "== DEFECT_NO_LOOP_CHECK: a runner whose description verdict never names a loop is seen"
+# The copy empties the one assignment that names a looping answer; the counts
+# pin the substitution to exactly that line. Under NEG_DESCRIBE_LOOP's state
+# the copy prints the looping answer green, its loop on the verdict line.
+# shellcheck disable=SC2016
+sed -e 's/NONTEXT_VERDICT=loop$/NONTEXT_VERDICT=/' "$REPO_RUNNER" >"$WORK/noloopcheck.sh"
+# shellcheck disable=SC2016
+n_loopcopy=$(grep -c 'NONTEXT_VERDICT=loop' "$WORK/noloopcheck.sh")
+if cmp -s "$REPO_RUNNER" "$WORK/noloopcheck.sh" || [ "$n_loopcopy" -ne 0 ] || [ "$(grep -c 'NONTEXT_VERDICT=loop' "$REPO_RUNNER")" -ne 1 ] \
+  || [ "$(diff "$REPO_RUNNER" "$WORK/noloopcheck.sh" | grep -c '^<')" -ne 1 ] || ! bash -n "$WORK/noloopcheck.sh"; then
+  echo "DEFECT_NO_LOOP_CHECK: FAIL -- the copy is not the runner without the loop verdict"
+  bad=$((bad + 1))
+else
+  mk_state reference-model
+  POSTURES=$GMI
+  echo "$GMI-a" >"$ST/nontext_loop"
+  SCRIPT="$WORK/noloopcheck.sh"
+  run noloopcheck
+  SCRIPT=$REPO_RUNNER
+  expect DEFECT_NO_LOOP_CHECK 0 "NONTEXT_${GMI}-a_OK n_ok=2 loop=1,0 same=0" 'RUNNER_SUMMARY ok=29 fail=0' \
+    '!NONTEXT_'"${GMI}"'-a: FAIL'
 fi
 
 echo "== DEFECT_SPELLING: a runner that assigns a name its readers spell otherwise is seen"
@@ -1860,12 +2098,12 @@ else
   run argasset
   SCRIPT=$REPO_RUNNER
   expect DEFECT_ARG_ASSET 1 \
-    "NONTEXT_$Q38P-a: FAIL n_ok=1 of 2 video=http_400" \
-    "NONTEXT_$Q38T-a: FAIL n_ok=1 of 2 video=http_400" \
-    "NONTEXT_$Q4P-a: FAIL n_ok=1 of 2 video=http_400" \
-    "NONTEXT_$Q4T-a: FAIL n_ok=1 of 2 video=http_400" \
-    "NONTEXT_$GMP-a: FAIL n_ok=1 of 2 video=http_400" \
-    "NONTEXT_$GMT-a: FAIL n_ok=1 of 2 video=http_400"
+    "NONTEXT_$Q38P-a: FAIL n_ok=1 of 2 video=http_400 loop=0,0 same=0" \
+    "NONTEXT_$Q38T-a: FAIL n_ok=1 of 2 video=http_400 loop=0,0 same=0" \
+    "NONTEXT_$Q4P-a: FAIL n_ok=1 of 2 video=http_400 loop=0,0 same=0" \
+    "NONTEXT_$Q4T-a: FAIL n_ok=1 of 2 video=http_400 loop=0,0 same=0" \
+    "NONTEXT_$GMP-a: FAIL n_ok=1 of 2 video=http_400 loop=0,0 same=0" \
+    "NONTEXT_$GMT-a: FAIL n_ok=1 of 2 video=http_400 loop=0,0 same=0"
   n_e2big=$(printf '%s\n' "$OUT" | grep -c 'Argument list too long')
   read -r g_ok g_fail < <(printf '%s\n' "$GREEN_EXPECTED" | sed -n 's/^RUNNER_SUMMARY ok=\([0-9]*\) fail=\([0-9]*\)$/\1 \2/p')
   # the copy's video request is the write site's newline alone -- one byte,
@@ -1886,12 +2124,13 @@ echo "== DEFECT_NO_TEMPLATE: a copy of the runner whose gemma postures name no t
 # The third host leg: the base release ships no chat template and no posture
 # passed one, so the stock server refused its image request with its own
 # 400. The copy drops the flag from the two gemma postures; over the stubs'
-# stock rule both gemma lanes red with that answer and the four Qwen
-# lanes stay green.
+# stock rule both base gemma lanes red with that answer and the four Qwen
+# lanes stay green; the third line that passes a template is the -it
+# posture's, outside the default battery.
 sed -e '/^      P_ARGS=(/s| --chat-template examples/tool_chat_template_gemma4.jinja||' "$REPO_RUNNER" >"$WORK/notemplate.sh"
-if [ "$(diff "$REPO_RUNNER" "$WORK/notemplate.sh" | grep -c '^<')" -ne 2 ] \
+if [ "$(diff "$REPO_RUNNER" "$WORK/notemplate.sh" | grep -c '^<')" -ne 3 ] \
   || [ "$(grep -c -E '^      P_ARGS=\(.*--chat-template' "$WORK/notemplate.sh")" -ne 0 ] || ! bash -n "$WORK/notemplate.sh"; then
-  echo "DEFECT_NO_TEMPLATE: FAIL -- the copy is not the runner without the two template flags"
+  echo "DEFECT_NO_TEMPLATE: FAIL -- the copy is not the runner without the three template flags"
   bad=$((bad + 1))
 else
   mk_state reference-model
@@ -1899,9 +2138,9 @@ else
   run notemplate
   SCRIPT=$REPO_RUNNER
   expect DEFECT_NO_TEMPLATE 1 \
-    "NONTEXT_${GMP}-a: FAIL n_ok=0 of 2 image=http_400 video=http_400" \
-    "NONTEXT_${GMT}-a: FAIL n_ok=0 of 2 image=http_400 video=http_400" \
-    "NONTEXT_${Q38P}-a_OK n_ok=2" "NONTEXT_${Q38T}-a_OK n_ok=2" "NONTEXT_${Q4P}-a_OK n_ok=2" "NONTEXT_${Q4T}-a_OK n_ok=2" \
+    "NONTEXT_${GMP}-a: FAIL n_ok=0 of 2 image=http_400 video=http_400 loop=0,0 same=0" \
+    "NONTEXT_${GMT}-a: FAIL n_ok=0 of 2 image=http_400 video=http_400 loop=0,0 same=0" \
+    "NONTEXT_${Q38P}-a_OK n_ok=2 loop=0,0 same=0" "NONTEXT_${Q38T}-a_OK n_ok=2 loop=0,0 same=0" "NONTEXT_${Q4P}-a_OK n_ok=2 loop=0,0 same=0" "NONTEXT_${Q4T}-a_OK n_ok=2 loop=0,0 same=0" \
     "GUIDED_JSON_${GMP}-c: FAIL http_400" "GUIDED_REGEX_${GMT}-c: FAIL http_400" \
     'RUNNER_SUMMARY ok=111 fail=10'
   if grep -q 'As of transformers v4.44, default chat template is no longer allowed' "$LEG/$GMP/a/nontext/image_url_response.json" \
@@ -1913,14 +2152,14 @@ else
     bad=$((bad + 1))
   fi
 fi
-# the repository's runner: the flag on exactly the two gemma postures
+# the repository's runner: the flag on exactly the three gemma postures
 n_tpl=$(grep -c -E '^      P_ARGS=\(.*--chat-template examples/tool_chat_template_gemma4.jinja\)$' "$REPO_RUNNER")
 n_tpl_gemma=$(grep -B1 -E '^      P_ARGS=\(.*--chat-template' "$REPO_RUNNER" | grep -c 'MODEL_MOUNT/gemma4-31b')
-if [ "$n_tpl" = 2 ] && [ "$n_tpl_gemma" = 2 ]; then
+if [ "$n_tpl" = 3 ] && [ "$n_tpl_gemma" = 3 ]; then
   echo "DEFECT_NO_TEMPLATE_CENSUS: _OK"
   ok=$((ok + 1))
 else
-  echo "DEFECT_NO_TEMPLATE_CENSUS: FAIL -- the flag closes $n_tpl posture lines and follows $n_tpl_gemma gemma models, expected 2 and 2"
+  echo "DEFECT_NO_TEMPLATE_CENSUS: FAIL -- the flag closes $n_tpl posture lines and follows $n_tpl_gemma gemma models, expected 3 and 3"
   bad=$((bad + 1))
 fi
 
@@ -2042,9 +2281,9 @@ else
 fi
 
 echo "== DEFECT_SAMPLE_RECIPE: a runner whose gemma postures sample at the Qwen recipe is seen"
-# The copy replaces the gemma card's recipe with the Qwen card's on the two
-# gemma posture lines; the counts pin the substitution to exactly those
-# two lines. Everything else stays green: the recipe is the sampled face's
+# The copy replaces the gemma card's recipe with the Qwen card's on the
+# three gemma posture lines; the counts pin the substitution to exactly
+# those lines. Everything else stays green: the recipe is the sampled face's
 # own property, and the recipe census alone reads it.
 # shellcheck disable=SC2016
 sed -e 's|P_SAMPLE=\x27[{]"temperature":1\.0,"top_p":0\.95,"top_k":64}\x27|P_SAMPLE=\x27{"temperature":0.7,"top_p":0.80,"top_k":20,"presence_penalty":1.5}\x27|' "$REPO_RUNNER" >"$WORK/swaprecipe.sh"
@@ -2052,7 +2291,7 @@ n_pen_c=$(grep -c 'presence_penalty' "$WORK/swaprecipe.sh")
 n_pen_r=$(grep -c 'presence_penalty' "$REPO_RUNNER")
 n_g64_c=$(grep -c '"top_k":64}' "$WORK/swaprecipe.sh")
 n_g64_r=$(grep -c '"top_k":64}' "$REPO_RUNNER")
-if cmp -s "$REPO_RUNNER" "$WORK/swaprecipe.sh" || [ "$n_pen_c" -ne $((n_pen_r + 2)) ] || [ "$n_g64_c" -ne 0 ] || [ "$n_g64_r" -ne 2 ] \
+if cmp -s "$REPO_RUNNER" "$WORK/swaprecipe.sh" || [ "$n_pen_c" -ne $((n_pen_r + 3)) ] || [ "$n_g64_c" -ne 0 ] || [ "$n_g64_r" -ne 3 ] \
   || [ "$(wc -l <"$REPO_RUNNER")" -ne "$(wc -l <"$WORK/swaprecipe.sh")" ] || ! bash -n "$WORK/swaprecipe.sh"; then
   echo "DEFECT_SAMPLE_RECIPE: FAIL -- the copy is not the runner with the gemma recipe swapped: presence_penalty lines $n_pen_c against $n_pen_r, top_k 64 lines $n_g64_c against $n_g64_r"
   bad=$((bad + 1))
