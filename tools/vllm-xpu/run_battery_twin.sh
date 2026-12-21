@@ -53,6 +53,8 @@
 #                      descriptions, every posture's control recorded
 #   POS_CONTROL_LOOP   a base gemma posture's text-only control answers a
 #                      loop: recorded, the lane green
+#   POS_KERNEL_REBOOT_CLEAN a reboot into a clean ring: a green window with
+#                      reboot=1 on its line
 #   NEG_DESCRIBE_LOOP  the -it posture's image answer is a loop: red
 #   NEG_DESCRIBE_SAME  the -it posture's two answers are one text: red
 #   NEG_IMAGE_UNSET    a required input missing: refused, device untouched
@@ -104,6 +106,14 @@
 #   NEG_MEM_UNREADABLE the monitor's memory read fails (never read as zero)
 #   NEG_KERNEL_DELTA   a GPU fault in the kernel log during the leg
 #   NEG_DMESG_UNREADABLE the kernel log cannot be read
+#   NEG_KERNEL_EMPTY   the buffer is empty at the preflight: its unstamped
+#                      events are the whole buffer at the close, red
+#   NEG_KERNEL_RESET   a reset stamped after the preflight's last line
+#   NEG_KERNEL_WRAP    the buffer wraps inside the leg: as many events at
+#                      the close as at the preflight, the new one still red
+#   NEG_KERNEL_REBOOT  the end stamp older than the start: the whole buffer
+#                      is the window
+#   NEG_KERNEL_CLOSE_UNREADABLE the close's read of the kernel log fails
 #   NEG_TOOLCHAIN      the toolchain listing fails
 #   NEG_RESTORE_FAIL   the restore command fails
 #   NEG_RESTORE_ID     the restore returns 0 but the identity is absent
@@ -155,6 +165,8 @@
 #                      a class the tag never had: the import census names
 #                      that module and name alone
 #   EMBEDDED_IMPORTS   every name the embedded programs import exists at
+#   DEFECT_KERNEL_COUNT a copy of the runner whose window is the count's
+#                      delta: the wrapped buffer's new reset passes as none
 #                      the tag
 # Exit 0 = every arm as expected; exit 1 = an arm deviated. The output of
 # a green run is deterministic, so two runs are compared byte for byte
@@ -378,6 +390,8 @@ case "$cmd" in
     done
     [ -s "$ST/served_so_backend" ] || echo auto >"$ST/served_so_backend"
     if [ -e "$ST/kern_delta" ]; then echo "Engine reset on stub card" >>"$ST/dmesg_lines"; fi
+    if [ -e "$ST/kern_close" ] && [ ! -e "$ST/kern_close_done" ]; then cp "$ST/kern_close" "$ST/dmesg_lines"; touch "$ST/kern_close_done"; fi
+    if [ -e "$ST/kern_close_unreadable" ]; then touch "$ST/dmesg_unreadable"; fi
     cid="c0ffee$(printf '%s' "$name" | cksum | cut -c1-8)"
     echo "$n" >"$ST/idmap.$cid"
     if [ -e "$ST/exit_early" ] && grep -q "^$n$" "$ST/exit_early"; then
@@ -635,6 +649,7 @@ mk_state() {  # a fresh state: the reference engine up, the canned log of every 
   touch "$ST/reference_up"
   echo reference-stub >"$ST/reference_name"
   echo "$1" >"$ST/reference_model"
+  echo '[    1.000000] stub kernel: the buffer at the preflight' >"$ST/dmesg_lines"
   local b
   for b in a b c; do
     canned_log "qwen3.8-27b-fp8_tp2_published-$b" "/models/qwen3.8-27b-fp8" True NONE auto mtp
@@ -916,7 +931,7 @@ RATE_${GMT}_agg mean_tok_s=102.4 runs=2
 RATE_${GMT}_prefill8k mean_tok_s=1000 runs=2
 RATE_${GMT}_prefill32k mean_tok_s=1000 runs=2
 STOP_${GMT}-b_OK
-KERNEL_EVENTS_OK delta=0
+KERNEL_EVENTS_OK window=0 before=0 after=0 start=1000000 end=1000000 reboot=0
 QUIESCE_CLOSE_OK
 REFERENCE_RESTORED_OK
 REFERENCE_GENERATION_OK n_ok=1
@@ -1178,6 +1193,8 @@ grep -qx 'speculative=mtp:3' "$LEG/$Q4T/a/config_census.txt" || { echo "POS_GREE
 grep -qx 'kv_cache_dtype=fp8' "$LEG/$GMT/a/config_census.txt" || { echo "POS_GREEN_FILES: FAIL -- the gemma target census names no fp8"; files_ok=0; }
 grep -q '"max_model_len":262144' "$LEG/$Q4T/b/identity.json" || { echo "POS_GREEN_FILES: FAIL -- the identity carries no window"; files_ok=0; }
 grep -q -F -- '--publish 8000:8000' "$LEG/$Q4T/b/docker_run.txt" || { echo "POS_GREEN_FILES: FAIL -- the engine line publishes no port"; files_ok=0; }
+grep -qxF '[    1.000000] stub kernel: the buffer at the preflight' "$LEG/preflight/dmesg_before.txt" || { echo "POS_GREEN_FILES: FAIL -- the preflight's kernel buffer lacks the stub's line"; files_ok=0; }
+check_n "the leg's kernel window" 0 "$(grep -c '' "$LEG/close/kernel_events.txt")"
 if [ "$files_ok" = 1 ]; then
   echo "POS_GREEN_FILES: _OK"
   ok=$((ok + 1))
@@ -1473,11 +1490,12 @@ expect NEG_MEM_UNREADABLE 1 "QUIESCE_${Q38P}-a: FAIL timeout" 'QUIESCE_CLOSE: FA
   "!BOOT_${Q38P}-a" 'REFERENCE_RESTORED_OK' 'REFERENCE_GENERATION_OK n_ok=1'
 
 echo "== NEG_KERNEL_DELTA: a GPU fault in the kernel log during the leg"
-# one line per engine start: eighteen boots in a full leg
+# one unstamped line per engine start after the stamped buffer: eighteen
+# boots in a full leg, every line counted as new
 mk_state reference-model
 touch "$ST/kern_delta"
 run kernel_delta
-expect NEG_KERNEL_DELTA 1 'KERNEL_EVENTS: FAIL before=0 after=18' 'RUNNER_SUMMARY ok=120 fail=1' \
+expect NEG_KERNEL_DELTA 1 'KERNEL_EVENTS: FAIL window=18 before=0 after=18 start=1000000 end=1000000 reboot=0' 'RUNNER_SUMMARY ok=120 fail=1' \
   'REFERENCE_RESTORED_OK' 'REFERENCE_GENERATION_OK n_ok=1'
 
 echo "== NEG_DMESG_UNREADABLE: the kernel log cannot be read"
@@ -1485,6 +1503,63 @@ mk_state reference-model
 touch "$ST/dmesg_unreadable"
 run dmesg_unreadable
 expect NEG_DMESG_UNREADABLE 1 'KERNEL_EVENTS: FAIL unreadable' 'RUNNER_SUMMARY ok=120 fail=1' 'REFERENCE_RESTORED_OK'
+
+echo "== NEG_KERNEL_EMPTY: the buffer is empty at the preflight; the window is the whole buffer"
+# the stubs hold no line before the leg; the hook's unstamped events are the
+# whole buffer at the close, and the census counts them
+mk_state reference-model
+rm -f "$ST/dmesg_lines"
+touch "$ST/kern_delta"
+run kernel_empty
+expect NEG_KERNEL_EMPTY 1 'KERNEL_EVENTS: FAIL window=18 before=0 after=18 start=none end=none reboot=1' \
+  'RUNNER_SUMMARY ok=120 fail=1' 'REFERENCE_RESTORED_OK' '!KERNEL_EVENTS_OK'
+
+echo "== NEG_KERNEL_RESET: a reset stamped after the preflight's last line"
+# the sixth leg's own bytes: the last line of the buffer at the preflight
+# and the reset the count read as none
+mk_state reference-model
+echo '[1371459.975095] docker0: port 2(vethcae6c48) entered blocking state' > "$ST/dmesg_lines"
+printf '%s\n' '[1371459.975095] docker0: port 2(vethcae6c48) entered blocking state' \
+  '[1376821.977322] xe 0000:b1:00.0: [drm] Tile0: GT0: Engine reset: engine_class=bcs, logical_mask: 0x1, guc_id=26' > "$ST/kern_close"
+run kernel_reset
+expect NEG_KERNEL_RESET 1 'KERNEL_EVENTS: FAIL window=1 before=0 after=1 start=1371459975095 end=1376821977322 reboot=0' \
+  'RUNNER_SUMMARY ok=120 fail=1' '!KERNEL_EVENTS_OK'
+
+echo "== NEG_KERNEL_WRAP: the buffer wraps inside the leg; the count is blind, the stamp is not"
+# an old reset ages out as the new one comes in: before=1 and after=1, a
+# count window closes at delta=0 (the sixth leg's green), the stamped window
+# holds the new line (as strings 10000000 would order before 3000000)
+mk_state reference-model
+printf '%s\n' '[    1.000000] stub kernel: the buffer at the preflight' \
+  '[    2.000000] xe 0000:b1:00.0: [drm] Tile0: GT0: Engine reset: engine_class=bcs, logical_mask: 0x1, guc_id=26' \
+  '[    3.000000] docker0: port 2(vethcae6c48) entered blocking state' > "$ST/dmesg_lines"
+printf '%s\n' '[    9.000000] docker0: port 3(vethcae6c49) entered blocking state' \
+  '[   10.000000] xe 0000:da:00.0: [drm] Tile0: GT0: Engine reset: engine_class=bcs, logical_mask: 0x1, guc_id=22' > "$ST/kern_close"
+run kernel_wrap
+expect NEG_KERNEL_WRAP 1 'KERNEL_EVENTS: FAIL window=1 before=1 after=1 start=3000000 end=10000000 reboot=0' \
+  'RUNNER_SUMMARY ok=120 fail=1' '!KERNEL_EVENTS_OK'
+
+echo "== NEG_KERNEL_REBOOT: the end stamp is older than the start; the whole buffer is the window"
+mk_state reference-model
+echo '[ 5000.000000] stub kernel: the buffer at the preflight' > "$ST/dmesg_lines"
+echo '[    5.000001] xe 0000:da:00.0: [drm] Tile0: GT0: Engine reset: engine_class=bcs, logical_mask: 0x1, guc_id=22' > "$ST/kern_close"
+run kernel_reboot
+expect NEG_KERNEL_REBOOT 1 'KERNEL_EVENTS: FAIL window=1 before=0 after=1 start=5000000000 end=5000001 reboot=1' \
+  'RUNNER_SUMMARY ok=120 fail=1' '!KERNEL_EVENTS_OK'
+
+echo "== NEG_KERNEL_CLOSE_UNREADABLE: the close's read of the kernel log fails"
+mk_state reference-model
+touch "$ST/kern_close_unreadable"
+run kernel_close_unreadable
+expect NEG_KERNEL_CLOSE_UNREADABLE 1 'KERNEL_EVENTS: FAIL after_unreadable before=0' 'RUNNER_SUMMARY ok=120 fail=1' \
+  'REFERENCE_RESTORED_OK' '!KERNEL_EVENTS_OK'
+
+echo "== POS_KERNEL_REBOOT_CLEAN: a reboot into a clean ring is a green window with reboot=1"
+mk_state reference-model
+echo '[ 5000.000000] stub kernel: the buffer at the preflight' > "$ST/dmesg_lines"
+echo '[    5.000001] Linux version 6.8.0-stub (gcc 13) #1 SMP' > "$ST/kern_close"
+run kernel_reboot_clean
+expect POS_KERNEL_REBOOT_CLEAN 0 'KERNEL_EVENTS_OK window=0 before=0 after=0 start=5000000000 end=5000001 reboot=1' 'RUNNER_SUMMARY ok=121 fail=0' 'REFERENCE_RESTORED_OK'
 
 echo "== NEG_TOOLCHAIN: the toolchain listing fails"
 mk_state reference-model
@@ -1696,7 +1771,7 @@ RATE_${GMI}_agg mean_tok_s=102.4 runs=2
 RATE_${GMI}_prefill8k mean_tok_s=1000 runs=2
 RATE_${GMI}_prefill32k mean_tok_s=1000 runs=2
 STOP_${GMI}-b_OK
-KERNEL_EVENTS_OK delta=0
+KERNEL_EVENTS_OK window=0 before=0 after=0 start=1000000 end=1000000 reboot=0
 QUIESCE_CLOSE_OK
 REFERENCE_RESTORED_OK
 REFERENCE_GENERATION_OK n_ok=1
@@ -2314,6 +2389,30 @@ POS_GREEN_RECIPE: FAIL -- $GMT sampled requests at the gemma card's recipe: 0, e
     echo "$got"
     bad=$((bad + 1))
   fi
+fi
+
+echo "== DEFECT_KERNEL_COUNT: a runner that counts the buffer instead of reading the window is seen"
+# The copy restores the sixth leg's census: the window is the count's delta.
+# Under the wrapped buffer's state the copy passes the new reset as none,
+# where the committed runner reds (NEG_KERNEL_WRAP).
+# shellcheck disable=SC2016
+sed -e 's|^    window=.*kernel_events\.txt.*$|    window=$((after > KERNEL_BEFORE ? after - KERNEL_BEFORE : 0))|' "$REPO_RUNNER" >"$WORK/counting.sh"
+# shellcheck disable=SC2016
+n_counting=$(grep -c 'window=$((after > KERNEL_BEFORE' "$WORK/counting.sh")
+if cmp -s "$REPO_RUNNER" "$WORK/counting.sh" || [ "$n_counting" -ne 1 ]; then
+  echo "DEFECT_KERNEL_COUNT: FAIL -- the copy changed $n_counting lines, not 1"
+  bad=$((bad + 1))
+else
+  mk_state reference-model
+  printf '%s\n' '[    1.000000] stub kernel: the buffer at the preflight' \
+    '[    2.000000] xe 0000:b1:00.0: [drm] Tile0: GT0: Engine reset: engine_class=bcs, logical_mask: 0x1, guc_id=26' \
+    '[    3.000000] docker0: port 2(vethcae6c48) entered blocking state' > "$ST/dmesg_lines"
+  printf '%s\n' '[    9.000000] docker0: port 3(vethcae6c49) entered blocking state' \
+    '[   10.000000] xe 0000:da:00.0: [drm] Tile0: GT0: Engine reset: engine_class=bcs, logical_mask: 0x1, guc_id=22' > "$ST/kern_close"
+  SCRIPT="$WORK/counting.sh"
+  run kernel_counting
+  SCRIPT=$REPO_RUNNER
+  expect DEFECT_KERNEL_COUNT 0 'KERNEL_EVENTS_OK window=0 before=1 after=1 start=3000000 end=10000000 reboot=0' 'RUNNER_SUMMARY ok=121 fail=0' 'REFERENCE_RESTORED_OK'
 fi
 
 echo "TWIN: $ok ok, $bad failed"
