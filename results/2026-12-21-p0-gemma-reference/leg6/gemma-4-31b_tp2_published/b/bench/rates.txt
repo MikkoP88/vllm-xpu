@@ -1,0 +1,8 @@
+solo run=1 rate=10.287
+agg run=1 rate=40.72
+prefill8k run=1 FAIL completed=0 failed=2 rate=na err=Bad Request max_model_len=5120 input_len=8192
+prefill32k run=1 FAIL completed=0 failed=2 rate=na err=Bad Request max_model_len=5120 input_len=32768
+solo run=2 rate=10.455
+agg run=2 rate=41.56
+prefill8k run=2 FAIL completed=0 failed=2 rate=na err=Bad Request max_model_len=5120 input_len=8192
+prefill32k run=2 FAIL completed=0 failed=2 rate=na err=Bad Request max_model_len=5120 input_len=32768

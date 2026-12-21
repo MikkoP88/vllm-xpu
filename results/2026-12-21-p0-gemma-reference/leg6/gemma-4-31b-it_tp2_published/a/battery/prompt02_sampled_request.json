@@ -1,0 +1,1 @@
+{"model":"/models/gemma4-31b-it","messages":[{"role":"user","content":"Write one sentence about the sea."}],"max_tokens":128,"seed":1002,"temperature":1.0,"top_p":0.95,"top_k":64,"chat_template_kwargs":{"enable_thinking":false}}

@@ -1,0 +1,1 @@
+{"model":"/models/gemma4-31b-it","messages":[{"role":"user","content":"What is 361 plus 30? Give the number."}],"max_tokens":64,"temperature":0,"chat_template_kwargs":{"enable_thinking":false},"structured_outputs":{"regex":"\\{\"answer\": [0-9]+\\}"}}

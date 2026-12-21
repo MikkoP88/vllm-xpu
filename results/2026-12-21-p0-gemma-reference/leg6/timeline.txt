@@ -1,0 +1,53 @@
+2026-12-21T09:55:18Z preflight done
+2026-12-21T09:57:20Z reference stopped
+2026-12-21T09:58:22Z gemma-4-31b_tp2_published-a docker_run
+2026-12-21T10:01:04Z gemma-4-31b_tp2_published-a booted
+2026-12-21T10:01:05Z gemma-4-31b_tp2_published-a battery start
+2026-12-21T10:04:22Z gemma-4-31b_tp2_published-a battery done
+2026-12-21T10:05:13Z gemma-4-31b_tp2_published-a non-text done
+2026-12-21T10:05:21Z gemma-4-31b_tp2_published-a stopped
+2026-12-21T10:06:24Z gemma-4-31b_tp2_published-c docker_run
+2026-12-21T10:09:06Z gemma-4-31b_tp2_published-c booted
+2026-12-21T10:09:07Z gemma-4-31b_tp2_published-c guided start
+2026-12-21T10:09:17Z gemma-4-31b_tp2_published-c guided done
+2026-12-21T10:09:24Z gemma-4-31b_tp2_published-c stopped
+2026-12-21T10:10:27Z gemma-4-31b_tp2_published-b docker_run
+2026-12-21T10:13:09Z gemma-4-31b_tp2_published-b booted
+2026-12-21T10:13:10Z gemma-4-31b_tp2_published-b bench start
+2026-12-21T10:19:19Z gemma-4-31b_tp2_published-b bench done
+2026-12-21T10:19:26Z gemma-4-31b_tp2_published-b stopped
+2026-12-21T10:20:29Z gemma-4-31b_tp2_target-a docker_run
+2026-12-21T10:23:11Z gemma-4-31b_tp2_target-a booted
+2026-12-21T10:23:12Z gemma-4-31b_tp2_target-a battery start
+2026-12-21T10:26:21Z gemma-4-31b_tp2_target-a battery done
+2026-12-21T10:27:12Z gemma-4-31b_tp2_target-a non-text done
+2026-12-21T10:27:20Z gemma-4-31b_tp2_target-a stopped
+2026-12-21T10:28:23Z gemma-4-31b_tp2_target-c docker_run
+2026-12-21T10:31:05Z gemma-4-31b_tp2_target-c booted
+2026-12-21T10:31:06Z gemma-4-31b_tp2_target-c guided start
+2026-12-21T10:31:16Z gemma-4-31b_tp2_target-c guided done
+2026-12-21T10:31:23Z gemma-4-31b_tp2_target-c stopped
+2026-12-21T10:32:26Z gemma-4-31b_tp2_target-b docker_run
+2026-12-21T10:35:08Z gemma-4-31b_tp2_target-b booted
+2026-12-21T10:35:09Z gemma-4-31b_tp2_target-b bench start
+2026-12-21T10:43:42Z gemma-4-31b_tp2_target-b bench done
+2026-12-21T10:43:50Z gemma-4-31b_tp2_target-b stopped
+2026-12-21T10:44:53Z gemma-4-31b-it_tp2_published-a docker_run
+2026-12-21T10:48:00Z gemma-4-31b-it_tp2_published-a booted
+2026-12-21T10:48:01Z gemma-4-31b-it_tp2_published-a battery start
+2026-12-21T10:48:43Z gemma-4-31b-it_tp2_published-a battery done
+2026-12-21T10:49:05Z gemma-4-31b-it_tp2_published-a non-text done
+2026-12-21T10:49:12Z gemma-4-31b-it_tp2_published-a stopped
+2026-12-21T10:50:15Z gemma-4-31b-it_tp2_published-c docker_run
+2026-12-21T10:52:57Z gemma-4-31b-it_tp2_published-c booted
+2026-12-21T10:52:58Z gemma-4-31b-it_tp2_published-c guided start
+2026-12-21T10:53:08Z gemma-4-31b-it_tp2_published-c guided done
+2026-12-21T10:53:16Z gemma-4-31b-it_tp2_published-c stopped
+2026-12-21T10:54:19Z gemma-4-31b-it_tp2_published-b docker_run
+2026-12-21T10:57:01Z gemma-4-31b-it_tp2_published-b booted
+2026-12-21T10:57:01Z gemma-4-31b-it_tp2_published-b bench start
+2026-12-21T11:03:10Z gemma-4-31b-it_tp2_published-b bench done
+2026-12-21T11:03:18Z gemma-4-31b-it_tp2_published-b stopped
+2026-12-21T11:04:21Z restore start
+2026-12-21T11:31:28Z restore rc=1
+2026-12-21T11:31:28Z close done

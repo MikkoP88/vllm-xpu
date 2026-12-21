@@ -1,0 +1,14 @@
+== /sys/class/drm/card1/device/devcoredump/data
+Reason: LR job cleanup, guc_id=26
+Process: python3 [622281]
+**** GuC Log ****
+GuC firmware: xe/bmg_guc_70.bin
+GuC version: 70.72.1 (wanted 70.49.4)
+GuC timestamp: 0x1807FD79D69D [26422596458141]
+== /sys/class/drm/card2/device/devcoredump/data
+Reason: LR job cleanup, guc_id=16
+Process: python3 [622282]
+**** GuC Log ****
+GuC firmware: xe/bmg_guc_70.bin
+GuC version: 70.72.1 (wanted 70.49.4)
+GuC timestamp: 0x1807FB33BE11 [26422558309905]

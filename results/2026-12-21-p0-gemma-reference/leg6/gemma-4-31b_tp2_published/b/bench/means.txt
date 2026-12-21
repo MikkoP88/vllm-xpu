@@ -1,0 +1,4 @@
+RATE_gemma-4-31b_tp2_published_solo mean_tok_s=10.371 runs=2
+RATE_gemma-4-31b_tp2_published_agg mean_tok_s=41.14 runs=2
+RATE_gemma-4-31b_tp2_published_prefill8k mean_tok_s=na runs=0
+RATE_gemma-4-31b_tp2_published_prefill32k mean_tok_s=na runs=0
