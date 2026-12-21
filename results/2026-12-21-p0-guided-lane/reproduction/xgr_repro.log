@@ -1,0 +1,10 @@
+xgrammar <scratch>/xgv\Lib\site-packages\xgrammar\__init__.py
+JSON_COMPACT  SPACED   accepted=False completed=False expect=(False, False) ok
+JSON_COMPACT  COMPACT  accepted=True completed=True expect=(True, True) ok
+JSON_DEFAULT  SPACED   accepted=True completed=True expect=(True, True) ok
+JSON_DEFAULT  COMPACT  accepted=True completed=True expect=(True, True) ok
+TAG           SPACED   accepted=True completed=True expect=(True, True) ok
+TAG           COMPACT  accepted=True completed=True expect=(True, True) ok
+TAG_SEQ       SPACED   accepted=True completed=True expect=(True, True) ok
+TAG_SEQ       COMPACT  accepted=True completed=True expect=(True, True) ok
+XGR_REPRO: 0 failed

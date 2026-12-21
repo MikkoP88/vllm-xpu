@@ -1,0 +1,4 @@
+RATE_gemma-4-31b_tp2_target_solo mean_tok_s=10.256 runs=2
+RATE_gemma-4-31b_tp2_target_agg mean_tok_s=37.7415 runs=2
+RATE_gemma-4-31b_tp2_target_prefill8k mean_tok_s=2207.83 runs=2
+RATE_gemma-4-31b_tp2_target_prefill32k mean_tok_s=1656.07 runs=2

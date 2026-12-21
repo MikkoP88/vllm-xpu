@@ -1,0 +1,170 @@
+BENCH_CLIENT_OK
+NONTEXT_ASSETS_OK
+GPU_COUNT_OK n=2
+REFERENCE_IDENTITY_OK
+MODEL_qwen3.8-27b-fp8_OK
+MODEL_qwen4-35b-a3b-fp8_OK
+MODEL_gemma4-31b_OK
+PREFLIGHT_OK
+REFERENCE_STOP_OK
+QUIESCE_qwen3.8-27b-fp8_tp2_published-a_OK
+BOOT_qwen3.8-27b-fp8_tp2_published-a_OK
+OUTPUT_BATTERY_qwen3.8-27b-fp8_tp2_published-a_OK n_ok=17
+NONTEXT_qwen3.8-27b-fp8_tp2_published-a_OK n_ok=2
+POSTURE_FLAGS_qwen3.8-27b-fp8_tp2_published-a_OK
+ENGINE_CONFIG_qwen3.8-27b-fp8_tp2_published-a version=v0.36.0rc2.dev10+g0a987f57c enforce_eager=True cudagraph_mode=NONE use_breakable_cudagraph=True kv_cache_dtype=auto speculative=mtp:3
+STRUCTURED_OUTPUTS_qwen3.8-27b-fp8_tp2_published-a backend=auto disable_any_whitespace=False
+STOP_qwen3.8-27b-fp8_tp2_published-a_OK
+QUIESCE_qwen3.8-27b-fp8_tp2_published-c_OK
+BOOT_qwen3.8-27b-fp8_tp2_published-c_OK
+GUIDED_JSON_qwen3.8-27b-fp8_tp2_published-c_OK
+GUIDED_REGEX_qwen3.8-27b-fp8_tp2_published-c_OK
+GUIDED_CHOICE_qwen3.8-27b-fp8_tp2_published-c_OK
+GUIDED_COMPACT_qwen3.8-27b-fp8_tp2_published-c: FAIL bad_answer {"verdict": "yes", "tone": "casual"}
+POSTURE_FLAGS_qwen3.8-27b-fp8_tp2_published-c_OK
+ENGINE_CONFIG_qwen3.8-27b-fp8_tp2_published-c version=v0.36.0rc2.dev10+g0a987f57c enforce_eager=True cudagraph_mode=NONE use_breakable_cudagraph=True kv_cache_dtype=auto speculative=mtp:3
+STRUCTURED_OUTPUTS_qwen3.8-27b-fp8_tp2_published-c backend=xgrammar disable_any_whitespace=True
+STOP_qwen3.8-27b-fp8_tp2_published-c_OK
+QUIESCE_qwen3.8-27b-fp8_tp2_published-b_OK
+BOOT_qwen3.8-27b-fp8_tp2_published-b_OK
+RATES_qwen3.8-27b-fp8_tp2_published-b_OK n_ok=8
+RATE_qwen3.8-27b-fp8_tp2_published_solo mean_tok_s=27.979 runs=2
+RATE_qwen3.8-27b-fp8_tp2_published_agg mean_tok_s=86.2665 runs=2
+RATE_qwen3.8-27b-fp8_tp2_published_prefill8k mean_tok_s=2210.67 runs=2
+RATE_qwen3.8-27b-fp8_tp2_published_prefill32k mean_tok_s=2581 runs=2
+STOP_qwen3.8-27b-fp8_tp2_published-b_OK
+QUIESCE_qwen3.8-27b-fp8_tp2_target-a_OK
+BOOT_qwen3.8-27b-fp8_tp2_target-a_OK
+OUTPUT_BATTERY_qwen3.8-27b-fp8_tp2_target-a_OK n_ok=17
+NONTEXT_qwen3.8-27b-fp8_tp2_target-a_OK n_ok=2
+POSTURE_FLAGS_qwen3.8-27b-fp8_tp2_target-a_OK
+ENGINE_CONFIG_qwen3.8-27b-fp8_tp2_target-a version=v0.36.0rc2.dev10+g0a987f57c enforce_eager=False cudagraph_mode=FULL_AND_PIECEWISE use_breakable_cudagraph=True kv_cache_dtype=fp8 speculative=mtp:3
+STRUCTURED_OUTPUTS_qwen3.8-27b-fp8_tp2_target-a backend=auto disable_any_whitespace=False
+STOP_qwen3.8-27b-fp8_tp2_target-a_OK
+QUIESCE_qwen3.8-27b-fp8_tp2_target-c_OK
+BOOT_qwen3.8-27b-fp8_tp2_target-c_OK
+GUIDED_JSON_qwen3.8-27b-fp8_tp2_target-c_OK
+GUIDED_REGEX_qwen3.8-27b-fp8_tp2_target-c_OK
+GUIDED_CHOICE_qwen3.8-27b-fp8_tp2_target-c_OK
+GUIDED_COMPACT_qwen3.8-27b-fp8_tp2_target-c: FAIL bad_answer {"verdict": "yes", "tone": "casual"}
+POSTURE_FLAGS_qwen3.8-27b-fp8_tp2_target-c_OK
+ENGINE_CONFIG_qwen3.8-27b-fp8_tp2_target-c version=v0.36.0rc2.dev10+g0a987f57c enforce_eager=False cudagraph_mode=FULL_AND_PIECEWISE use_breakable_cudagraph=True kv_cache_dtype=fp8 speculative=mtp:3
+STRUCTURED_OUTPUTS_qwen3.8-27b-fp8_tp2_target-c backend=xgrammar disable_any_whitespace=True
+STOP_qwen3.8-27b-fp8_tp2_target-c_OK
+QUIESCE_qwen3.8-27b-fp8_tp2_target-b_OK
+BOOT_qwen3.8-27b-fp8_tp2_target-b_OK
+RATES_qwen3.8-27b-fp8_tp2_target-b_OK n_ok=8
+RATE_qwen3.8-27b-fp8_tp2_target_solo mean_tok_s=83.864 runs=2
+RATE_qwen3.8-27b-fp8_tp2_target_agg mean_tok_s=217.476 runs=2
+RATE_qwen3.8-27b-fp8_tp2_target_prefill8k mean_tok_s=2162.46 runs=2
+RATE_qwen3.8-27b-fp8_tp2_target_prefill32k mean_tok_s=2310.15 runs=2
+STOP_qwen3.8-27b-fp8_tp2_target-b_OK
+QUIESCE_qwen4-35b-a3b-fp8_tp2_published-a_OK
+BOOT_qwen4-35b-a3b-fp8_tp2_published-a_OK
+OUTPUT_BATTERY_qwen4-35b-a3b-fp8_tp2_published-a_OK n_ok=17
+NONTEXT_qwen4-35b-a3b-fp8_tp2_published-a_OK n_ok=2
+POSTURE_FLAGS_qwen4-35b-a3b-fp8_tp2_published-a_OK
+ENGINE_CONFIG_qwen4-35b-a3b-fp8_tp2_published-a version=v0.36.0rc2.dev10+g0a987f57c enforce_eager=False cudagraph_mode=FULL_AND_PIECEWISE use_breakable_cudagraph=True kv_cache_dtype=auto speculative=none
+STRUCTURED_OUTPUTS_qwen4-35b-a3b-fp8_tp2_published-a backend=auto disable_any_whitespace=False
+STOP_qwen4-35b-a3b-fp8_tp2_published-a_OK
+QUIESCE_qwen4-35b-a3b-fp8_tp2_published-c_OK
+BOOT_qwen4-35b-a3b-fp8_tp2_published-c_OK
+GUIDED_JSON_qwen4-35b-a3b-fp8_tp2_published-c_OK
+GUIDED_REGEX_qwen4-35b-a3b-fp8_tp2_published-c_OK
+GUIDED_CHOICE_qwen4-35b-a3b-fp8_tp2_published-c_OK
+GUIDED_COMPACT_qwen4-35b-a3b-fp8_tp2_published-c_OK
+POSTURE_FLAGS_qwen4-35b-a3b-fp8_tp2_published-c_OK
+ENGINE_CONFIG_qwen4-35b-a3b-fp8_tp2_published-c version=v0.36.0rc2.dev10+g0a987f57c enforce_eager=False cudagraph_mode=FULL_AND_PIECEWISE use_breakable_cudagraph=True kv_cache_dtype=auto speculative=none
+STRUCTURED_OUTPUTS_qwen4-35b-a3b-fp8_tp2_published-c backend=xgrammar disable_any_whitespace=True
+STOP_qwen4-35b-a3b-fp8_tp2_published-c_OK
+QUIESCE_qwen4-35b-a3b-fp8_tp2_published-b_OK
+BOOT_qwen4-35b-a3b-fp8_tp2_published-b_OK
+RATES_qwen4-35b-a3b-fp8_tp2_published-b_OK n_ok=8
+RATE_qwen4-35b-a3b-fp8_tp2_published_solo mean_tok_s=72.143 runs=2
+RATE_qwen4-35b-a3b-fp8_tp2_published_agg mean_tok_s=222.549 runs=2
+RATE_qwen4-35b-a3b-fp8_tp2_published_prefill8k mean_tok_s=5442.44 runs=2
+RATE_qwen4-35b-a3b-fp8_tp2_published_prefill32k mean_tok_s=6340.88 runs=2
+STOP_qwen4-35b-a3b-fp8_tp2_published-b_OK
+QUIESCE_qwen4-35b-a3b-fp8_tp2_target-a_OK
+BOOT_qwen4-35b-a3b-fp8_tp2_target-a_OK
+OUTPUT_BATTERY_qwen4-35b-a3b-fp8_tp2_target-a_OK n_ok=17
+NONTEXT_qwen4-35b-a3b-fp8_tp2_target-a_OK n_ok=2
+POSTURE_FLAGS_qwen4-35b-a3b-fp8_tp2_target-a_OK
+ENGINE_CONFIG_qwen4-35b-a3b-fp8_tp2_target-a version=v0.36.0rc2.dev10+g0a987f57c enforce_eager=False cudagraph_mode=FULL_AND_PIECEWISE use_breakable_cudagraph=True kv_cache_dtype=fp8 speculative=mtp:3
+STRUCTURED_OUTPUTS_qwen4-35b-a3b-fp8_tp2_target-a backend=auto disable_any_whitespace=False
+STOP_qwen4-35b-a3b-fp8_tp2_target-a_OK
+QUIESCE_qwen4-35b-a3b-fp8_tp2_target-c_OK
+BOOT_qwen4-35b-a3b-fp8_tp2_target-c_OK
+GUIDED_JSON_qwen4-35b-a3b-fp8_tp2_target-c_OK
+GUIDED_REGEX_qwen4-35b-a3b-fp8_tp2_target-c_OK
+GUIDED_CHOICE_qwen4-35b-a3b-fp8_tp2_target-c_OK
+GUIDED_COMPACT_qwen4-35b-a3b-fp8_tp2_target-c: FAIL bad_answer {"verdict": "yes", "tone": "casual"}
+POSTURE_FLAGS_qwen4-35b-a3b-fp8_tp2_target-c_OK
+ENGINE_CONFIG_qwen4-35b-a3b-fp8_tp2_target-c version=v0.36.0rc2.dev10+g0a987f57c enforce_eager=False cudagraph_mode=FULL_AND_PIECEWISE use_breakable_cudagraph=True kv_cache_dtype=fp8 speculative=mtp:3
+STRUCTURED_OUTPUTS_qwen4-35b-a3b-fp8_tp2_target-c backend=xgrammar disable_any_whitespace=True
+STOP_qwen4-35b-a3b-fp8_tp2_target-c_OK
+QUIESCE_qwen4-35b-a3b-fp8_tp2_target-b_OK
+BOOT_qwen4-35b-a3b-fp8_tp2_target-b_OK
+RATES_qwen4-35b-a3b-fp8_tp2_target-b_OK n_ok=8
+RATE_qwen4-35b-a3b-fp8_tp2_target_solo mean_tok_s=138.549 runs=2
+RATE_qwen4-35b-a3b-fp8_tp2_target_agg mean_tok_s=293.699 runs=2
+RATE_qwen4-35b-a3b-fp8_tp2_target_prefill8k mean_tok_s=4918.27 runs=2
+RATE_qwen4-35b-a3b-fp8_tp2_target_prefill32k mean_tok_s=5331.57 runs=2
+STOP_qwen4-35b-a3b-fp8_tp2_target-b_OK
+QUIESCE_gemma-4-31b_tp2_published-a_OK
+BOOT_gemma-4-31b_tp2_published-a_OK
+OUTPUT_BATTERY_gemma-4-31b_tp2_published-a_OK n_ok=16
+NONTEXT_gemma-4-31b_tp2_published-a_OK n_ok=2
+POSTURE_FLAGS_gemma-4-31b_tp2_published-a_OK
+ENGINE_CONFIG_gemma-4-31b_tp2_published-a version=v0.36.0rc2.dev10+g0a987f57c enforce_eager=True cudagraph_mode=NONE use_breakable_cudagraph=False kv_cache_dtype=auto speculative=none
+STRUCTURED_OUTPUTS_gemma-4-31b_tp2_published-a backend=auto disable_any_whitespace=False
+STOP_gemma-4-31b_tp2_published-a_OK
+QUIESCE_gemma-4-31b_tp2_published-c_OK
+BOOT_gemma-4-31b_tp2_published-c_OK
+GUIDED_JSON_gemma-4-31b_tp2_published-c_OK
+GUIDED_REGEX_gemma-4-31b_tp2_published-c_OK
+GUIDED_CHOICE_gemma-4-31b_tp2_published-c_OK
+GUIDED_COMPACT_gemma-4-31b_tp2_published-c_OK
+POSTURE_FLAGS_gemma-4-31b_tp2_published-c_OK
+ENGINE_CONFIG_gemma-4-31b_tp2_published-c version=v0.36.0rc2.dev10+g0a987f57c enforce_eager=True cudagraph_mode=NONE use_breakable_cudagraph=False kv_cache_dtype=auto speculative=none
+STRUCTURED_OUTPUTS_gemma-4-31b_tp2_published-c backend=xgrammar disable_any_whitespace=True
+STOP_gemma-4-31b_tp2_published-c_OK
+QUIESCE_gemma-4-31b_tp2_published-b_OK
+BOOT_gemma-4-31b_tp2_published-b_OK
+RATES_gemma-4-31b_tp2_published-b: FAIL n_ok=4 of 8 first=prefill8k_run1 completed=0 failed=2 rate=na err=Bad Request max_model_len=5120 input_len=8192
+RATE_gemma-4-31b_tp2_published_solo mean_tok_s=10.3055 runs=2
+RATE_gemma-4-31b_tp2_published_agg mean_tok_s=40.723 runs=2
+RATE_gemma-4-31b_tp2_published_prefill8k mean_tok_s=na runs=0
+RATE_gemma-4-31b_tp2_published_prefill32k mean_tok_s=na runs=0
+STOP_gemma-4-31b_tp2_published-b_OK
+QUIESCE_gemma-4-31b_tp2_target-a_OK
+BOOT_gemma-4-31b_tp2_target-a_OK
+OUTPUT_BATTERY_gemma-4-31b_tp2_target-a_OK n_ok=16
+NONTEXT_gemma-4-31b_tp2_target-a_OK n_ok=2
+POSTURE_FLAGS_gemma-4-31b_tp2_target-a_OK
+ENGINE_CONFIG_gemma-4-31b_tp2_target-a version=v0.36.0rc2.dev10+g0a987f57c enforce_eager=True cudagraph_mode=NONE use_breakable_cudagraph=False kv_cache_dtype=fp8 speculative=none
+STRUCTURED_OUTPUTS_gemma-4-31b_tp2_target-a backend=auto disable_any_whitespace=False
+STOP_gemma-4-31b_tp2_target-a_OK
+QUIESCE_gemma-4-31b_tp2_target-c_OK
+BOOT_gemma-4-31b_tp2_target-c_OK
+GUIDED_JSON_gemma-4-31b_tp2_target-c_OK
+GUIDED_REGEX_gemma-4-31b_tp2_target-c_OK
+GUIDED_CHOICE_gemma-4-31b_tp2_target-c_OK
+GUIDED_COMPACT_gemma-4-31b_tp2_target-c_OK
+POSTURE_FLAGS_gemma-4-31b_tp2_target-c_OK
+ENGINE_CONFIG_gemma-4-31b_tp2_target-c version=v0.36.0rc2.dev10+g0a987f57c enforce_eager=True cudagraph_mode=NONE use_breakable_cudagraph=False kv_cache_dtype=fp8 speculative=none
+STRUCTURED_OUTPUTS_gemma-4-31b_tp2_target-c backend=xgrammar disable_any_whitespace=True
+STOP_gemma-4-31b_tp2_target-c_OK
+QUIESCE_gemma-4-31b_tp2_target-b_OK
+BOOT_gemma-4-31b_tp2_target-b_OK
+RATES_gemma-4-31b_tp2_target-b_OK n_ok=8
+RATE_gemma-4-31b_tp2_target_solo mean_tok_s=10.256 runs=2
+RATE_gemma-4-31b_tp2_target_agg mean_tok_s=37.7415 runs=2
+RATE_gemma-4-31b_tp2_target_prefill8k mean_tok_s=2207.83 runs=2
+RATE_gemma-4-31b_tp2_target_prefill32k mean_tok_s=1656.07 runs=2
+STOP_gemma-4-31b_tp2_target-b_OK
+KERNEL_EVENTS_OK delta=0
+QUIESCE_CLOSE_OK
+REFERENCE_RESTORED_OK
+REFERENCE_GENERATION_OK n_ok=1
+RUNNER_SUMMARY ok=117 fail=4
