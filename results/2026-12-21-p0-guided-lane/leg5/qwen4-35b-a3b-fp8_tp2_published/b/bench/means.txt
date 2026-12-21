@@ -1,0 +1,4 @@
+RATE_qwen4-35b-a3b-fp8_tp2_published_solo mean_tok_s=72.143 runs=2
+RATE_qwen4-35b-a3b-fp8_tp2_published_agg mean_tok_s=222.549 runs=2
+RATE_qwen4-35b-a3b-fp8_tp2_published_prefill8k mean_tok_s=5442.44 runs=2
+RATE_qwen4-35b-a3b-fp8_tp2_published_prefill32k mean_tok_s=6340.88 runs=2
