@@ -60,6 +60,30 @@
 # to a template-less tokenizer (vllm/renderers/hf.py at the tag raises
 # ChatTemplateResolutionError, a 400). The decision P0.3 records.
 #
+# The reference posture (P0.4, D-23) stands outside the posture table:
+# the default battery never serves it, and VLLM_TEST_XPU_POSTURES names
+# it (OPTIONAL_POSTURES below):
+#   gemma-4-31b-it_tp2_published: the published gemma posture's
+#     arguments on the recipe's own checkpoint, google/gemma-4-31B-it
+#     (the host's gemma4-31b-it), with the recipe's tool_calling and
+#     reasoning features for it, --enable-auto-tool-choice
+#     --tool-call-parser gemma4 --reasoning-parser gemma4 (its XPU
+#     command, verified on this card): the fork's reference for the base
+#     checkpoint (D-20, D-23). Its battery drives the chat endpoint; the
+#     release carries a chat template, the serve line's overrides it.
+#     On this posture alone the non-text lane is judged as a
+#     description: neither answer a loop (two or more exact repeats of
+#     a shorter unit) and the two answers different texts. On every
+#     other posture the lane stays the path proof; the shape of each
+#     answer -- its characters, its smallest period, its loop, its
+#     tokens, its finish reason -- is recorded for every posture in the
+#     lane's answers.txt, and the verdict line carries the two loops and
+#     whether the answers are the same text. The text-only control, the
+#     lane's own prompt with no asset through the same template and the
+#     same thinking switch, rides the lane of every posture that passes
+#     a chat template (the gemma postures) and is recorded the same way:
+#     the direct control of whether the asset drives the loop.
+#
 # The guided-output lane (D-22) rides its own boot, c, between the two, on
 # the posture's arguments and the serve line's structured-outputs
 # configuration, {"backend":"xgrammar","disable_any_whitespace":true}:
@@ -125,7 +149,9 @@
 #   RESTORE              required: the host's clean restore command, run
 #                        through bash -c at close unless CHAIN=continue.
 #   POSTURES             optional: a space-separated subset of the posture
-#                        table; default: every posture, in table order.
+#                        table and of OPTIONAL_POSTURES; default: every
+#                        table posture, in table order; an optional
+#                        posture runs only when named.
 #   PORT                 default 8000: the host port the fork engine
 #                        publishes; the reference engine uses the same.
 #   MODEL_ROOT           default /models: the host directory of the
@@ -160,11 +186,13 @@
 # the non-text assets and their checksums), one directory per posture with
 # the posture as served and three boot directories (a: the container line,
 # the identity, the serve log, the boot seconds, the config census, the
-# output battery with its checksums, the non-text lane; c: the container
-# line with the structured-outputs configuration, the identity, the three
-# guided requests and responses, the config census, the serve log; b: the
-# benchmark command, stdout, and detailed result of every run, rates.txt and
-# means.txt, the serve log), the quiesce log, and the close.
+# output battery with its checksums, the non-text lane with the shape of
+# every answer and, on the template postures, the text-only control; c:
+# the container line with the structured-outputs configuration, the
+# identity, the three guided requests and responses, the config census, the
+# serve log; b: the benchmark command, stdout, and detailed result of every
+# run, rates.txt and means.txt, the serve log), the quiesce log, and the
+# close.
 #
 # Exit: 0 every check green; 1 a check red; 2 the reference engine was
 # not restored at close; 3 refused before the device was touched.
@@ -200,6 +228,11 @@ POSTURE_TABLE=(
   qwen4-35b-a3b-fp8_tp2_target
   gemma-4-31b_tp2_published
   gemma-4-31b_tp2_target
+)
+# The postures outside the default battery, served only when named in
+# VLLM_TEST_XPU_POSTURES: the header's reference posture.
+OPTIONAL_POSTURES=(
+  gemma-4-31b-it_tp2_published
 )
 # The kernel-log signatures of a GPU fault: a reset, a coredump, a wedge.
 KERNEL_EVENT_RE='Engine reset|GT reset|device coredump|[Ww]edged'
@@ -297,7 +330,7 @@ is_skipped() { case " $SKIPPED " in *" $1 "*) return 0 ;; *) return 1 ;; esac; }
 
 posture_known() {
   local name
-  for name in "${POSTURE_TABLE[@]}"; do
+  for name in "${POSTURE_TABLE[@]}" "${OPTIONAL_POSTURES[@]}"; do
     [ "$name" = "$1" ] && return 0
   done
   return 1
@@ -329,9 +362,13 @@ posture_known() {
 # report: the stock postures' defaults, auto and False, until the guided
 # boot names its own), P_SAMPLE (the sampled face's sampling parameters, a
 # JSON object: the checkpoint card's non-thinking recipe, the fields that
-# differ from the engine's defaults), P_ARGS, P_ENV.
+# differ from the engine's defaults), P_DESCRIBE (1 on the posture whose
+# non-text answers are judged as descriptions: neither a loop, the two
+# different), P_TEMPLATE (1 on the postures that pass a chat template;
+# their non-text lane takes the text-only control), P_ARGS, P_ENV.
 posture_spec() {
   P_MODEL='' P_KIND='' P_EAGER='' P_KV='' P_SPEC='' P_TRC=0 P_SO=auto P_WS=False P_SAMPLE=''
+  P_DESCRIBE=0 P_TEMPLATE=0
   P_ARGS=()
   P_ENV=()
   case "$1" in
@@ -356,12 +393,16 @@ posture_spec() {
       P_ENV=(VLLM_USE_RUST_FRONTEND=1)
       ;;
     gemma-4-31b_tp2_published)
-      P_MODEL=$MODEL_MOUNT/gemma4-31b P_KIND=completion P_EAGER=True P_KV=auto P_SPEC=none P_TRC=1 P_SAMPLE='{"temperature":1.0,"top_p":0.95,"top_k":64}'
+      P_MODEL=$MODEL_MOUNT/gemma4-31b P_KIND=completion P_EAGER=True P_KV=auto P_SPEC=none P_TRC=1 P_TEMPLATE=1 P_SAMPLE='{"temperature":1.0,"top_p":0.95,"top_k":64}'
       P_ARGS=(--tensor-parallel-size 2 --quantization fp8_per_tensor --enforce-eager --attention-backend flash_attn --trust-remote-code --gpu-memory-utilization 0.9 --no-enable-prefix-caching --max-num-batched-tokens 8192 --max-model-len 5120 --chat-template examples/tool_chat_template_gemma4.jinja)
       ;;
     gemma-4-31b_tp2_target)
-      P_MODEL=$MODEL_MOUNT/gemma4-31b P_KIND=completion P_EAGER=True P_KV=fp8 P_SPEC=none P_TRC=1 P_SAMPLE='{"temperature":1.0,"top_p":0.95,"top_k":64}'
+      P_MODEL=$MODEL_MOUNT/gemma4-31b P_KIND=completion P_EAGER=True P_KV=fp8 P_SPEC=none P_TRC=1 P_TEMPLATE=1 P_SAMPLE='{"temperature":1.0,"top_p":0.95,"top_k":64}'
       P_ARGS=(--tensor-parallel-size 2 --quantization fp8_per_tensor --enforce-eager --attention-backend flash_attn --trust-remote-code --gpu-memory-utilization 0.9 --no-enable-prefix-caching --max-num-batched-tokens 8192 --max-model-len auto --kv-cache-dtype fp8 --chat-template examples/tool_chat_template_gemma4.jinja)
+      ;;
+    gemma-4-31b-it_tp2_published)
+      P_MODEL=$MODEL_MOUNT/gemma4-31b-it P_KIND=chat P_EAGER=True P_KV=auto P_SPEC=none P_TRC=1 P_TEMPLATE=1 P_DESCRIBE=1 P_SAMPLE='{"temperature":1.0,"top_p":0.95,"top_k":64}'
+      P_ARGS=(--tensor-parallel-size 2 --quantization fp8_per_tensor --enforce-eager --attention-backend flash_attn --trust-remote-code --enable-auto-tool-choice --tool-call-parser gemma4 --reasoning-parser gemma4 --gpu-memory-utilization 0.9 --no-enable-prefix-caching --max-num-batched-tokens 8192 --max-model-len 5120 --chat-template examples/tool_chat_template_gemma4.jinja)
       ;;
     *) return 1 ;;
   esac
@@ -524,9 +565,48 @@ GUIDED_CHOICE_PROMPT='Name a programming language.'
 # ("place image content before the text in your prompt"); the gemma
 # postures pass their chat template for this route (the header's decision).
 # The request and the whole response are kept; prints "ok" or the reason.
+NONTEXT_FILTER='(.choices[0].message.content // "") + (.choices[0].message.reasoning // "") + (.choices[0].message.reasoning_content // "")'
+
+# The shape of one answer, from the response's own bytes: the text of the
+# lane's filter, its length, its smallest period (the least p that
+# reproduces the whole text; its length when none does), its loop (1 when
+# the period is at most half the length: two or more exact repeats of one
+# unit), its completion tokens and its finish reason. Prints
+# "chars=<n> period=<p> loop=<0|1> tokens=<n> finish=<reason>".
+answer_shape() {  # answer_shape <response.json>
+  local text n p i found=0 tokens finish
+  text=$(jq -r "$NONTEXT_FILTER" "$1" 2>/dev/null)
+  n=${#text}
+  if [ "$n" -eq 0 ]; then echo 'chars=0 period=0 loop=0 tokens=0 finish=none'; return 0; fi
+  for ((p = 1; p <= n / 2; p++)); do
+    found=1
+    for ((i = p; i < n; i++)); do
+      if [ "${text:i:1}" != "${text:i-p:1}" ]; then found=0; break; fi
+    done
+    [ "$found" = 1 ] && break
+  done
+  [ "$found" = 1 ] || p=$n
+  tokens=$(jq -r '.usage.completion_tokens // 0' "$1" 2>/dev/null)
+  finish=$(jq -r '.choices[0].finish_reason // "none"' "$1" 2>/dev/null | tr -d '\r\n')
+  echo "chars=$n period=$p loop=$((p <= n / 2 ? 1 : 0)) tokens=${tokens:-0} finish=${finish:-none}"
+}
+
+# The text-only control of the non-text lane: the lane's prompt with no
+# asset, through the same template and the same thinking switch. The
+# request, the response, the HTTP code and the shape of the answer are
+# kept; a record, never a verdict.
+control_request() {  # control_request <dir> <model>
+  local dir=$1 model=$2 body code
+  body=$(jq -nc --arg m "$model" \
+    '{model: $m, messages: [{role: "user", content: "Describe what you see in one sentence."}], max_tokens: 128, temperature: 0, chat_template_kwargs: {enable_thinking: false}}')
+  printf '%s\n' "$body" > "$dir/control_request.json"
+  code=$(curl -s -m "$GEN_TIMEOUT" -o "$dir/control_response.json" -w '%{http_code}' -H 'Content-Type: application/json' -d @"$dir/control_request.json" "$BASE_URL/v1/chat/completions" 2>/dev/null)
+  printf '%s\n' "$code" > "$dir/control_http_code.txt"
+  answer_shape "$dir/control_response.json" > "$dir/control.txt"
+}
+
 nontext_request() {  # nontext_request <dir> <model> <part> <mime> <asset>
   local dir=$1 model=$2 part=$3 mime=$4 asset=$5 body code tokens text
-  local text_filter='(.choices[0].message.content // "") + (.choices[0].message.reasoning // "") + (.choices[0].message.reasoning_content // "")'
   # The asset's base64 reaches jq through its input, never an argument: Linux
   # caps one argument at 128 KiB, and the synthetic video's base64 is 197756
   # bytes (the third host leg: jq's "Argument list too long", an empty
@@ -540,27 +620,56 @@ nontext_request() {  # nontext_request <dir> <model> <part> <mime> <asset>
   printf '%s\n' "$code" > "$dir/${part}_http_code.txt"
   if [ "$code" != 200 ]; then echo "http_$code"; return 1; fi
   tokens=$(jq -r '.usage.completion_tokens // 0' "$dir/${part}_response.json" 2>/dev/null)
-  text=$(jq -r "$text_filter" "$dir/${part}_response.json" 2>/dev/null)
+  text=$(jq -r "$NONTEXT_FILTER" "$dir/${part}_response.json" 2>/dev/null)
   if [ -z "$text" ]; then echo "empty_text tokens=$tokens"; return 1; fi
   if ! is_uint "$tokens" || ! [ "$tokens" -gt 0 ]; then echo "tokens_$tokens"; return 1; fi
   echo ok
 }
 
-# The non-text lane: one image and one video through the vision tower.
-# Sets NONTEXT_N_OK and NONTEXT_WHY (the part that failed and why).
-run_nontext() {  # run_nontext <dir> <model>
-  local dir=$1 model=$2 reason
+# The loop flag of a recorded shape.
+loop_of() { sed -n 's/.*loop=\([01]\).*/\1/p' "$1" 2>/dev/null; }
+
+# The non-text lane: one image and one video through the vision tower,
+# the text-only control on the postures that pass a chat template. Sets
+# NONTEXT_N_OK and NONTEXT_WHY (the part that failed and why),
+# NONTEXT_SHAPE (the loop of each answer and whether the two are the
+# same text) and NONTEXT_VERDICT (empty, or why a description posture's
+# answers are no description: loop or same; the verdict line of the lane
+# carries the word only when it refuses). The shape of every answer
+# is written under the lane's directory -- image_shape.txt,
+# video_shape.txt, control.txt -- and together into answers.txt.
+run_nontext() {  # run_nontext <dir> <model> <describe> <control>
+  local dir=$1 model=$2 describe=$3 control=$4 reason iloop vloop same itext vtext
   mkdir -p "$dir"
-  NONTEXT_N_OK=0 NONTEXT_WHY=
+  NONTEXT_N_OK=0 NONTEXT_WHY='' NONTEXT_VERDICT=''
   if reason=$(nontext_request "$dir" "$model" image_url image/png "$NONTEXT_IMAGE"); then
     NONTEXT_N_OK=$((NONTEXT_N_OK + 1))
   else
     NONTEXT_WHY="image=$reason"
   fi
+  answer_shape "$dir/image_url_response.json" > "$dir/image_shape.txt"
   if reason=$(nontext_request "$dir" "$model" video_url video/mp4 "$NONTEXT_VIDEO"); then
     NONTEXT_N_OK=$((NONTEXT_N_OK + 1))
   else
     NONTEXT_WHY="${NONTEXT_WHY:+$NONTEXT_WHY }video=$reason"
+  fi
+  answer_shape "$dir/video_url_response.json" > "$dir/video_shape.txt"
+  iloop=$(loop_of "$dir/image_shape.txt") vloop=$(loop_of "$dir/video_shape.txt")
+  itext=$(jq -r "$NONTEXT_FILTER" "$dir/image_url_response.json" 2>/dev/null)
+  vtext=$(jq -r "$NONTEXT_FILTER" "$dir/video_url_response.json" 2>/dev/null)
+  if [ -n "$itext" ] && [ "$itext" = "$vtext" ]; then same=1; else same=0; fi
+  NONTEXT_SHAPE="loop=${iloop:-0},${vloop:-0} same=$same"
+  {
+    printf 'image %s\n' "$(cat "$dir/image_shape.txt")"
+    printf 'video %s\n' "$(cat "$dir/video_shape.txt")"
+  } > "$dir/answers.txt"
+  if [ "$control" = 1 ]; then
+    control_request "$dir" "$model"
+    printf 'control %s\n' "$(cat "$dir/control.txt")" >> "$dir/answers.txt"
+  fi
+  [ "$describe" = 1 ] || return 0
+  if [ "${iloop:-0}${vloop:-0}" != 00 ]; then NONTEXT_VERDICT=loop
+  elif [ "$same" = 1 ]; then NONTEXT_VERDICT=same
   fi
 }
 
@@ -1043,11 +1152,11 @@ run_posture() {  # run_posture <name>
     red "OUTPUT_BATTERY_$a" "n_ok=$BATTERY_N_OK of $BATTERY_N first=$BATTERY_FIRST"
   fi
   stamp "$a battery done"
-  run_nontext "$adir/nontext" "$P_MODEL"
-  if [ "$NONTEXT_N_OK" -eq 2 ]; then
-    pass "NONTEXT_$a" "n_ok=2"
+  run_nontext "$adir/nontext" "$P_MODEL" "$P_DESCRIBE" "$P_TEMPLATE"
+  if [ "$NONTEXT_N_OK" -eq 2 ] && [ -z "$NONTEXT_VERDICT" ]; then
+    pass "NONTEXT_$a" "n_ok=2 $NONTEXT_SHAPE"
   else
-    red "NONTEXT_$a" "n_ok=$NONTEXT_N_OK of 2 $NONTEXT_WHY"
+    red "NONTEXT_$a" "n_ok=$NONTEXT_N_OK of 2${NONTEXT_WHY:+ $NONTEXT_WHY} $NONTEXT_SHAPE${NONTEXT_VERDICT:+ $NONTEXT_VERDICT}"
   fi
   stamp "$a non-text done"
   census_posture "$a" "$CID" "$adir"
