@@ -1,0 +1,7 @@
+# The fork's governance set -- the plan, the directives, the rules, the
+# status ledger, the registry, the guides and the fork's own agent files --
+# stays in this directory on the owner's machine and out of the published
+# tree (the owner's directive of 2026-12-21). This file is the directory's
+# one tracked entry.
+*
+!.gitignore
