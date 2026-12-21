@@ -1,0 +1,121 @@
+STUBS_ON_PATH: _OK
+== POS_GREEN: the whole runner, clean
+POS_GREEN: _OK
+POS_GREEN_STATE: _OK
+POS_GREEN_MOUNT: _OK
+POS_GREEN_ARGS: _OK
+POS_GREEN_CLIENT: _OK
+POS_GREEN_FILES: _OK
+== POS_DETERMINISTIC: a second run, the same bytes
+POS_DETERMINISTIC: _OK
+== NEG_IMAGE_UNSET: a required input missing
+NEG_IMAGE_UNSET: _OK
+== NEG_OUT_NOT_EMPTY: the leg directory holds a file
+NEG_OUT_NOT_EMPTY: _OK
+== NEG_IMAGE_MISSING: the image is absent
+NEG_IMAGE_MISSING: _OK
+== NEG_GPU_COUNT: one card
+NEG_GPU_COUNT: _OK
+== NEG_FORK_RUNNING: a fork container is already running
+NEG_FORK_RUNNING: _OK
+== NEG_REFERENCE_DOWN: the reference engine is not running
+NEG_REFERENCE_DOWN: _OK
+== NEG_REFERENCE_ID: the reference names another model
+NEG_REFERENCE_ID: _OK
+== NEG_POSTURE: an unknown posture name
+NEG_POSTURE: _OK
+== NEG_POLL_ZERO: a poll interval of zero
+NEG_POLL_ZERO: _OK
+== NEG_RUNS_ZERO: zero benchmark runs per cell
+NEG_RUNS_ZERO: _OK
+== NEG_BENCH_CLIENT: the image carries no benchmark client
+NEG_BENCH_CLIENT: _OK
+== NEG_BENCH_HELP: the client's help names no dataset flag
+NEG_BENCH_HELP: _OK
+== NEG_BENCH_HELP_LATE: the help lacks the last flag the lanes pass
+NEG_BENCH_HELP_LATE: _OK
+== NEG_ASSET_MISSING: the image holds no committed image for the lane
+NEG_ASSET_MISSING: _OK
+== NEG_VIDEO_MISSING: the synthetic video cannot be made
+NEG_VIDEO_MISSING: _OK
+== NEG_MODEL_ABSENT: a checkpoint without config.json
+NEG_MODEL_ABSENT: _OK
+== NEG_FLAG_DRIFT: the graph posture reports enforce_eager=True
+NEG_FLAG_DRIFT: _OK
+== NEG_SPEC_DRIFT: a posture without MTP reports a speculative config
+NEG_SPEC_DRIFT: _OK
+== NEG_DOCKER_RUN: the container runtime refuses the boot
+NEG_DOCKER_RUN: _OK
+== NEG_BOOT_TIMEOUT: the identity never answers
+NEG_BOOT_TIMEOUT: _OK
+== NEG_BOOT_EXITED: boot a's container exits on its own
+NEG_BOOT_EXITED: _OK
+== NEG_BOOT_EXITED_B: boot b's container exits on its own
+NEG_BOOT_EXITED_B: _OK
+== NEG_BATTERY_EMPTY: a 200 with no text and no tokens
+NEG_BATTERY_EMPTY: _OK
+== NEG_SAMPLED_FAIL: the sampled face is refused
+NEG_SAMPLED_FAIL: _OK
+== NEG_THINKING_EMPTY: the thinking face answers empty
+NEG_THINKING_EMPTY: _OK
+== NEG_NONTEXT_IMAGE: the image request is refused; the server's reason kept
+NEG_NONTEXT_IMAGE: _OK
+NEG_NONTEXT_IMAGE_CAUSE: _OK
+== NEG_NONTEXT_VIDEO: the video request is refused
+NEG_NONTEXT_VIDEO: _OK
+== NEG_SERVE_LOG: the serve log cannot be read
+NEG_SERVE_LOG: _OK
+== NEG_STOP_FAIL: the stop of a posture's container fails
+NEG_STOP_FAIL: _OK
+== NEG_REF_STOP_FAIL: the reference engine does not stop
+NEG_REF_STOP_FAIL: _OK
+== NEG_QUIESCE_STUCK: a card never frees its memory
+NEG_QUIESCE_STUCK: _OK
+== NEG_MEM_UNREADABLE: the device monitor's memory read fails
+NEG_MEM_UNREADABLE: _OK
+== NEG_KERNEL_DELTA: a GPU fault in the kernel log during the leg
+NEG_KERNEL_DELTA: _OK
+== NEG_DMESG_UNREADABLE: the kernel log cannot be read
+NEG_DMESG_UNREADABLE: _OK
+== NEG_TOOLCHAIN: the toolchain listing fails
+NEG_TOOLCHAIN: _OK
+== NEG_RESTORE_FAIL: the restore command fails
+NEG_RESTORE_FAIL: _OK
+== NEG_RESTORE_ID: the restore returns 0 but the identity is absent
+NEG_RESTORE_ID: _OK
+== NEG_REF_GEN_EMPTY: the restored reference answers an empty generation
+NEG_REF_GEN_EMPTY: _OK
+== NEG_BENCH_FAIL: the client fails
+NEG_BENCH_FAIL: _OK
+== NEG_BENCH_NO_RESULT: the client ends without a result
+NEG_BENCH_NO_RESULT: _OK
+== NEG_BENCH_FAIL_ONE: the client completes one request short
+NEG_BENCH_FAIL_ONE: _OK
+NEG_BENCH_FAIL_ONE_LINES: _OK
+== NEG_BENCH_HANG: the client never returns
+NEG_BENCH_HANG: _OK
+NEG_BENCH_HANG_RC: _OK
+== NEG_WINDOW_SMALL: the posture's window is shorter than a prefill cell
+NEG_WINDOW_SMALL: _OK
+NEG_WINDOW_SMALL_IDENTITY: _OK
+== CHAIN_CONTINUE: the chain leaves the last posture's boot b up
+CHAIN_CONTINUE: _OK
+== POS_REASONING_FIELD: an answer whole in the reasoning field is a real generation
+POS_REASONING_FIELD: _OK
+== DEFECT_BATTERY: a runner without the answer gates' checks is seen
+DEFECT_BATTERY: _OK
+== DEFECT_BENCH: a runner that rates a run the client did not complete is seen
+DEFECT_BENCH: _OK
+== DEFECT_MEM_FLOAT: a runner that prints the monitor's fraction untruncated is seen
+DEFECT_MEM_FLOAT: _OK
+== DEFECT_NO_MOUNT: a runner that serves a model path no mount covers is seen
+DEFECT_NO_MOUNT: _OK
+DEFECT_NO_MOUNT_LINE: _OK
+== DEFECT_REASONING_FIELD: a runner that reads content and reasoning_content only is seen
+DEFECT_REASONING_FIELD: _OK
+== DEFECT_SPELLING: a runner that assigns a name its readers spell otherwise is seen
+DEFECT_SPELLING: _OK
+VAR_CENSUS: _OK
+DEFECT_FLAG_SYNC: _OK
+FLAG_SYNC: _OK
+TWIN: 67 ok, 0 failed

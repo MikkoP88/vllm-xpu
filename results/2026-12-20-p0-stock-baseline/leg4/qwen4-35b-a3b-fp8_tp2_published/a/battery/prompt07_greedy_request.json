@@ -1,0 +1,1 @@
+{"model":"/models/qwen4-35b-a3b-fp8","messages":[{"role":"user","content":"Continue the sequence: 2, 4, 8, 16,"}],"max_tokens":128,"temperature":0,"chat_template_kwargs":{"enable_thinking":false}}

@@ -1,0 +1,584 @@
+STUBS_ON_PATH: _OK
+== POS_GREEN: the whole runner, clean
+POS_GREEN: FAIL -- exit 3, expected 0; the stdout against the expectation:
+    | 2,104c2,4
+    | < NONENTEXT_ASSETS_OK
+    | < GPU_COUNT_OK n=2
+    | < REFERENCE_IDENTITY_OK
+    | < MODEL_qwen3.8-27b-fp8_OK
+    | < MODEL_qwen4-35b-a3b-fp8_OK
+    | < MODEL_gemma4-31b_OK
+    | < PREFLIGHT_OK
+    | < REFERENCE_STOP_OK
+    | < QUIESCE_qwen3.8-27b-fp8_tp2_published-a_OK
+    | < BOOT_qwen3.8-27b-fp8_tp2_published-a_OK
+    | < OUTPUT_BATTERY_qwen3.8-27b-fp8_tp2_published-a_OK n_ok=17
+    | < NONTEXT_qwen3.8-27b-fp8_tp2_published-a_OK n_ok=2
+    | < POSTURE_FLAGS_qwen3.8-27b-fp8_tp2_published-a_OK
+    | < ENGINE_CONFIG_qwen3.8-27b-fp8_tp2_published-a version=v0.36.0rc1 enforce_eager=True cudagraph_mode=NONE use_breakable_cudagraph=None kv_cache_dtype=auto speculative=mtp:3
+    | < STOP_qwen3.8-27b-fp8_tp2_published-a_OK
+    | < QUIESCE_qwen3.8-27b-fp8_tp2_published-b_OK
+    | < BOOT_qwen3.8-27b-fp8_tp2_published-b_OK
+    | < RATES_qwen3.8-27b-fp8_tp2_published-b_OK n_ok=8
+    | < RATE_qwen3.8-27b-fp8_tp2_published_solo mean_tok_s=20 runs=2
+    | < RATE_qwen3.8-27b-fp8_tp2_published_agg mean_tok_s=102.4 runs=2
+    | < RATE_qwen3.8-27b-fp8_tp2_published_prefill8k mean_tok_s=1000 runs=2
+    | < RATE_qwen3.8-27b-fp8_tp2_published_prefill32k mean_tok_s=1000 runs=2
+    | < STOP_qwen3.8-27b-fp8_tp2_published-b_OK
+    | < QUIESCE_qwen3.8-27b-fp8_tp2_target-a_OK
+    | < BOOT_qwen3.8-27b-fp8_tp2_target-a_OK
+    | < OUTPUT_BATTERY_qwen3.8-27b-fp8_tp2_target-a_OK n_ok=17
+    | < NONTEXT_qwen3.8-27b-fp8_tp2_target-a_OK n_ok=2
+    | < POSTURE_FLAGS_qwen3.8-27b-fp8_tp2_target-a_OK
+    | < ENGINE_CONFIG_qwen3.8-27b-fp8_tp2_target-a version=v0.36.0rc1 enforce_eager=False cudagraph_mode=PIECEWISE use_breakable_cudagraph=None kv_cache_dtype=fp8 speculative=mtp:3
+    | < STOP_qwen3.8-27b-fp8_tp2_target-a_OK
+    | < QUIESCE_qwen3.8-27b-fp8_tp2_target-b_OK
+    | < BOOT_qwen3.8-27b-fp8_tp2_target-b_OK
+    | < RATES_qwen3.8-27b-fp8_tp2_target-b_OK n_ok=8
+    | < RATE_qwen3.8-27b-fp8_tp2_target_solo mean_tok_s=20 runs=2
+    | < RATE_qwen3.8-27b-fp8_tp2_target_agg mean_tok_s=102.4 runs=2
+    | < RATE_qwen3.8-27b-fp8_tp2_target_prefill8k mean_tok_s=1000 runs=2
+    | < RATE_qwen3.8-27b-fp8_tp2_target_prefill32k mean_tok_s=1000 runs=2
+    | < STOP_qwen3.8-27b-fp8_tp2_target-b_OK
+    | < QUIESCE_qwen4-35b-a3b-fp8_tp2_published-a_OK
+    | < BOOT_qwen4-35b-a3b-fp8_tp2_published-a_OK
+    | < OUTPUT_BATTERY_qwen4-35b-a3b-fp8_tp2_published-a_OK n_ok=17
+    | < NONTEXT_qwen4-35b-a3b-fp8_tp2_published-a_OK n_ok=2
+    | < POSTURE_FLAGS_qwen4-35b-a3b-fp8_tp2_published-a_OK
+    | < ENGINE_CONFIG_qwen4-35b-a3b-fp8_tp2_published-a version=v0.36.0rc1 enforce_eager=False cudagraph_mode=PIECEWISE use_breakable_cudagraph=None kv_cache_dtype=auto speculative=none
+    | < STOP_qwen4-35b-a3b-fp8_tp2_published-a_OK
+    | < QUIESCE_qwen4-35b-a3b-fp8_tp2_published-b_OK
+    | < BOOT_qwen4-35b-a3b-fp8_tp2_published-b_OK
+    | < RATES_qwen4-35b-a3b-fp8_tp2_published-b_OK n_ok=8
+    | < RATE_qwen4-35b-a3b-fp8_tp2_published_solo mean_tok_s=20 runs=2
+    | < RATE_qwen4-35b-a3b-fp8_tp2_published_agg mean_tok_s=102.4 runs=2
+    | < RATE_qwen4-35b-a3b-fp8_tp2_published_prefill8k mean_tok_s=1000 runs=2
+    | < RATE_qwen4-35b-a3b-fp8_tp2_published_prefill32k mean_tok_s=1000 runs=2
+    | < STOP_qwen4-35b-a3b-fp8_tp2_published-b_OK
+    | < QUIESCE_qwen4-35b-a3b-fp8_tp2_target-a_OK
+    | < BOOT_qwen4-35b-a3b-fp8_tp2_target-a_OK
+    | < OUTPUT_BATTERY_qwen4-35b-a3b-fp8_tp2_target-a_OK n_ok=17
+    | < NONTEXT_qwen4-35b-a3b-fp8_tp2_target-a_OK n_ok=2
+    | < POSTURE_FLAGS_qwen4-35b-a3b-fp8_tp2_target-a_OK
+    | < ENGINE_CONFIG_qwen4-35b-a3b-fp8_tp2_target-a version=v0.36.0rc1 enforce_eager=False cudagraph_mode=PIECEWISE use_breakable_cudagraph=None kv_cache_dtype=fp8 speculative=mtp:3
+    | < STOP_qwen4-35b-a3b-fp8_tp2_target-a_OK
+    | < QUIESCE_qwen4-35b-a3b-fp8_tp2_target-b_OK
+    | < BOOT_qwen4-35b-a3b-fp8_tp2_target-b_OK
+    | < RATES_qwen4-35b-a3b-fp8_tp2_target-b_OK n_ok=8
+    | < RATE_qwen4-35b-a3b-fp8_tp2_target_solo mean_tok_s=20 runs=2
+    | < RATE_qwen4-35b-a3b-fp8_tp2_target_agg mean_tok_s=102.4 runs=2
+    | < RATE_qwen4-35b-a3b-fp8_tp2_target_prefill8k mean_tok_s=1000 runs=2
+    | < RATE_qwen4-35b-a3b-fp8_tp2_target_prefill32k mean_tok_s=1000 runs=2
+    | < STOP_qwen4-35b-a3b-fp8_tp2_target-b_OK
+    | < QUIESCE_gemma-4-31b_tp2_published-a_OK
+    | < BOOT_gemma-4-31b_tp2_published-a_OK
+    | < OUTPUT_BATTERY_gemma-4-31b_tp2_published-a_OK n_ok=16
+    | < NONTEXT_gemma-4-31b_tp2_published-a_OK n_ok=2
+    | < POSTURE_FLAGS_gemma-4-31b_tp2_published-a_OK
+    | < ENGINE_CONFIG_gemma-4-31b_tp2_published-a version=v0.36.0rc1 enforce_eager=True cudagraph_mode=NONE use_breakable_cudagraph=None kv_cache_dtype=auto speculative=none
+    | < STOP_gemma-4-31b_tp2_published-a_OK
+    | < QUIESCE_gemma-4-31b_tp2_published-b_OK
+    | < BOOT_gemma-4-31b_tp2_published-b_OK
+    | < RATES_gemma-4-31b_tp2_published-b_OK n_ok=8
+    | < RATE_gemma-4-31b_tp2_published_solo mean_tok_s=20 runs=2
+    | < RATE_gemma-4-31b_tp2_published_agg mean_tok_s=102.4 runs=2
+    | < RATE_gemma-4-31b_tp2_published_prefill8k mean_tok_s=1000 runs=2
+    | < RATE_gemma-4-31b_tp2_published_prefill32k mean_tok_s=1000 runs=2
+    | < STOP_gemma-4-31b_tp2_published-b_OK
+    | < QUIESCE_gemma-4-31b_tp2_target-a_OK
+    | < BOOT_gemma-4-31b_tp2_target-a_OK
+    | < OUTPUT_BATTERY_gemma-4-31b_tp2_target-a_OK n_ok=16
+    | < NONTEXT_gemma-4-31b_tp2_target-a_OK n_ok=2
+    | < POSTURE_FLAGS_gemma-4-31b_tp2_target-a_OK
+    | < ENGINE_CONFIG_gemma-4-31b_tp2_target-a version=v0.36.0rc1 enforce_eager=True cudagraph_mode=NONE use_breakable_cudagraph=None kv_cache_dtype=fp8 speculative=none
+    | < STOP_gemma-4-31b_tp2_target-a_OK
+    | < QUIESCE_gemma-4-31b_tp2_target-b_OK
+    | < BOOT_gemma-4-31b_tp2_target-b_OK
+    | < RATES_gemma-4-31b_tp2_target-b_OK n_ok=8
+    | < RATE_gemma-4-31b_tp2_target_solo mean_tok_s=20 runs=2
+    | < RATE_gemma-4-31b_tp2_target_agg mean_tok_s=102.4 runs=2
+    | < RATE_gemma-4-31b_tp2_target_prefill8k mean_tok_s=1000 runs=2
+    | < RATE_gemma-4-31b_tp2_target_prefill32k mean_tok_s=1000 runs=2
+    | < STOP_gemma-4-31b_tp2_target-b_OK
+    | < KERNEL_EVENTS_OK delta=0
+    | < QUIESCE_CLOSE_OK
+    | < REFERENCE_RESTORED_OK
+    | < REFERENCE_GENERATION_OK n_ok=1
+    | < RUNNER_SUMMARY ok=73 fail=0
+    | ---
+    | > tools/vllm-xpu/run_battery.sh: line 621: : No such file or directory
+    | > PREFLIGHT: FAIL nontext_image_absent
+    | > RUNNER_SUMMARY ok=1 fail=1
+POS_GREEN_STATE: FAIL -- exit 3, expected 0
+    | BENCH_CLIENT_OK
+    | tools/vllm-xpu/run_battery.sh: line 621: : No such file or directory
+    | PREFLIGHT: FAIL nontext_image_absent
+    | RUNNER_SUMMARY ok=1 fail=1
+POS_GREEN_MOUNT: FAIL -- 0 of 12 engine container lines carry the model mount
+POS_GREEN_ARGS: FAIL -- qwen3.8-27b-fp8_tp2_published is served without: model=/models/qwen3.8-27b-fp8
+POS_GREEN_ARGS: FAIL -- qwen3.8-27b-fp8_tp2_published is served without: --enforce-eager
+POS_GREEN_ARGS: FAIL -- qwen3.8-27b-fp8_tp2_published is served without: --speculative-config
+POS_GREEN_ARGS: FAIL -- qwen3.8-27b-fp8_tp2_published is served without: {"method":"mtp","num_speculative_tokens":3}
+POS_GREEN_ARGS: FAIL -- qwen3.8-27b-fp8_tp2_target is served without: model=/models/qwen3.8-27b-fp8
+POS_GREEN_ARGS: FAIL -- qwen3.8-27b-fp8_tp2_target is served without: --max-model-len
+POS_GREEN_ARGS: FAIL -- qwen3.8-27b-fp8_tp2_target is served without: --kv-cache-dtype
+POS_GREEN_ARGS: FAIL -- qwen3.8-27b-fp8_tp2_target is served without: kv_cache_dtype_expected=fp8
+POS_GREEN_ARGS: FAIL -- qwen4-35b-a3b-fp8_tp2_published is served without: model=/models/qwen4-35b-a3b-fp8
+POS_GREEN_ARGS: FAIL -- qwen4-35b-a3b-fp8_tp2_published is served without: --trust-remote-code
+POS_GREEN_ARGS: FAIL -- qwen4-35b-a3b-fp8_tp2_published is served without: --enable-prefix-caching
+POS_GREEN_ARGS: FAIL -- qwen4-35b-a3b-fp8_tp2_published is served without: --max-model-len
+POS_GREEN_ARGS: FAIL -- qwen4-35b-a3b-fp8_tp2_published is served without: speculative_expected=none
+POS_GREEN_ARGS: FAIL -- qwen4-35b-a3b-fp8_tp2_target is served without: model=/models/qwen4-35b-a3b-fp8
+POS_GREEN_ARGS: FAIL -- qwen4-35b-a3b-fp8_tp2_target is served without: --gpu-memory-utilization
+POS_GREEN_ARGS: FAIL -- qwen4-35b-a3b-fp8_tp2_target is served without: --max-num-seqs
+POS_GREEN_ARGS: FAIL -- qwen4-35b-a3b-fp8_tp2_target is served without: --kv-cache-dtype
+POS_GREEN_ARGS: FAIL -- qwen4-35b-a3b-fp8_tp2_target is served without: {"method":"mtp","num_speculative_tokens":3,"index_share_for_mtp_iteration":true}
+POS_GREEN_ARGS: FAIL -- gemma-4-31b_tp2_published is served without: model=/models/gemma4-31b
+POS_GREEN_ARGS: FAIL -- gemma-4-31b_tp2_published is served without: --quantization
+POS_GREEN_ARGS: FAIL -- gemma-4-31b_tp2_published is served without: 5120
+POS_GREEN_ARGS: FAIL -- gemma-4-31b_tp2_published is served without: --max-model-len
+POS_GREEN_ARGS: FAIL -- gemma-4-31b_tp2_target is served without: model=/models/gemma4-31b
+POS_GREEN_ARGS: FAIL -- gemma-4-31b_tp2_target is served without: --kv-cache-dtype
+POS_GREEN_ARGS: FAIL -- gemma-4-31b_tp2_target is served without: fp8
+POS_GREEN_ARGS: FAIL -- gemma-4-31b_tp2_target is served without: kv_cache_dtype_expected=fp8
+POS_GREEN_ARGS: FAIL -- qwen4-35b-a3b-fp8_tp2_published's client carries --trust-remote-code in 0 of 8 runs
+POS_GREEN_ARGS: FAIL -- qwen4-35b-a3b-fp8_tp2_target's client carries --trust-remote-code in 0 of 8 runs
+POS_GREEN_ARGS: FAIL -- gemma-4-31b_tp2_published's client carries --trust-remote-code in 0 of 8 runs
+POS_GREEN_ARGS: FAIL -- gemma-4-31b_tp2_target's client carries --trust-remote-code in 0 of 8 runs
+grep: /tmp/tmp.pZLxbZCvN1/legs/green/*/b/bench/*_cmd.txt: No such file or directory
+POS_GREEN_CLIENT: FAIL -- 0 of 1 client lines carry the measurement flags
+POS_GREEN_FILES: FAIL -- qwen4 target battery responses: 0, expected 17
+<scratch>/run_battery_twin.emitted.sh: line 833: /tmp/tmp.pZLxbZCvN1/legs/green/qwen4-35b-a3b-fp8_tp2_target/a/battery/SHA256RESPONSES: No such file or directory
+<scratch>/run_battery_twin.emitted.sh: line 827: [: : integer expression expected
+POS_GREEN_FILES: FAIL -- qwen4 target sampled requests with a seed: 0, expected 8
+POS_GREEN_FILES: FAIL -- qwen4 target thinking requests: 0, expected 1
+POS_GREEN_FILES: FAIL -- qwen4 target non-text responses: 0, expected 2
+POS_GREEN_FILES: FAIL -- gemma published battery responses: 0, expected 16
+POS_GREEN_FILES: FAIL -- qwen4 target client results: 0, expected 8
+grep: /tmp/tmp.pZLxbZCvN1/legs/green/qwen4-35b-a3b-fp8_tp2_target/b/bench/rates.txt: No such file or directory
+<scratch>/run_battery_twin.emitted.sh: line 827: [: : integer expression expected
+<scratch>/run_battery_twin.emitted.sh: line 841: /tmp/tmp.pZLxbZCvN1/legs/green/qwen4-35b-a3b-fp8_tp2_target/b/bench/means.txt: No such file or directory
+<scratch>/run_battery_twin.emitted.sh: line 827: [: : integer expression expected
+<scratch>/run_battery_twin.emitted.sh: line 842: /tmp/tmp.pZLxbZCvN1/legs/green/preflight/nontext_assets_sha256.txt: No such file or directory
+<scratch>/run_battery_twin.emitted.sh: line 827: [: : integer expression expected
+grep: /tmp/tmp.pZLxbZCvN1/legs/green/qwen4-35b-a3b-fp8_tp2_target/a/nontext/image_url_request.json: No such file or directory
+POS_GREEN_FILES: FAIL -- the image request carries no PNG data URL
+grep: /tmp/tmp.pZLxbZCvN1/legs/green/qwen4-35b-a3b-fp8_tp2_target/a/nontext/video_url_request.json: No such file or directory
+POS_GREEN_FILES: FAIL -- the video request carries no MP4 data URL
+grep: /tmp/tmp.pZLxbZCvN1/legs/green/qwen4-35b-a3b-fp8_tp2_target/a/config_census.txt: No such file or directory
+POS_GREEN_FILES: FAIL -- the qwen4 target census names no mtp:3
+grep: /tmp/tmp.pZLxbZCvN1/legs/green/gemma-4-31b_tp2_target/a/config_census.txt: No such file or directory
+POS_GREEN_FILES: FAIL -- the gemma target census names no fp8
+grep: /tmp/tmp.pZLxbZCvN1/legs/green/qwen4-35b-a3b-fp8_tp2_target/b/identity.json: No such file or directory
+POS_GREEN_FILES: FAIL -- the identity carries no window
+grep: /tmp/tmp.pZLxbZCvN1/legs/green/qwen4-35b-a3b-fp8_tp2_target/b/docker_run.txt: No such file or directory
+POS_GREEN_FILES: FAIL -- the engine line publishes no port
+== POS_DETERMINISTIC: a second run, the same bytes
+POS_DETERMINISTIC: FAIL -- exit 3, expected 0; the stdout against the expectation:
+    | 2,104c2,4
+    | < NONENTEXT_ASSETS_OK
+    | < GPU_COUNT_OK n=2
+    | < REFERENCE_IDENTITY_OK
+    | < MODEL_qwen3.8-27b-fp8_OK
+    | < MODEL_qwen4-35b-a3b-fp8_OK
+    | < MODEL_gemma4-31b_OK
+    | < PREFLIGHT_OK
+    | < REFERENCE_STOP_OK
+    | < QUIESCE_qwen3.8-27b-fp8_tp2_published-a_OK
+    | < BOOT_qwen3.8-27b-fp8_tp2_published-a_OK
+    | < OUTPUT_BATTERY_qwen3.8-27b-fp8_tp2_published-a_OK n_ok=17
+    | < NONTEXT_qwen3.8-27b-fp8_tp2_published-a_OK n_ok=2
+    | < POSTURE_FLAGS_qwen3.8-27b-fp8_tp2_published-a_OK
+    | < ENGINE_CONFIG_qwen3.8-27b-fp8_tp2_published-a version=v0.36.0rc1 enforce_eager=True cudagraph_mode=NONE use_breakable_cudagraph=None kv_cache_dtype=auto speculative=mtp:3
+    | < STOP_qwen3.8-27b-fp8_tp2_published-a_OK
+    | < QUIESCE_qwen3.8-27b-fp8_tp2_published-b_OK
+    | < BOOT_qwen3.8-27b-fp8_tp2_published-b_OK
+    | < RATES_qwen3.8-27b-fp8_tp2_published-b_OK n_ok=8
+    | < RATE_qwen3.8-27b-fp8_tp2_published_solo mean_tok_s=20 runs=2
+    | < RATE_qwen3.8-27b-fp8_tp2_published_agg mean_tok_s=102.4 runs=2
+    | < RATE_qwen3.8-27b-fp8_tp2_published_prefill8k mean_tok_s=1000 runs=2
+    | < RATE_qwen3.8-27b-fp8_tp2_published_prefill32k mean_tok_s=1000 runs=2
+    | < STOP_qwen3.8-27b-fp8_tp2_published-b_OK
+    | < QUIESCE_qwen3.8-27b-fp8_tp2_target-a_OK
+    | < BOOT_qwen3.8-27b-fp8_tp2_target-a_OK
+    | < OUTPUT_BATTERY_qwen3.8-27b-fp8_tp2_target-a_OK n_ok=17
+    | < NONTEXT_qwen3.8-27b-fp8_tp2_target-a_OK n_ok=2
+    | < POSTURE_FLAGS_qwen3.8-27b-fp8_tp2_target-a_OK
+    | < ENGINE_CONFIG_qwen3.8-27b-fp8_tp2_target-a version=v0.36.0rc1 enforce_eager=False cudagraph_mode=PIECEWISE use_breakable_cudagraph=None kv_cache_dtype=fp8 speculative=mtp:3
+    | < STOP_qwen3.8-27b-fp8_tp2_target-a_OK
+    | < QUIESCE_qwen3.8-27b-fp8_tp2_target-b_OK
+    | < BOOT_qwen3.8-27b-fp8_tp2_target-b_OK
+    | < RATES_qwen3.8-27b-fp8_tp2_target-b_OK n_ok=8
+    | < RATE_qwen3.8-27b-fp8_tp2_target_solo mean_tok_s=20 runs=2
+    | < RATE_qwen3.8-27b-fp8_tp2_target_agg mean_tok_s=102.4 runs=2
+    | < RATE_qwen3.8-27b-fp8_tp2_target_prefill8k mean_tok_s=1000 runs=2
+    | < RATE_qwen3.8-27b-fp8_tp2_target_prefill32k mean_tok_s=1000 runs=2
+    | < STOP_qwen3.8-27b-fp8_tp2_target-b_OK
+    | < QUIESCE_qwen4-35b-a3b-fp8_tp2_published-a_OK
+    | < BOOT_qwen4-35b-a3b-fp8_tp2_published-a_OK
+    | < OUTPUT_BATTERY_qwen4-35b-a3b-fp8_tp2_published-a_OK n_ok=17
+    | < NONTEXT_qwen4-35b-a3b-fp8_tp2_published-a_OK n_ok=2
+    | < POSTURE_FLAGS_qwen4-35b-a3b-fp8_tp2_published-a_OK
+    | < ENGINE_CONFIG_qwen4-35b-a3b-fp8_tp2_published-a version=v0.36.0rc1 enforce_eager=False cudagraph_mode=PIECEWISE use_breakable_cudagraph=None kv_cache_dtype=auto speculative=none
+    | < STOP_qwen4-35b-a3b-fp8_tp2_published-a_OK
+    | < QUIESCE_qwen4-35b-a3b-fp8_tp2_published-b_OK
+    | < BOOT_qwen4-35b-a3b-fp8_tp2_published-b_OK
+    | < RATES_qwen4-35b-a3b-fp8_tp2_published-b_OK n_ok=8
+    | < RATE_qwen4-35b-a3b-fp8_tp2_published_solo mean_tok_s=20 runs=2
+    | < RATE_qwen4-35b-a3b-fp8_tp2_published_agg mean_tok_s=102.4 runs=2
+    | < RATE_qwen4-35b-a3b-fp8_tp2_published_prefill8k mean_tok_s=1000 runs=2
+    | < RATE_qwen4-35b-a3b-fp8_tp2_published_prefill32k mean_tok_s=1000 runs=2
+    | < STOP_qwen4-35b-a3b-fp8_tp2_published-b_OK
+    | < QUIESCE_qwen4-35b-a3b-fp8_tp2_target-a_OK
+    | < BOOT_qwen4-35b-a3b-fp8_tp2_target-a_OK
+    | < OUTPUT_BATTERY_qwen4-35b-a3b-fp8_tp2_target-a_OK n_ok=17
+    | < NONTEXT_qwen4-35b-a3b-fp8_tp2_target-a_OK n_ok=2
+    | < POSTURE_FLAGS_qwen4-35b-a3b-fp8_tp2_target-a_OK
+    | < ENGINE_CONFIG_qwen4-35b-a3b-fp8_tp2_target-a version=v0.36.0rc1 enforce_eager=False cudagraph_mode=PIECEWISE use_breakable_cudagraph=None kv_cache_dtype=fp8 speculative=mtp:3
+    | < STOP_qwen4-35b-a3b-fp8_tp2_target-a_OK
+    | < QUIESCE_qwen4-35b-a3b-fp8_tp2_target-b_OK
+    | < BOOT_qwen4-35b-a3b-fp8_tp2_target-b_OK
+    | < RATES_qwen4-35b-a3b-fp8_tp2_target-b_OK n_ok=8
+    | < RATE_qwen4-35b-a3b-fp8_tp2_target_solo mean_tok_s=20 runs=2
+    | < RATE_qwen4-35b-a3b-fp8_tp2_target_agg mean_tok_s=102.4 runs=2
+    | < RATE_qwen4-35b-a3b-fp8_tp2_target_prefill8k mean_tok_s=1000 runs=2
+    | < RATE_qwen4-35b-a3b-fp8_tp2_target_prefill32k mean_tok_s=1000 runs=2
+    | < STOP_qwen4-35b-a3b-fp8_tp2_target-b_OK
+    | < QUIESCE_gemma-4-31b_tp2_published-a_OK
+    | < BOOT_gemma-4-31b_tp2_published-a_OK
+    | < OUTPUT_BATTERY_gemma-4-31b_tp2_published-a_OK n_ok=16
+    | < NONTEXT_gemma-4-31b_tp2_published-a_OK n_ok=2
+    | < POSTURE_FLAGS_gemma-4-31b_tp2_published-a_OK
+    | < ENGINE_CONFIG_gemma-4-31b_tp2_published-a version=v0.36.0rc1 enforce_eager=True cudagraph_mode=NONE use_breakable_cudagraph=None kv_cache_dtype=auto speculative=none
+    | < STOP_gemma-4-31b_tp2_published-a_OK
+    | < QUIESCE_gemma-4-31b_tp2_published-b_OK
+    | < BOOT_gemma-4-31b_tp2_published-b_OK
+    | < RATES_gemma-4-31b_tp2_published-b_OK n_ok=8
+    | < RATE_gemma-4-31b_tp2_published_solo mean_tok_s=20 runs=2
+    | < RATE_gemma-4-31b_tp2_published_agg mean_tok_s=102.4 runs=2
+    | < RATE_gemma-4-31b_tp2_published_prefill8k mean_tok_s=1000 runs=2
+    | < RATE_gemma-4-31b_tp2_published_prefill32k mean_tok_s=1000 runs=2
+    | < STOP_gemma-4-31b_tp2_published-b_OK
+    | < QUIESCE_gemma-4-31b_tp2_target-a_OK
+    | < BOOT_gemma-4-31b_tp2_target-a_OK
+    | < OUTPUT_BATTERY_gemma-4-31b_tp2_target-a_OK n_ok=16
+    | < NONTEXT_gemma-4-31b_tp2_target-a_OK n_ok=2
+    | < POSTURE_FLAGS_gemma-4-31b_tp2_target-a_OK
+    | < ENGINE_CONFIG_gemma-4-31b_tp2_target-a version=v0.36.0rc1 enforce_eager=True cudagraph_mode=NONE use_breakable_cudagraph=None kv_cache_dtype=fp8 speculative=none
+    | < STOP_gemma-4-31b_tp2_target-a_OK
+    | < QUIESCE_gemma-4-31b_tp2_target-b_OK
+    | < BOOT_gemma-4-31b_tp2_target-b_OK
+    | < RATES_gemma-4-31b_tp2_target-b_OK n_ok=8
+    | < RATE_gemma-4-31b_tp2_target_solo mean_tok_s=20 runs=2
+    | < RATE_gemma-4-31b_tp2_target_agg mean_tok_s=102.4 runs=2
+    | < RATE_gemma-4-31b_tp2_target_prefill8k mean_tok_s=1000 runs=2
+    | < RATE_gemma-4-31b_tp2_target_prefill32k mean_tok_s=1000 runs=2
+    | < STOP_gemma-4-31b_tp2_target-b_OK
+    | < KERNEL_EVENTS_OK delta=0
+    | < QUIESCE_CLOSE_OK
+    | < REFERENCE_RESTORED_OK
+    | < REFERENCE_GENERATION_OK n_ok=1
+    | < RUNNER_SUMMARY ok=73 fail=0
+    | ---
+    | > tools/vllm-xpu/run_battery.sh: line 621: : No such file or directory
+    | > PREFLIGHT: FAIL nontext_image_absent
+    | > RUNNER_SUMMARY ok=1 fail=1
+== NEG_IMAGE_UNSET: a required input missing
+NEG_IMAGE_UNSET: _OK
+== NEG_OUT_NOT_EMPTY: the leg directory holds a file
+NEG_OUT_NOT_EMPTY: _OK
+== NEG_IMAGE_MISSING: the image is absent
+NEG_IMAGE_MISSING: _OK
+== NEG_GPU_COUNT: one card
+NEG_GPU_COUNT: FAIL -- output lacks: PREFLIGHT: FAIL gpu_count_1
+    | BENCH_CLIENT_OK
+    | tools/vllm-xpu/run_battery.sh: line 621: : No such file or directory
+    | PREFLIGHT: FAIL nontext_image_absent
+    | RUNNER_SUMMARY ok=1 fail=1
+NEG_GPU_COUNT: FAIL -- output lacks: RUNNER_SUMMARY ok=2 fail=1
+    | BENCH_CLIENT_OK
+    | tools/vllm-xpu/run_battery.sh: line 621: : No such file or directory
+    | PREFLIGHT: FAIL nontext_image_absent
+    | RUNNER_SUMMARY ok=1 fail=1
+== NEG_FORK_RUNNING: a fork container is already running
+NEG_FORK_RUNNING: FAIL -- output lacks: PREFLIGHT: FAIL fork_container_running
+    | BENCH_CLIENT_OK
+    | tools/vllm-xpu/run_battery.sh: line 621: : No such file or directory
+    | PREFLIGHT: FAIL nontext_image_absent
+    | RUNNER_SUMMARY ok=1 fail=1
+NEG_FORK_RUNNING: FAIL -- output lacks: RUNNER_SUMMARY ok=3 fail=1
+    | BENCH_CLIENT_OK
+    | tools/vllm-xpu/run_battery.sh: line 621: : No such file or directory
+    | PREFLIGHT: FAIL nontext_image_absent
+    | RUNNER_SUMMARY ok=1 fail=1
+== NEG_REFERENCE_DOWN: the reference engine is not running
+NEG_REFERENCE_DOWN: FAIL -- output lacks: PREFLIGHT: FAIL reference_not_running
+    | BENCH_CLIENT_OK
+    | tools/vllm-xpu/run_battery.sh: line 621: : No such file or directory
+    | PREFLIGHT: FAIL nontext_image_absent
+    | RUNNER_SUMMARY ok=1 fail=1
+NEG_REFERENCE_DOWN: FAIL -- output lacks: RUNNER_SUMMARY ok=3 fail=1
+    | BENCH_CLIENT_OK
+    | tools/vllm-xpu/run_battery.sh: line 621: : No such file or directory
+    | PREFLIGHT: FAIL nontext_image_absent
+    | RUNNER_SUMMARY ok=1 fail=1
+== NEG_REFERENCE_ID: the reference names another model
+NEG_REFERENCE_ID: FAIL -- output lacks: PREFLIGHT: FAIL reference_identity_got_other-model
+    | BENCH_CLIENT_OK
+    | tools/vllm-xpu/run_battery.sh: line 621: : No such file or directory
+    | PREFLIGHT: FAIL nontext_image_absent
+    | RUNNER_SUMMARY ok=1 fail=1
+NEG_REFERENCE_ID: FAIL -- output lacks: RUNNER_SUMMARY ok=3 fail=1
+    | BENCH_CLIENT_OK
+    | tools/vllm-xpu/run_battery.sh: line 621: : No such file or directory
+    | PREFLIGHT: FAIL nontext_image_absent
+    | RUNNER_SUMMARY ok=1 fail=1
+== NEG_POSTURE: an unknown posture name
+NEG_POSTURE: FAIL -- output lacks: PREFLIGHT: FAIL unknown_posture_bogus
+    | BENCH_CLIENT_OK
+    | tools/vllm-xpu/run_battery.sh: line 621: : No such file or directory
+    | PREFLIGHT: FAIL nontext_image_absent
+    | RUNNER_SUMMARY ok=1 fail=1
+NEG_POSTURE: FAIL -- output lacks: RUNNER_SUMMARY ok=4 fail=1
+    | BENCH_CLIENT_OK
+    | tools/vllm-xpu/run_battery.sh: line 621: : No such file or directory
+    | PREFLIGHT: FAIL nontext_image_absent
+    | RUNNER_SUMMARY ok=1 fail=1
+== NEG_POLL_ZERO: a poll interval of zero
+NEG_POLL_ZERO: _OK
+== NEG_RUNS_ZERO: zero benchmark runs per cell
+NEG_RUNS_ZERO: _OK
+== NEG_BENCH_CLIENT: the image carries no benchmark client
+NEG_BENCH_CLIENT: _OK
+== NEG_BENCH_HELP: the client's help names no dataset flag
+NEG_BENCH_HELP: _OK
+== NEG_ASSET_MISSING: the image holds no committed image for the lane
+NEG_ASSET_MISSING: _OK
+== NEG_VIDEO_MISSING: the synthetic video cannot be made
+NEG_VIDEO_MISSING: FAIL -- output lacks: PREFLIGHT: FAIL nontext_video_absent
+    | BENCH_CLIENT_OK
+    | tools/vllm-xpu/run_battery.sh: line 621: : No such file or directory
+    | PREFLIGHT: FAIL nontext_image_absent
+    | RUNNER_SUMMARY ok=1 fail=1
+== NEG_MODEL_ABSENT: a checkpoint without config.json
+NEG_MODEL_ABSENT: FAIL -- exit 3, expected 1
+    | BENCH_CLIENT_OK
+    | tools/vllm-xpu/run_battery.sh: line 621: : No such file or directory
+    | PREFLIGHT: FAIL nontext_image_absent
+    | RUNNER_SUMMARY ok=1 fail=1
+== NEG_FLAG_DRIFT: the graph posture reports enforce_eager=True
+NEG_FLAG_DRIFT: FAIL -- exit 3, expected 1
+    | BENCH_CLIENT_OK
+    | tools/vllm-xpu/run_battery.sh: line 621: : No such file or directory
+    | PREFLIGHT: FAIL nontext_image_absent
+    | RUNNER_SUMMARY ok=1 fail=1
+== NEG_SPEC_DRIFT: a posture without MTP reports a speculative config
+NEG_SPEC_DRIFT: FAIL -- exit 3, expected 1
+    | BENCH_CLIENT_OK
+    | tools/vllm-xpu/run_battery.sh: line 621: : No such file or directory
+    | PREFLIGHT: FAIL nontext_image_absent
+    | RUNNER_SUMMARY ok=1 fail=1
+== NEG_DOCKER_RUN: the container runtime refuses the boot
+NEG_DOCKER_RUN: FAIL -- exit 3, expected 1
+    | BENCH_CLIENT_OK
+    | tools/vllm-xpu/run_battery.sh: line 621: : No such file or directory
+    | PREFLIGHT: FAIL nontext_image_absent
+    | RUNNER_SUMMARY ok=1 fail=1
+== NEG_BOOT_TIMEOUT: the identity never answers
+NEG_BOOT_TIMEOUT: FAIL -- exit 3, expected 1
+    | BENCH_CLIENT_OK
+    | tools/vllm-xpu/run_battery.sh: line 621: : No such file or directory
+    | PREFLIGHT: FAIL nontext_image_absent
+    | RUNNER_SUMMARY ok=1 fail=1
+== NEG_BOOT_EXITED: boot a's container exits on its own
+NEG_BOOT_EXITED: FAIL -- exit 3, expected 1
+    | BENCH_CLIENT_OK
+    | tools/vllm-xpu/run_battery.sh: line 621: : No such file or directory
+    | PREFLIGHT: FAIL nontext_image_absent
+    | RUNNER_SUMMARY ok=1 fail=1
+== NEG_BOOT_EXITED_B: boot b's container exits on its own
+NEG_BOOT_EXITED_B: FAIL -- exit 3, expected 1
+    | BENCH_CLIENT_OK
+    | tools/vllm-xpu/run_battery.sh: line 621: : No such file or directory
+    | PREFLIGHT: FAIL nontext_image_absent
+    | RUNNER_SUMMARY ok=1 fail=1
+== NEG_BATTERY_EMPTY: a 200 with no text and no tokens
+NEG_BATTERY_EMPTY: FAIL -- exit 3, expected 1
+    | BENCH_CLIENT_OK
+    | tools/vllm-xpu/run_battery.sh: line 621: : No such file or directory
+    | PREFLIGHT: FAIL nontext_image_absent
+    | RUNNER_SUMMARY ok=1 fail=1
+== NEG_SAMPLED_FAIL: the sampled face is refused
+NEG_SAMPLED_FAIL: FAIL -- exit 3, expected 1
+    | BENCH_CLIENT_OK
+    | tools/vllm-xpu/run_battery.sh: line 621: : No such file or directory
+    | PREFLIGHT: FAIL nontext_image_absent
+    | RUNNER_SUMMARY ok=1 fail=1
+== NEG_THINKING_EMPTY: the thinking face answers empty
+NEG_THINKING_EMPTY: FAIL -- exit 3, expected 1
+    | BENCH_CLIENT_OK
+    | tools/vllm-xpu/run_battery.sh: line 621: : No such file or directory
+    | PREFLIGHT: FAIL nontext_image_absent
+    | RUNNER_SUMMARY ok=1 fail=1
+== NEG_NONTEXT_IMAGE: the image request is refused; the server's reason kept
+NEG_NONTEXT_IMAGE: FAIL -- exit 3, expected 1
+    | BENCH_CLIENT_OK
+    | tools/vllm-xpu/run_battery.sh: line 621: : No such file or directory
+    | PREFLIGHT: FAIL nontext_image_absent
+    | RUNNER_SUMMARY ok=1 fail=1
+grep: /tmp/tmp.pZLxbZCvN1/legs/nontext_image/qwen4-35b-a3b-fp8_tp2_published/a/nontext/image_url_response.json: No such file or directory
+NEG_NONTEXT_IMAGE_CAUSE: FAIL -- the refused image response is not kept
+== NEG_NONTEXT_VIDEO: the video request is refused
+NEG_NONTEXT_VIDEO: FAIL -- exit 3, expected 1
+    | BENCH_CLIENT_OK
+    | tools/vllm-xpu/run_battery.sh: line 621: : No such file or directory
+    | PREFLIGHT: FAIL nontext_image_absent
+    | RUNNER_SUMMARY ok=1 fail=1
+== NEG_SERVE_LOG: the serve log cannot be read
+NEG_SERVE_LOG: FAIL -- exit 3, expected 1
+    | BENCH_CLIENT_OK
+    | tools/vllm-xpu/run_battery.sh: line 621: : No such file or directory
+    | PREFLIGHT: FAIL nontext_image_absent
+    | RUNNER_SUMMARY ok=1 fail=1
+== NEG_STOP_FAIL: the stop of a posture's container fails
+NEG_STOP_FAIL: FAIL -- exit 3, expected 1
+    | BENCH_CLIENT_OK
+    | tools/vllm-xpu/run_battery.sh: line 621: : No such file or directory
+    | PREFLIGHT: FAIL nontext_image_absent
+    | RUNNER_SUMMARY ok=1 fail=1
+== NEG_REF_STOP_FAIL: the reference engine does not stop
+NEG_REF_STOP_FAIL: FAIL -- exit 3, expected 1
+    | BENCH_CLIENT_OK
+    | tools/vllm-xpu/run_battery.sh: line 621: : No such file or directory
+    | PREFLIGHT: FAIL nontext_image_absent
+    | RUNNER_SUMMARY ok=1 fail=1
+== NEG_QUIESCE_STUCK: a card never frees its memory
+NEG_QUIESCE_STUCK: FAIL -- exit 3, expected 1
+    | BENCH_CLIENT_OK
+    | tools/vllm-xpu/run_battery.sh: line 621: : No such file or directory
+    | PREFLIGHT: FAIL nontext_image_absent
+    | RUNNER_SUMMARY ok=1 fail=1
+== NEG_MEM_UNREADABLE: the device monitor's memory read fails
+NEG_MEM_UNREADABLE: FAIL -- exit 3, expected 1
+    | BENCH_CLIENT_OK
+    | tools/vllm-xpu/run_battery.sh: line 621: : No such file or directory
+    | PREFLIGHT: FAIL nontext_image_absent
+    | RUNNER_SUMMARY ok=1 fail=1
+== NEG_KERNEL_DELTA: a GPU fault in the kernel log during the leg
+NEG_KERNEL_DELTA: FAIL -- exit 3, expected 1
+    | BENCH_CLIENT_OK
+    | tools/vllm-xpu/run_battery.sh: line 621: : No such file or directory
+    | PREFLIGHT: FAIL nontext_image_absent
+    | RUNNER_SUMMARY ok=1 fail=1
+== NEG_DMESG_UNREADABLE: the kernel log cannot be read
+NEG_DMESG_UNREADABLE: FAIL -- exit 3, expected 1
+    | BENCH_CLIENT_OK
+    | tools/vllm-xpu/run_battery.sh: line 621: : No such file or directory
+    | PREFLIGHT: FAIL nontext_image_absent
+    | RUNNER_SUMMARY ok=1 fail=1
+== NEG_TOOLCHAIN: the toolchain listing fails
+NEG_TOOLCHAIN: FAIL -- exit 3, expected 1
+    | TOOLCHAIN: FAIL
+    | BENCH_CLIENT_OK
+    | tools/vllm-xpu/run_battery.sh: line 621: : No such file or directory
+    | PREFLIGHT: FAIL nontext_image_absent
+    | RUNNER_SUMMARY ok=1 fail=2
+== NEG_RESTORE_FAIL: the restore command fails
+NEG_RESTORE_FAIL: FAIL -- exit 3, expected 2
+    | BENCH_CLIENT_OK
+    | tools/vllm-xpu/run_battery.sh: line 621: : No such file or directory
+    | PREFLIGHT: FAIL nontext_image_absent
+    | RUNNER_SUMMARY ok=1 fail=1
+== NEG_RESTORE_ID: the restore returns 0 but the identity is absent
+NEG_RESTORE_ID: FAIL -- exit 3, expected 2
+    | BENCH_CLIENT_OK
+    | tools/vllm-xpu/run_battery.sh: line 621: : No such file or directory
+    | PREFLIGHT: FAIL nontext_image_absent
+    | RUNNER_SUMMARY ok=1 fail=1
+== NEG_REF_GEN_EMPTY: the restored reference answers an empty generation
+NEG_REF_GEN_EMPTY: FAIL -- exit 3, expected 1
+    | BENCH_CLIENT_OK
+    | tools/vllm-xpu/run_battery.sh: line 621: : No such file or directory
+    | PREFLIGHT: FAIL nontext_image_absent
+    | RUNNER_SUMMARY ok=1 fail=1
+== NEG_BENCH_FAIL: the client fails
+NEG_BENCH_FAIL: FAIL -- exit 3, expected 1
+    | BENCH_CLIENT_OK
+    | tools/vllm-xpu/run_battery.sh: line 621: : No such file or directory
+    | PREFLIGHT: FAIL nontext_image_absent
+    | RUNNER_SUMMARY ok=1 fail=1
+== NEG_BENCH_NO_RESULT: the client ends without a result
+NEG_BENCH_NO_RESULT: FAIL -- exit 3, expected 1
+    | BENCH_CLIENT_OK
+    | tools/vllm-xpu/run_battery.sh: line 621: : No such file or directory
+    | PREFLIGHT: FAIL nontext_image_absent
+    | RUNNER_SUMMARY ok=1 fail=1
+== NEG_BENCH_FAIL_ONE: the client completes one request short
+NEG_BENCH_FAIL_ONE: FAIL -- exit 3, expected 1
+    | BENCH_CLIENT_OK
+    | tools/vllm-xpu/run_battery.sh: line 621: : No such file or directory
+    | PREFLIGHT: FAIL nontext_image_absent
+    | RUNNER_SUMMARY ok=1 fail=1
+grep: /tmp/tmp.pZLxbZCvN1/legs/bench_fail_one/qwen3.8-27b-fp8_tp2_target/b/bench/rates.txt: No such file or directory
+grep: /tmp/tmp.pZLxbZCvN1/legs/bench_fail_one/qwen3.8-27b-fp8_tp2_target/b/bench/rates.txt: No such file or directory
+<scratch>/run_battery_twin.emitted.sh: line 1151: [: : integer expression expected
+NEG_BENCH_FAIL_ONE_LINES: FAIL --  short lines,  rated lines, expected 8 and 0
+== NEG_BENCH_HANG: the client never returns
+NEG_BENCH_HANG: FAIL -- exit 3, expected 1
+    | BENCH_CLIENT_OK
+    | tools/vllm-xpu/run_battery.sh: line 621: : No such file or directory
+    | PREFLIGHT: FAIL nontext_image_absent
+    | RUNNER_SUMMARY ok=1 fail=1
+NEG_BENCH_HANG_RC: FAIL -- the bounded run's status is not 124
+== NEG_WINDOW_SMALL: the posture's window is shorter than a prefill cell
+NEG_WINDOW_SMALL: FAIL -- exit 3, expected 1
+    | BENCH_CLIENT_OK
+    | tools/vllm-xpu/run_battery.sh: line 621: : No such file or directory
+    | PREFLIGHT: FAIL nontext_image_absent
+    | RUNNER_SUMMARY ok=1 fail=1
+grep: /tmp/tmp.pZLxbZCvN1/legs/window_small/gemma-4-31b_tp2_published/b/identity.json: No such file or directory
+NEG_WINDOW_SMALL_IDENTITY: FAIL -- the identity does not name the window
+== CHAIN_CONTINUE: the chain leaves the last posture's boot b up
+CHAIN_CONTINUE: FAIL -- exit 3, expected 0
+    | BENCH_CLIENT_OK
+    | tools/vllm-xpu/run_battery.sh: line 621: : No such file or directory
+    | PREFLIGHT: FAIL nontext_image_absent
+    | RUNNER_SUMMARY ok=1 fail=1
+== POS_REASONING_FIELD: an answer whole in the reasoning field is a real generation
+POS_REASONING_FIELD: FAIL -- exit 3, expected 0
+    | BENCH_CLIENT_OK
+    | tools/vllm-xpu/run_battery.sh: line 621: : No such file or directory
+    | PREFLIGHT: FAIL nontext_image_absent
+    | RUNNER_SUMMARY ok=1 fail=1
+== DEFECT_BATTERY: a runner without the answer gates' checks is seen
+DEFECT_BATTERY: FAIL -- exit 3, expected 0
+    | BENCH_CLIENT_OK
+    | /tmp/tmp.pZLxbZCvN1/defective.sh: line 615: : No such file or directory
+    | PREFLIGHT: FAIL nontext_image_absent
+    | RUNNER_SUMMARY ok=1 fail=1
+== DEFECT_BENCH: a runner that rates a run the client did not complete is seen
+DEFECT_BENCH: FAIL -- exit 3, expected 0
+    | BENCH_CLIENT_OK
+    | /tmp/tmp.pZLxbZCvN1/ungated.sh: line 621: : No such file or directory
+    | PREFLIGHT: FAIL nontext_image_absent
+    | RUNNER_SUMMARY ok=1 fail=1
+== DEFECT_MEM_FLOAT: a runner that prints the monitor's fraction untruncated is seen
+DEFECT_MEM_FLOAT: FAIL -- exit 3, expected 1
+    | BENCH_CLIENT_OK
+    | /tmp/tmp.pZLxbZCvN1/untruncated.sh: line 621: : No such file or directory
+    | PREFLIGHT: FAIL nontext_image_absent
+    | RUNNER_SUMMARY ok=1 fail=1
+== DEFECT_NO_MOUNT: a runner that serves a model path no mount covers is seen
+DEFECT_NO_MOUNT: FAIL -- exit 3, expected 1
+    | BENCH_CLIENT_OK
+    | /tmp/tmp.pZLxbZCvN1/unmounted.sh: line 620: : No such file or directory
+    | PREFLIGHT: FAIL nontext_image_absent
+    | RUNNER_SUMMARY ok=1 fail=1
+DEFECT_NO_MOUNT_LINE: _OK
+== DEFECT_REASONING_FIELD: a runner that reads content and reasoning_content only is seen
+DEFECT_REASONING_FIELD: FAIL -- exit 3, expected 1
+    | BENCH_CLIENT_OK
+    | /tmp/tmp.pZLxbZCvN1/oldfilter.sh: line 621: : No such file or directory
+    | PREFLIGHT: FAIL nontext_image_absent
+    | RUNNER_SUMMARY ok=1 fail=1
+TWIN: 10 ok, 52 failed

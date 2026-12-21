@@ -1,0 +1,13 @@
+/opt/venv/lib/python3.14/site-packages/torch/xpu/__init__.py:248: UserWarning: Can't initialize Level Zero Sysman
+  return _enum_zes_device_infos(visible_mask)
+/opt/venv/lib/python3.14/site-packages/torch/xpu/__init__.py:275: UserWarning: XPU device count is zero! (Triggered internally at /__w/pytorch/pytorch/c10/xpu/XPUFunctions.cpp:113.)
+  count = torch._C._xpu_getDeviceCount() if zes_count < 0 else zes_count
+/opt/venv/lib/python3.14/site-packages/torch/xpu/__init__.py:248: UserWarning: Can't initialize Level Zero Sysman
+  return _enum_zes_device_infos(visible_mask)
+/opt/venv/lib/python3.14/site-packages/torch/xpu/__init__.py:248: UserWarning: Can't initialize Level Zero Sysman
+  return _enum_zes_device_infos(visible_mask)
+Failed to import from vllm._C_AVX512: ModuleNotFoundError("No module named 'vllm._C_AVX512'")
+Traceback (most recent call last):
+  File "<string>", line 7, in <module>
+    from vllm.benchmarks.datasets.datasets import RandomDatasetForMultimodal
+ImportError: cannot import name 'RandomDatasetForMultimodal' from 'vllm.benchmarks.datasets.datasets' (/vllm-workspace/vllm/benchmarks/datasets/datasets.py)

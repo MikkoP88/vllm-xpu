@@ -458,6 +458,59 @@ plain-text completion prompts and records whether an explicit
 `--chat-template` is ever used; P9 runs the gemma lanes on the base
 checkpoint. The spelling is the canonical lowercase repository id.
 
+**The second measurement leg (2026-12-20) and D-23.** The non-text lane on
+the base checkpoint is a path proof: on both gemma postures the two assets
+are accepted and embedded (the requests carry 288 prompt tokens for the
+image and 1,188 for the video) and the generation runs, but every answer
+is one unit — `thought`, a newline and U+12000, nine code points —
+repeated to the 128-token bound (386 characters), byte-identical for the
+image and the video (the stock-baseline bank's section on the answers).
+The owner asked whether anything is wrong in reality, since upstream has
+solved this architecture; the cause is read from bytes, not inferred:
+
+- The request is the recipe's default form. The recipe's template at the
+  tag sets `enable_thinking` to false by default
+  (`examples/tool_chat_template_gemma4.jinja:180`) and ends the generation
+  prompt with `<|channel>thought\n<channel|>` when thinking is off (lines
+  381 to 382), the scaffold the tree's own structured-diffusion server
+  names "the empty thought block the chat template leaves to the model"
+  (`examples/features/structured_diffusion/structured_server.py:111`);
+  the checkpoint's own card documents the form ("if thinking is disabled,
+  the model will still generate the tags but with an empty thought
+  block"; the host-model census in the stock-baseline bank).
+- The loop is plain vocabulary: in the base checkpoint's tokenizer the
+  channel and turn markers are special tokens (ids 100, 101, 105, 106),
+  but `thought` is a regular token (id 45,518) and the third unit a
+  regular token at code point U+12000 (id 247,364) — a degenerate greedy
+  continuation, not a special-token exchange.
+- The two checkpoints are different models: the weights of the host's
+  `gemma4-31b` and `gemma4-31b-it` differ at every sampled window (the
+  first GiB of the first shard, 64 MiB at 20 GiB and at 40 GiB), the
+  tensor index is the same, and the `-it` release carries the canonical
+  `chat_template.jinja` (18,683 bytes, published 2026-07-09) that the
+  base lacks.
+- Upstream knows only the `-it` checkpoint: the base repository id appears
+  nowhere in the tree at the tag; the XPU page's row is
+  `google/gemma-4-31B-it`, BF16/Online FP8
+  (`docs/models/hardware_supported_models/xpu.md:78`), the recipe is
+  verified on `arc_pro_b70`, the generation test's image lanes run on
+  `google/gemma-4-E2B-it`
+  (`tests/models/multimodal/generation/test_common.py:420`) and the
+  multimodal prefix-cache test on the 31B-it
+  (`tests/v1/attention/test_mm_prefix.py:735`). Nothing upstream fixes a
+  base checkpoint under an instruction format, because that is not a
+  posture upstream serves or tests.
+
+No serving-stack defect is evidenced: the template, the processor, the
+chat route and the XPU port carry the request end to end, and the model
+that answers is the one the checkpoint is. What the host has not yet
+shown is the `-it` checkpoint answering the same request. The host holds
+it (`/models/gemma4-31b-it`, since 2026-11-27; the bank's host-model
+census) — a draft of the bank's text said the host does not hold it, a
+claim made without a census, corrected before the bank was committed.
+D-23 keeps the base checkpoint as the target; the reference measurement
+on this host is P0.4.
+
 ## Third pass (2026-12-19): the final bytes under D-17
 
 [D-17](../directives.md) restated the major directive as its preface

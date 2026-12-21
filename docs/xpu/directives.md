@@ -7,7 +7,7 @@ Tracked files never carry host addresses or identities; the only
 machine-local details on this page are the local paths inside the owner's
 verbatim words.
 
-The directives issued for this fork (D-01 to D-06, D-15 to D-22) are quoted
+The directives issued for this fork (D-01 to D-06, D-15 to D-23) are quoted
 verbatim, in the owner's words. One marked *carried* was issued for the
 predecessor project and applies to this fork unchanged; where its words are
 quoted they are the words the owner wrote, and where the predecessor kept
@@ -447,3 +447,45 @@ fork patch: the guided path runs the worker's own kernel
 (`vllm/v1/worker/gpu/structured_outputs.py`) on the XPU device, and
 the bank records what the stock image did. Rules L19 and L23; the plan
 in [plan/phases.md](plan/phases.md) (P0.3, P10).
+
+## D-23: the base gemma checkpoint stays; the non-text lane is its path proof (2026-12-20)
+
+<!-- markdownlint-disable MD034 -->
+
+> Selection is A -> "4. The gemma finding — needs your decision: gemma's
+> non-text 2/2 is a path proof, not a description. google/gemma-4-31B is a
+> base checkpoint; under the recipe's -it template the base model answers
+> both assets with the template's own tail (thought + U+12000) looped to the
+> 128-token bound — byte-identical for the image and the video. A
+> description needs the instruction-tuned checkpoint, which the host does
+> not hold. Options: (a) pull the -it checkpoint for the gemma lane (the
+> recipe's own model), or (b) keep the base checkpoint and record the lane
+> as "accepted, embedded, generated"." Nut important note! i think this is
+> already valitaded on upstream
+>
+> Or maybe keep "google/gemma-4-31B" so selection B is better, but still
+> important note! i think this is already valitaded on upstream.
+>
+> i think this is to already solved on upstream so is there on reality any
+> issues, run realy deep research and analyse
+
+<!-- markdownlint-enable MD034 -->
+
+**Effect.** The second message supersedes the first: D-20 stands, the
+gemma target is `google/gemma-4-31B`, and the non-text lane on it is
+recorded as the path proof — the image and the video are accepted,
+embedded and generated; the base model's answer under the recipe's chat
+template is a loop on the template's own tail, not a description (the
+section on the answers in
+[results/2026-12-20-p0-stock-baseline](../../results/2026-12-20-p0-stock-baseline/VERDICT.md)).
+The owner's note holds: upstream's validation of the architecture's
+non-text input is on the recipe's `-it` checkpoint, `google/gemma-4-31B-it`
+(the XPU page's row, the recipe verified on `arc_pro_b70`, the test
+suite's image lanes), and no serving-stack defect is evidenced — the
+analysis is in [plan/revalidation.md](plan/revalidation.md#the-gemma-checkpoint).
+The base repository id appears nowhere in the tree at the tag, so no
+upstream posture, test or fix exists for it; what the hardware host has
+not yet shown is the `-it` checkpoint answering the same request, which
+the host holds as the fork's reference: that measurement is P0.4, the
+next rung after the guided-output leg. No runner change follows from
+this directive.

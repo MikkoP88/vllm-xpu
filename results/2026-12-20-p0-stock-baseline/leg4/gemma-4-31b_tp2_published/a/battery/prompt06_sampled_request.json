@@ -1,0 +1,1 @@
+{"model":"/models/gemma4-31b","prompt":"Explain in one sentence why the sky is blue.","max_tokens":128,"temperature":1.0,"top_p":0.95,"top_k":20,"seed":1006}

@@ -1,0 +1,1 @@
+acc64dcfcc5eb8a0e5bba654d955a6ba101c1650f4516d3c8ac69742dfd73904  tools/vllm-xpu/run_battery.sh
