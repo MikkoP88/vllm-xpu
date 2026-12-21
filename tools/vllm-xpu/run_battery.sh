@@ -236,6 +236,14 @@ OPTIONAL_POSTURES=(
 )
 # The kernel-log signatures of a GPU fault: a reset, a coredump, a wedge.
 KERNEL_EVENT_RE='Engine reset|GT reset|device coredump|[Ww]edged'
+# The kernel log's own clock: every line of the buffer opens with its stamp
+# in seconds and microseconds. The buffer is byte-sized and wraps, so the
+# leg's window is never a count of the whole buffer: the sixth leg's three
+# engine resets aged older events out as they came in, and the count read
+# them as none. The last stamp at the preflight opens the window; the event
+# lines stamped after it close it.
+KERNEL_STAMP_RE='^\[ *[0-9]+\.[0-9][0-9][0-9][0-9][0-9][0-9]\]'
+export KERNEL_EVENT_RE KERNEL_STAMP_RE
 # The recipe's docker line (docs/xpu/README.md): the device, its by-path
 # tree, the shared memory, the host IPC, the published cache mount, the
 # model root read-only at the path every posture serves from; the log
@@ -256,6 +264,7 @@ RESTORED=0
 RESTORE_FAILED=0
 ABORT=0
 KERNEL_BEFORE=na
+KERNEL_STAMP=na
 NEXT_SETTLE=$SETTLE
 SKIPPED=
 LAST_CONTAINER=
@@ -281,6 +290,30 @@ refuse() { red PREFLIGHT "$1"; exit 3; }
 
 is_uint() {
   case "$1" in '' | *[!0-9]*) return 1 ;; *) return 0 ;; esac
+}
+
+# The last stamp of a kernel log file as integer microseconds; empty when
+# no line carries one.
+kernel_last_stamp() {
+  awk 'match($0, ENVIRON["KERNEL_STAMP_RE"]) {
+    s = substr($0, RSTART + 1, RLENGTH - 2); gsub(/ /, "", s); sub(/\./, "", s); last = s }
+    END { print last }' "$1"
+}
+
+# The kernel event lines of a window: the lines matching the fault
+# signatures that are stamped after the start stamp. An unstamped event line
+# counts as new, and without a start stamp the window is the whole buffer
+# (an empty or cleared log at the preflight, or a reboot inside the leg).
+kernel_window() {  # <buffer file> <start stamp or empty>
+  awk -v start="$2" '
+    $0 !~ ENVIRON["KERNEL_EVENT_RE"] { next }
+    {
+      if (start != "" && match($0, ENVIRON["KERNEL_STAMP_RE"])) {
+        s = substr($0, RSTART + 1, RLENGTH - 2); gsub(/ /, "", s); sub(/\./, "", s)
+        if ((s + 0) <= (start + 0)) next
+      }
+      print
+    }' "$1"
 }
 
 served_id() {
@@ -974,8 +1007,9 @@ preflight() {
     mdir=${P_MODEL##*/}
     case " $MODEL_OK " in *" $mdir "*) ;; *) SKIPPED="$SKIPPED $name" ;; esac
   done
-  if dmesg >/dev/null 2>&1; then
-    KERNEL_BEFORE=$(dmesg 2>/dev/null | grep -c -E "$KERNEL_EVENT_RE")
+  if dmesg > "$OUT/preflight/dmesg_before.txt" 2>/dev/null; then
+    KERNEL_BEFORE=$(grep -c -E "$KERNEL_EVENT_RE" "$OUT/preflight/dmesg_before.txt" || true)
+    KERNEL_STAMP=$(kernel_last_stamp "$OUT/preflight/dmesg_before.txt")
   fi
   df -h "$OUT" > "$OUT/preflight/disk.txt" 2>&1
   PREFLIGHT_PASSED=1
@@ -1178,11 +1212,11 @@ run_posture() {  # run_posture <name>
 }
 
 # The close of the leg: the fork containers go first, then the kernel
-# log's delta, then the restore with its own identity and generation
+# log's window, then the restore with its own identity and generation
 # proofs (the restore command answers from the port, so no fork engine
 # may hold it). Runs once; the exit trap calls it when the leg died.
 close_host() {
-  local name rc id reason after
+  local name rc id reason after end start reboot window
   if [ "$RESTORED" = 1 ]; then return 0; fi
   RESTORED=1
   for name in $(docker ps -a --filter name=vllm-xpu- --format '{{.Names}}' 2>/dev/null); do
@@ -1191,12 +1225,24 @@ close_host() {
   done
   if [ "$KERNEL_BEFORE" = na ]; then
     red KERNEL_EVENTS unreadable
+  elif ! dmesg > "$OUT/close/dmesg_after.txt" 2>/dev/null; then
+    red KERNEL_EVENTS "after_unreadable before=$KERNEL_BEFORE"
   else
-    after=$(dmesg 2>/dev/null | grep -c -E "$KERNEL_EVENT_RE")
-    if is_uint "$after" && [ "$after" -le "$KERNEL_BEFORE" ]; then
-      pass KERNEL_EVENTS "delta=$((after - KERNEL_BEFORE))"
+    after=$(grep -c -E "$KERNEL_EVENT_RE" "$OUT/close/dmesg_after.txt" || true)
+    end=$(kernel_last_stamp "$OUT/close/dmesg_after.txt")
+    reboot=0
+    if [ -z "$end" ] || [ -z "$KERNEL_STAMP" ]; then
+      reboot=1
+    elif [ "$(awk -v a="$end" -v b="$KERNEL_STAMP" 'BEGIN { print (a + 0 < b + 0) ? 1 : 0 }')" = 1 ]; then
+      reboot=1
+    fi
+    if [ "$reboot" = 1 ]; then start=; else start=$KERNEL_STAMP; fi
+    kernel_window "$OUT/close/dmesg_after.txt" "$start" > "$OUT/close/kernel_events.txt"
+    window=$(grep -c '' "$OUT/close/kernel_events.txt" || true)
+    if is_uint "$after" && [ "$window" -eq 0 ]; then
+      pass KERNEL_EVENTS "window=0 before=$KERNEL_BEFORE after=$after start=${KERNEL_STAMP:-none} end=${end:-none} reboot=$reboot"
     else
-      red KERNEL_EVENTS "before=$KERNEL_BEFORE after=$after"
+      red KERNEL_EVENTS "window=$window before=$KERNEL_BEFORE after=$after start=${KERNEL_STAMP:-none} end=${end:-none} reboot=$reboot"
     fi
   fi
   if [ "$CHAIN" = continue ]; then
