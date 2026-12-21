@@ -1,0 +1,2 @@
+5713de13cc
+5713de13ccbcecf780ff00f9255da39bb22fbc99 2026-12-20T09:42:56+02:00 [Tools][XPU-Fork] Add the stock-baseline battery runner and its whole-runner twin

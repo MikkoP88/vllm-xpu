@@ -1,0 +1,1 @@
+{"model":"/models/qwen3.8-27b-fp8","messages":[{"role":"user","content":"The capital of Finland is"}],"max_tokens":128,"temperature":1.0,"top_p":0.95,"top_k":20,"seed":1001,"chat_template_kwargs":{"enable_thinking":false}}

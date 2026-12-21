@@ -1,0 +1,82 @@
+BENCH_CLIENT_OK
+NONTEXT_ASSETS_OK
+GPU_COUNT_OK n=2
+REFERENCE_IDENTITY_OK
+MODEL_qwen3.8-27b-fp8_OK
+MODEL_qwen4-35b-a3b-fp8_OK
+MODEL_gemma4-31b_OK
+PREFLIGHT_OK
+REFERENCE_STOP_OK
+QUIESCE_qwen3.8-27b-fp8_tp2_published-a_OK
+BOOT_qwen3.8-27b-fp8_tp2_published-a: FAIL container_exited
+QUIESCE_qwen3.8-27b-fp8_tp2_target-a_OK
+BOOT_qwen3.8-27b-fp8_tp2_target-a: FAIL container_exited
+QUIESCE_qwen4-35b-a3b-fp8_tp2_published-a_OK
+BOOT_qwen4-35b-a3b-fp8_tp2_published-a_OK
+OUTPUT_BATTERY_qwen4-35b-a3b-fp8_tp2_published-a_OK n_ok=17
+tools/vllm-xpu/run_battery.sh: line 459: /usr/bin/jq: Argument list too long
+NONTEXT_qwen4-35b-a3b-fp8_tp2_published-a: FAIL n_ok=1 of 2 video=http_400
+POSTURE_FLAGS_qwen4-35b-a3b-fp8_tp2_published-a_OK
+ENGINE_CONFIG_qwen4-35b-a3b-fp8_tp2_published-a version=v0.36.0rc2.dev10+g0a987f57c enforce_eager=False cudagraph_mode=FULL_AND_PIECEWISE use_breakable_cudagraph=True kv_cache_dtype=auto speculative=none
+STOP_qwen4-35b-a3b-fp8_tp2_published-a_OK
+QUIESCE_qwen4-35b-a3b-fp8_tp2_published-b_OK
+BOOT_qwen4-35b-a3b-fp8_tp2_published-b_OK
+RATES_qwen4-35b-a3b-fp8_tp2_published-b_OK n_ok=8
+RATE_qwen4-35b-a3b-fp8_tp2_published_solo mean_tok_s=72.214 runs=2
+RATE_qwen4-35b-a3b-fp8_tp2_published_agg mean_tok_s=224.387 runs=2
+RATE_qwen4-35b-a3b-fp8_tp2_published_prefill8k mean_tok_s=5451.9 runs=2
+RATE_qwen4-35b-a3b-fp8_tp2_published_prefill32k mean_tok_s=6345.87 runs=2
+STOP_qwen4-35b-a3b-fp8_tp2_published-b_OK
+QUIESCE_qwen4-35b-a3b-fp8_tp2_target-a_OK
+BOOT_qwen4-35b-a3b-fp8_tp2_target-a_OK
+OUTPUT_BATTERY_qwen4-35b-a3b-fp8_tp2_target-a_OK n_ok=17
+tools/vllm-xpu/run_battery.sh: line 459: /usr/bin/jq: Argument list too long
+NONTEXT_qwen4-35b-a3b-fp8_tp2_target-a: FAIL n_ok=1 of 2 video=http_400
+POSTURE_FLAGS_qwen4-35b-a3b-fp8_tp2_target-a_OK
+ENGINE_CONFIG_qwen4-35b-a3b-fp8_tp2_target-a version=v0.36.0rc2.dev10+g0a987f57c enforce_eager=False cudagraph_mode=FULL_AND_PIECEWISE use_breakable_cudagraph=True kv_cache_dtype=fp8 speculative=mtp:3
+STOP_qwen4-35b-a3b-fp8_tp2_target-a_OK
+QUIESCE_qwen4-35b-a3b-fp8_tp2_target-b_OK
+BOOT_qwen4-35b-a3b-fp8_tp2_target-b_OK
+RATES_qwen4-35b-a3b-fp8_tp2_target-b_OK n_ok=8
+RATE_qwen4-35b-a3b-fp8_tp2_target_solo mean_tok_s=138.618 runs=2
+RATE_qwen4-35b-a3b-fp8_tp2_target_agg mean_tok_s=331.588 runs=2
+RATE_qwen4-35b-a3b-fp8_tp2_target_prefill8k mean_tok_s=4916.47 runs=2
+RATE_qwen4-35b-a3b-fp8_tp2_target_prefill32k mean_tok_s=5327.52 runs=2
+STOP_qwen4-35b-a3b-fp8_tp2_target-b_OK
+QUIESCE_gemma-4-31b_tp2_published-a_OK
+BOOT_gemma-4-31b_tp2_published-a_OK
+OUTPUT_BATTERY_gemma-4-31b_tp2_published-a_OK n_ok=16
+tools/vllm-xpu/run_battery.sh: line 459: /usr/bin/jq: Argument list too long
+NONTEXT_gemma-4-31b_tp2_published-a: FAIL n_ok=0 of 2 image=http_400 video=http_400
+POSTURE_FLAGS_gemma-4-31b_tp2_published-a_OK
+ENGINE_CONFIG_gemma-4-31b_tp2_published-a version=v0.36.0rc2.dev10+g0a987f57c enforce_eager=True cudagraph_mode=NONE use_breakable_cudagraph=False kv_cache_dtype=auto speculative=none
+STOP_gemma-4-31b_tp2_published-a_OK
+QUIESCE_gemma-4-31b_tp2_published-b_OK
+BOOT_gemma-4-31b_tp2_published-b_OK
+RATES_gemma-4-31b_tp2_published-b: FAIL n_ok=4 of 8 first=prefill8k_run1 completed=0 failed=2 rate=na err=Bad Request max_model_len=5120 input_len=8192
+RATE_gemma-4-31b_tp2_published_solo mean_tok_s=10.3515 runs=2
+RATE_gemma-4-31b_tp2_published_agg mean_tok_s=40.855 runs=2
+RATE_gemma-4-31b_tp2_published_prefill8k mean_tok_s=na runs=0
+RATE_gemma-4-31b_tp2_published_prefill32k mean_tok_s=na runs=0
+STOP_gemma-4-31b_tp2_published-b_OK
+QUIESCE_gemma-4-31b_tp2_target-a_OK
+BOOT_gemma-4-31b_tp2_target-a_OK
+OUTPUT_BATTERY_gemma-4-31b_tp2_target-a_OK n_ok=16
+tools/vllm-xpu/run_battery.sh: line 459: /usr/bin/jq: Argument list too long
+NONTEXT_gemma-4-31b_tp2_target-a: FAIL n_ok=0 of 2 image=http_400 video=http_400
+POSTURE_FLAGS_gemma-4-31b_tp2_target-a_OK
+ENGINE_CONFIG_gemma-4-31b_tp2_target-a version=v0.36.0rc2.dev10+g0a987f57c enforce_eager=True cudagraph_mode=NONE use_breakable_cudagraph=False kv_cache_dtype=fp8 speculative=none
+STOP_gemma-4-31b_tp2_target-a_OK
+QUIESCE_gemma-4-31b_tp2_target-b_OK
+BOOT_gemma-4-31b_tp2_target-b_OK
+RATES_gemma-4-31b_tp2_target-b_OK n_ok=8
+RATE_gemma-4-31b_tp2_target_solo mean_tok_s=10.291 runs=2
+RATE_gemma-4-31b_tp2_target_agg mean_tok_s=40.0045 runs=2
+RATE_gemma-4-31b_tp2_target_prefill8k mean_tok_s=2205.25 runs=2
+RATE_gemma-4-31b_tp2_target_prefill32k mean_tok_s=1655.03 runs=2
+STOP_gemma-4-31b_tp2_target-b_OK
+KERNEL_EVENTS_OK delta=0
+QUIESCE_CLOSE_OK
+REFERENCE_RESTORED_OK
+REFERENCE_GENERATION_OK n_ok=1
+RUNNER_SUMMARY ok=50 fail=7

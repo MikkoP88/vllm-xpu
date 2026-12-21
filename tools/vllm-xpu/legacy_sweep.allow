@@ -23,3 +23,12 @@ results/.*/preflight/gpus\.csv	Intel\(R\) [A]rc\(TM\) Pro	the device's own name 
 # 17-line census of the staged log, not the first lines read)
 results/.*/build\.log	uct/g[a]udi|GA[U]DI not found|Making (all|install) in g[a]udi	UCX's own UCT driver name in upstream's configure and make output
 results/.*/build\.log	[a]rc-swap v[0-9]	the Rust crate's name in upstream's cargo output
+# The bench client's own percentile keys in its JSON output, upstream's
+# metric names (the key ends in ttft_ms, tpot_ms, itl_ms): the shape test
+# reads the key's prefix as a leg code (the stock-baseline bank's bench
+# JSONs, one line each)
+results/.*/b/bench/.*\.json	"[p]9[9]_[a-z0-9_]+	the bench client's own percentile keys in its JSON output
+# An early derive's check names in a banked twin log (the battery line names
+# its first failing check), renamed before the first rig leg; the log is the
+# runner's authoring record and stays as written
+results/.*/twin/battery_twin_run[0-9]+\.log	first=p0[03]_	an early derive's check names in a banked twin log

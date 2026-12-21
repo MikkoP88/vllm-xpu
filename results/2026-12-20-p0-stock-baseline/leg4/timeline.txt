@@ -1,0 +1,71 @@
+2026-12-20T18:16:12Z preflight done
+2026-12-20T18:18:14Z reference stopped
+2026-12-20T18:19:16Z qwen3.8-27b-fp8_tp2_published-a docker_run
+2026-12-20T18:21:58Z qwen3.8-27b-fp8_tp2_published-a booted
+2026-12-20T18:21:59Z qwen3.8-27b-fp8_tp2_published-a battery start
+2026-12-20T18:22:40Z qwen3.8-27b-fp8_tp2_published-a battery done
+2026-12-20T18:22:45Z qwen3.8-27b-fp8_tp2_published-a non-text done
+2026-12-20T18:22:55Z qwen3.8-27b-fp8_tp2_published-a stopped
+2026-12-20T18:23:57Z qwen3.8-27b-fp8_tp2_published-b docker_run
+2026-12-20T18:26:34Z qwen3.8-27b-fp8_tp2_published-b booted
+2026-12-20T18:26:35Z qwen3.8-27b-fp8_tp2_published-b bench start
+2026-12-20T18:32:07Z qwen3.8-27b-fp8_tp2_published-b bench done
+2026-12-20T18:32:17Z qwen3.8-27b-fp8_tp2_published-b stopped
+2026-12-20T18:33:20Z qwen3.8-27b-fp8_tp2_target-a docker_run
+2026-12-20T18:37:03Z qwen3.8-27b-fp8_tp2_target-a booted
+2026-12-20T18:37:03Z qwen3.8-27b-fp8_tp2_target-a battery start
+2026-12-20T18:37:14Z qwen3.8-27b-fp8_tp2_target-a battery done
+2026-12-20T18:37:16Z qwen3.8-27b-fp8_tp2_target-a non-text done
+2026-12-20T18:37:26Z qwen3.8-27b-fp8_tp2_target-a stopped
+2026-12-20T18:38:29Z qwen3.8-27b-fp8_tp2_target-b docker_run
+2026-12-20T18:42:11Z qwen3.8-27b-fp8_tp2_target-b booted
+2026-12-20T18:42:12Z qwen3.8-27b-fp8_tp2_target-b bench start
+2026-12-20T18:46:45Z qwen3.8-27b-fp8_tp2_target-b bench done
+2026-12-20T18:46:55Z qwen3.8-27b-fp8_tp2_target-b stopped
+2026-12-20T18:47:58Z qwen4-35b-a3b-fp8_tp2_published-a docker_run
+2026-12-20T18:53:02Z qwen4-35b-a3b-fp8_tp2_published-a booted
+2026-12-20T18:53:02Z qwen4-35b-a3b-fp8_tp2_published-a battery start
+2026-12-20T18:53:14Z qwen4-35b-a3b-fp8_tp2_published-a battery done
+2026-12-20T18:53:16Z qwen4-35b-a3b-fp8_tp2_published-a non-text done
+2026-12-20T18:53:26Z qwen4-35b-a3b-fp8_tp2_published-a stopped
+2026-12-20T18:54:28Z qwen4-35b-a3b-fp8_tp2_published-b docker_run
+2026-12-20T18:59:37Z qwen4-35b-a3b-fp8_tp2_published-b booted
+2026-12-20T18:59:38Z qwen4-35b-a3b-fp8_tp2_published-b bench start
+2026-12-20T19:03:01Z qwen4-35b-a3b-fp8_tp2_published-b bench done
+2026-12-20T19:03:11Z qwen4-35b-a3b-fp8_tp2_published-b stopped
+2026-12-20T19:04:14Z qwen4-35b-a3b-fp8_tp2_target-a docker_run
+2026-12-20T19:10:33Z qwen4-35b-a3b-fp8_tp2_target-a booted
+2026-12-20T19:10:34Z qwen4-35b-a3b-fp8_tp2_target-a battery start
+2026-12-20T19:10:42Z qwen4-35b-a3b-fp8_tp2_target-a battery done
+2026-12-20T19:10:43Z qwen4-35b-a3b-fp8_tp2_target-a non-text done
+2026-12-20T19:10:53Z qwen4-35b-a3b-fp8_tp2_target-a stopped
+2026-12-20T19:11:56Z qwen4-35b-a3b-fp8_tp2_target-b docker_run
+2026-12-20T19:18:15Z qwen4-35b-a3b-fp8_tp2_target-b booted
+2026-12-20T19:18:16Z qwen4-35b-a3b-fp8_tp2_target-b bench start
+2026-12-20T19:21:33Z qwen4-35b-a3b-fp8_tp2_target-b bench done
+2026-12-20T19:21:43Z qwen4-35b-a3b-fp8_tp2_target-b stopped
+2026-12-20T19:22:46Z gemma-4-31b_tp2_published-a docker_run
+2026-12-20T19:25:28Z gemma-4-31b_tp2_published-a booted
+2026-12-20T19:25:29Z gemma-4-31b_tp2_published-a battery start
+2026-12-20T19:28:51Z gemma-4-31b_tp2_published-a battery done
+2026-12-20T19:29:30Z gemma-4-31b_tp2_published-a non-text done
+2026-12-20T19:29:37Z gemma-4-31b_tp2_published-a stopped
+2026-12-20T19:30:40Z gemma-4-31b_tp2_published-b docker_run
+2026-12-20T19:33:22Z gemma-4-31b_tp2_published-b booted
+2026-12-20T19:33:23Z gemma-4-31b_tp2_published-b bench start
+2026-12-20T19:39:31Z gemma-4-31b_tp2_published-b bench done
+2026-12-20T19:39:39Z gemma-4-31b_tp2_published-b stopped
+2026-12-20T19:40:42Z gemma-4-31b_tp2_target-a docker_run
+2026-12-20T19:43:24Z gemma-4-31b_tp2_target-a booted
+2026-12-20T19:43:25Z gemma-4-31b_tp2_target-a battery start
+2026-12-20T19:46:46Z gemma-4-31b_tp2_target-a battery done
+2026-12-20T19:47:25Z gemma-4-31b_tp2_target-a non-text done
+2026-12-20T19:47:32Z gemma-4-31b_tp2_target-a stopped
+2026-12-20T19:48:35Z gemma-4-31b_tp2_target-b docker_run
+2026-12-20T19:51:17Z gemma-4-31b_tp2_target-b booted
+2026-12-20T19:51:18Z gemma-4-31b_tp2_target-b bench start
+2026-12-20T19:59:57Z gemma-4-31b_tp2_target-b bench done
+2026-12-20T20:00:05Z gemma-4-31b_tp2_target-b stopped
+2026-12-20T20:01:08Z restore start
+2026-12-20T20:09:39Z restore rc=0
+2026-12-20T20:09:40Z close done

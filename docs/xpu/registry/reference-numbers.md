@@ -3,11 +3,43 @@
 Measured numbers from the predecessor project that the fork uses as bars
 until it has banks of its own. Every number names its source leg and its
 conditions, and none of them was measured against this fork's base tag: the
-stock baseline at the frozen tag (P0.3) supersedes them as the first
-comparison, and the predecessor's numbers stay the second.
+stock baseline at the frozen tag (P0.3), in its own section below,
+supersedes them as the first comparison, and the predecessor's numbers
+stay the second.
 
 The predecessor is a read-only donor; its banks are cited by leg, never
 copied into this repository.
+
+## The stock baseline at the tag (P0.3)
+
+Conditions: the stock image `vllm-xpu:v0.36.0rc1-0a987f57` (upstream `v0.36.0rc1`, built by
+`docker/Dockerfile.xpu`) on two Intel Arc Pro B70, TP2, token-true rates,
+mean of two runs on fresh boots; the image's own `vllm bench serve` client
+at the tag. Cells: solo, two requests one at a time, 64 in and 200 out;
+aggregate, four at once, 64 in and 256 out; prefill at 8,192 and 32,768
+tokens in, four out. The second measurement leg
+(`RUNNER_SUMMARY ok=72 fail=1`), 2026-12-20; the bank is
+[results/2026-12-20-p0-stock-baseline](../../../results/2026-12-20-p0-stock-baseline/VERDICT.md),
+the postures' full arguments its `posture.txt` files.
+
+| Posture | Boot a (s) | Boot b (s) | Solo (tok/s) | Aggregate (tok/s) | Prefill 8K (tok/s) | Prefill 32K (tok/s) |
+| ------- | ---------- | ---------- | ----------- | ----------------- | ------------------ | ------------------- |
+| qwen3.8-27b-fp8_tp2_published | 162 | 157 | 27.724 | 84.7225 | 2209.04 | 2581.77 |
+| qwen3.8-27b-fp8_tp2_target | 223 | 222 | 83.962 | 227.983 | 2162.4 | 2314.51 |
+| qwen4-35b-a3b-fp8_tp2_published | 304 | 309 | 72.256 | 223.991 | 5446.64 | 6339.03 |
+| qwen4-35b-a3b-fp8_tp2_target | 379 | 379 | 138.628 | 328.905 | 4917.15 | 5328.53 |
+| gemma-4-31b_tp2_published | 162 | 162 | 10.384 | 41.085 | — | — |
+| gemma-4-31b_tp2_target | 162 | 162 | 9.987 | 40.28 | 2205.32 | 1655.18 |
+
+- gemma-4-31b_tp2_published: the prefill 8K and 32K cells are refused by the posture's window (5,120 tokens, the recipe's own); the lane is red with that cause in the bank.
+
+The fork's target posture per model is the FP8 checkpoint with
+`--kv-cache-dtype fp8`: MTP with three draft tokens on the two Qwen models;
+gemma-4-31B runs without speculation, because the base checkpoint carries no
+draft head and the recipe drafts with the external -it-assistant checkpoint
+at four tokens, not the plan's three (the runner's posture header). These
+numbers are the first comparison for every later phase; the predecessor's
+bars below stay the second.
 
 ## The same-host comparison of 2026-12-11 (leg r417)
 

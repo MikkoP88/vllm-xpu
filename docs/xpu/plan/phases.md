@@ -222,6 +222,29 @@ Conventions used below:
   [revalidation.md](revalidation.md#the-model-cards), and a lane added
   later is checked against it.
 
+### P0.4 The gemma reference posture
+
+- **Purpose.** Measure once, on the stock image, the recipe's own gemma
+  checkpoint `google/gemma-4-31B-it` in the posture upstream publishes for
+  it on XPU: the architecture's validated baseline on this card (the XPU
+  page's row, BF16/Online FP8; the recipe, verified on `arc_pro_b70`), the
+  fork's reference for the base checkpoint (D-20, D-23), and the proof on
+  this host that the non-text route answers with the model it was made for.
+- **Inputs.** The host's `gemma4-31b-it` checkpoint; the battery runner
+  with a seventh posture, reached only through `VLLM_TEST_XPU_POSTURES`,
+  and its whole-runner twin green twice (L19).
+- **Steps.** The published gemma posture's arguments and the recipe's
+  tool-call and reasoning parsers on the `-it` checkpoint: the output
+  battery, the non-text lane judged as a
+  description (the two answers differ and neither is a loop), a text-only
+  chat control per gemma posture (the base postures' control recorded as
+  the loop it is), and the rate lanes; the three gemma postures in one leg.
+- **Output.** `results/<date>-p0-gemma-reference/`.
+- **Gate.** The `-it` posture's non-text answers are descriptions; the
+  base postures' controls are recorded with their cause; the bank
+  complete, its rows added to
+  [registry/reference-numbers.md](../registry/reference-numbers.md).
+
 ## P1: Repository, governance, tooling (no runtime change)
 
 - **Purpose.** Make the fork a place any agent or person can continue from:

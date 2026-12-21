@@ -1,0 +1,127 @@
+== date
+2026-12-20T21:22:00Z
+== /models
+total 96
+drwxr-xr-x 20 root root  4096 2026-12-07 19:01 .
+drwxr-xr-x 29 root root  4096 2026-12-07 20:10 ..
+drwxr-xr-x  2 root root  4096 2026-09-10 12:45 dflash2
+lrwxrwxrwx  1 root root    14 2026-08-27 17:15 drafter -> drafter-fp8-v5
+drwxr-xr-x  3 root root  4096 2026-08-20 17:59 drafter-fp8-v5
+drwxr-xr-x  3 root root 12288 2026-10-13 05:25 flash-next-fp8
+drwxr-xr-x  4 root root  4096 2026-10-18 19:30 flash-next-mxfp4-gptq
+drwxr-xr-x  4 root root  4096 2026-10-23 06:32 flash-next-mxfp4-gptq-plefix
+drwxr-xr-x  3 root root  4096 2026-11-06 12:50 gemma4-31b
+drwxr-xr-x  4 root root  4096 2026-11-27 19:15 gemma4-31b-it
+drwxr-xr-x  3 root root  4096 2026-11-06 13:54 gemma4-31b-mxfp8fp8kv
+-rw-r--r--  1 root root  5742 2026-08-21 16:11 kv_cache_scales.json
+drwxr-xr-x  3 root root  4096 2026-10-13 05:24 qwen3.8-27b
+drwxr-xr-x  2 root root  4096 2026-09-04 07:02 qwen3.8-27b-dflash2
+drwxr-xr-x  3 root root  4096 2026-10-01 12:43 qwen3.8-27b-fp8
+drwxr-xr-x  3 root root  4096 2026-08-31 19:23 qwen38-27b-int4-ov
+drwxr-xr-x  3 root root  4096 2026-11-06 07:07 qwen3.8-27b-mxfp4xfp8
+drwxr-xr-x  3 root root  4096 2026-11-06 09:38 qwen3.8-27b-mxfp8
+drwxr-xr-x  3 root root  4096 2026-11-06 07:10 qwen3.8-27b-quark-awq-mxfp4
+drwxr-xr-x  3 root root  4096 2026-12-07 19:19 qwen4-35b-a3b-bf16
+drwxr-xr-x  3 root root  4096 2026-12-04 22:23 qwen4-35b-a3b-fp8
+drwxr-xr-x  3 root root  4096 2026-09-24 08:36 swift-qwen3.8-27b
+lrwxrwxrwx  1 root root    15 2026-08-27 17:15 target -> qwen3.8-27b-fp8
+== df
+/dev/mapper/ubuntu--vg-ubuntu--lv  2.9T  2.7T  107G  97% /
+== /models/gemma4-31b-it
+total 61112048
+drwxr-xr-x  4 root root        4096 2026-11-27 19:15 .
+drwxr-xr-x 20 root root        4096 2026-12-07 19:01 ..
+drwxr-xr-x  3 root root        4096 2026-11-27 19:08 .cache
+-rw-r--r--  1 root root       18683 2026-11-27 19:08 chat_template.jinja
+-rw-r--r--  1 root root        4621 2026-11-27 19:08 config.json
+drwxr-xr-x  2 root root        4096 2026-11-27 19:08 .eval_results
+-rw-r--r--  1 root root         208 2026-11-27 19:08 generation_config.json
+-rw-r--r--  1 root root        1708 2026-11-27 19:08 .gitattributes
+-rw-r--r--  1 root root 49784788364 2026-11-27 19:15 model-00001-of-00002.safetensors
+-rw-r--r--  1 root root 12761549884 2026-11-27 19:11 model-00002-of-00002.safetensors
+-rw-r--r--  1 root root      120246 2026-11-27 19:08 model.safetensors.index.json
+-rw-r--r--  1 root root        1689 2026-11-27 19:08 processor_config.json
+-rw-r--r--  1 root root       27963 2026-11-27 19:08 README.md
+-rw-r--r--  1 root root        3082 2026-11-27 19:08 tokenizer_config.json
+-rw-r--r--  1 root root    32169626 2026-11-27 19:08 tokenizer.json
+== /models/gemma4-31b
+total 61112028
+drwxr-xr-x  3 root root        4096 2026-11-06 12:50 .
+drwxr-xr-x 20 root root        4096 2026-12-07 19:01 ..
+drwxr-xr-x  3 root root        4096 2026-11-06 12:43 .cache
+-rw-r--r--  1 root root        4181 2026-11-06 12:43 config.json
+-rw-r--r--  1 root root         181 2026-11-06 12:43 generation_config.json
+-rw-r--r--  1 root root        1570 2026-11-06 12:43 .gitattributes
+-rw-r--r--  1 root root 49784788364 2026-11-06 12:50 model-00001-of-00002.safetensors
+-rw-r--r--  1 root root 12761549884 2026-11-06 12:48 model-00002-of-00002.safetensors
+-rw-r--r--  1 root root      120246 2026-11-06 12:43 model.safetensors.index.json
+-rw-r--r--  1 root root        1689 2026-11-06 12:43 processor_config.json
+-rw-r--r--  1 root root       27817 2026-11-06 12:43 README.md
+-rw-r--r--  1 root root         881 2026-11-06 12:43 tokenizer_config.json
+-rw-r--r--  1 root root    32170070 2026-11-06 12:43 tokenizer.json
+== small-file md5 (-it)
+f016bd4bc2846e094d596e4ab02644af  chat_template.jinja
+2e82359e643f76dc9a09622793300fa3  config.json
+7ce28e9fa9e2b361e8862e3c18b8632e  tokenizer_config.json
+79f75522f57d4320d4366b80bd48546f  README.md
+87c5f753c6e1a134063e169adbf09196  model.safetensors.index.json
+99411a8513476a69815b14d6ae024cfd  processor_config.json
+72b1044584e75adc53dd4372e903925c  tokenizer.json
+== small-file md5 (base)
+30ccb379565bc0b522f242a66a23e651  config.json
+81cb135bcc2347f33727d792a7ebfefd  tokenizer_config.json
+7a04000be185e7d1fee7f8b493973274  README.md
+87c5f753c6e1a134063e169adbf09196  model.safetensors.index.json
+9e33baac17ee5ee79057483705d0ff39  tokenizer.json
+== thinking notes in the cards
+/models/gemma4-31b/README.md:375:* **Disabled Thinking Behavior:** For all models except for the E2B and E4B variants, if thinking is disabled, the model will still generate the tags but with an empty thought block:  
+/models/gemma4-31b-it/README.md:377:* **Disabled Thinking Behavior:** For all models except for the E2B and E4B variants, if thinking is disabled, the model will still generate the tags but with an empty thought block:  
+== release facts (-it README)
+2:library_name: transformers
+5:pipeline_tag: image-text-to-text
+6:base_model:
+== chat_template head (-it)
+{#
+  Template: Google Gemma 4 Canonical Chat Template
+  Author: Google Gemma Engineering Team
+  Published: 2026-07-09
+  Context: Fixed tool-calling loops, turn closures, and thinking content-ordering.
+#}
+{%- macro format_parameters(properties, required, filter_keys=false) -%}
+    {%- set standard_keys = ['description', 'type', 'properties', 'required', 'nullable'] -%}
+    {%- set ns = namespace(found_first=false) -%}
+    {%- for key, value in properties | dictsort -%}
+        {%- set add_comma = false -%}
+        {%- if not filter_keys or key not in standard_keys -%}
+== chat_template keys
+/models/gemma4-31b-it/tokenizer_config.json:0
+/models/gemma4-31b/tokenizer_config.json:0
+ssh rc=0
+== config keys
+only in base: []
+only in -it : ['eos_token_id']
+differs: vision_config | {"attention_bias": false, "attention_dropout": 0.0, "default_output_length": 280, "dtype": "bfloat16", "global_head_dim": 72, "head_dim": 72, "hidden_activation | {"_name_or_path": "", "architectures": null, "attention_bias": false, "attention_dropout": 0.0, "chunk_size_feed_forward": 0, "default_output_length": 280, "dty
+base config.text_config keys w/ 'thought' or 'channel': []
+== index
+index md5 equal: True
+== weights: first 1 GiB of shard 1, then a 64 MiB window at 20 GiB and at 40 GiB
+offset 0 MiB, 1024 MiB: equal=False
+offset 20480 MiB, 64 MiB: equal=False
+offset 40960 MiB, 64 MiB: equal=False
+== tokens
+added id=1 content='<eos>' special=True user=None
+added id=2 content='<bos>' special=True user=None
+added id=48 content='<|tool_call>' special=True user=None
+added id=49 content='<tool_call|>' special=True user=None
+added id=50 content='<|tool_response>' special=True user=None
+added id=51 content='<tool_response|>' special=True user=None
+added id=100 content='<|channel>' special=True user=None
+added id=101 content='<channel|>' special=True user=None
+added id=105 content='<|turn>' special=True user=None
+added id=106 content='<turn|>' special=True user=None
+U+12000 in vocab: True | id of U+12000 (if any): 247364
+added tokens whose content is a single char in U+E000..U+F8FF or U+12000..U+123FF: []
+added tokens count: 24 | ids >= 262144: 0 | min added id: 0
+'thought' in vocab (plain): True | id: 45518
+== local: the tag's template md5
+56ed35dc0e1a865a1bb68d4318205851 */c/Projects/vllm-xpu/examples/tool_chat_template_gemma4.jinja
