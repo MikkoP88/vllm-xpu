@@ -1,0 +1,1 @@
+967c2fa672ca7d7500f5ba26d5f13d7b2b55e8b562b60d46740adb5474316c84  tools/vllm-xpu/run_battery.sh (the twin's --script xg/run_battery.d6.sh, proven by sha256)

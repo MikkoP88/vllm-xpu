@@ -1,0 +1,1 @@
+{"model":"/models/gemma4-31b-it","messages":[{"role":"user","content":"Name a programming language."}],"max_tokens":64,"temperature":0,"chat_template_kwargs":{"enable_thinking":false},"structured_outputs":{"choice":["Python","Java","JavaScript"]}}

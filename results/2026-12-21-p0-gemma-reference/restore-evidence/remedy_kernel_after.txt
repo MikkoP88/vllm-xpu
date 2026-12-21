@@ -1,0 +1,9 @@
+[906307.449581] xe 0000:b1:00.0: [drm] Tile0: GT0: Engine reset: engine_class=bcs, logical_mask: 0x1, guc_id=26
+[914299.865240] xe 0000:da:00.0: [drm] Tile0: GT0: Engine reset: engine_class=bcs, logical_mask: 0x1, guc_id=22
+[914299.914030] xe 0000:da:00.0: [drm] Xe device coredump has been created
+[1375994.439523] xe 0000:b1:00.0: [drm] Tile0: GT0: Engine reset: engine_class=bcs, logical_mask: 0x1, guc_id=26
+[1375994.500708] xe 0000:b1:00.0: [drm] Xe device coredump has been created
+[1375994.741087] xe 0000:da:00.0: [drm] Tile0: GT0: Engine reset: engine_class=bcs, logical_mask: 0x1, guc_id=16
+[1375994.801684] xe 0000:da:00.0: [drm] Xe device coredump has been created
+[1376821.977322] xe 0000:b1:00.0: [drm] Tile0: GT0: Engine reset: engine_class=bcs, logical_mask: 0x1, guc_id=26
+uptime_now=1379435.33 now=1797854810 read_at=2026-12-21T12:06:50Z

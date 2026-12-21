@@ -1,0 +1,2 @@
+58fc10ca7b
+58fc10ca7baf682426b89846e66f091dce6cb4c5 2026-12-21T11:52:54+02:00 [Tools][XPU-Fork] Add the gemma reference posture and the text-only control

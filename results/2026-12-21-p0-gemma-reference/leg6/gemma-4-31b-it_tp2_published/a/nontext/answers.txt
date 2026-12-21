@@ -1,0 +1,3 @@
+image chars=135 period=135 loop=0 tokens=38 finish=stop
+video chars=86 period=86 loop=0 tokens=16 finish=stop
+control chars=100 period=100 loop=0 tokens=23 finish=stop

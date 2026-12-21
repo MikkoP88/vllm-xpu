@@ -1,0 +1,9 @@
+path=/models/gemma4-31b-it
+host_path=/models/gemma4-31b-it
+config_sha256=e967dd38bc5cfd38bd09a995a7bf4a754075df2b46aba68f7fbb5a791e6d8dd1
+bytes=62578689666
+safetensors_files=2
+architecture=Gemma4ForConditionalGeneration
+model_type=gemma4
+quant_method=none
+chat_template=file
