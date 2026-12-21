@@ -32,3 +32,7 @@ results/.*/b/bench/.*\.json	"[p]9[9]_[a-z0-9_]+	the bench client's own percentil
 # its first failing check), renamed before the first rig leg; the log is the
 # runner's authoring record and stays as written
 results/.*/twin/battery_twin_run[0-9]+\.log	first=p0[03]_	an early derive's check names in a banked twin log
+# The graph replay probe's record: the same registered-mark device name in
+# torch's own census of the card (the str() of its device properties; the
+# P2 measurement bank) -- a second emitter the phrase does not cover either
+results/.*/graph-probe/xpu_graph_replay_probe\.json	Intel\(R\) [A]rc\(TM\) Pro	the device's own name as torch's device census prints it
