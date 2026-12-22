@@ -1,0 +1,16 @@
+GPU_COUNT_OK n=2
+REFERENCE_IDENTITY_OK
+PREFLIGHT_OK
+REFERENCE_STOP_OK
+QUIESCE_GRAPH_PROBE_OK
+GRAPH_PROBE_OK rc=0 nodes=7
+GRAPH_PROBE_RECORD_OK keys=66
+GRAPH_PROBE_LINES_OK ladder=7 inflight=1
+GRAPH_REPLAY_INFLIGHT samegraph_inflight_us=6.8 shared_pool_alt_us=7.1 separate_pool_alt_us=12.1 drain_wall_us=26162.6 empty_launch_us=9.9 ratio=0.0003 ordered=true
+GRAPH_REPLAY_CLASS same_exec_in_flight=returns
+GRAPH_REPLAY_TORCH 2.15.0+xpu git=d0f2af8b66b2 capture_warnings=0
+KERNEL_EVENTS_OK window=0 before=34 after=34 start=1415151546636 end=1415351287147 reboot=0
+QUIESCE_CLOSE_OK
+REFERENCE_RESTORED_OK
+REFERENCE_GENERATION_OK n_ok=1
+RUNNER_SUMMARY ok=12 fail=0

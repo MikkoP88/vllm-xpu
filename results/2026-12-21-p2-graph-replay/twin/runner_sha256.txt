@@ -1,0 +1,1 @@
+8d27d43d965a5722d8044d0498cf92d3f380f88cf63e0afa2ce8267a80f6e508  tools/vllm-xpu/run_graph_replay_probe.sh (the twin's --script copy, proven equal to the committed file by sha256)

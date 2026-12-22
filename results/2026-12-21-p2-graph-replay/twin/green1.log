@@ -1,0 +1,99 @@
+STUBS_ON_PATH: _OK
+== POS_GREEN: the whole runner, clean
+POS_GREEN: _OK
+POS_GREEN_STATE: _OK
+POS_GREEN_LINE: _OK
+== POS_DETERMINISTIC: a second run, the same bytes
+POS_DETERMINISTIC: _OK
+== POS_CLASS_RETURNS: a second launch that costs microseconds is returns
+POS_CLASS_RETURNS: _OK
+== POS_CLASS_SHORT: a drain shorter than ten empty launches is inconclusive
+POS_CLASS_SHORT: _OK
+== POS_CLASS_MID: a cost between the bands is inconclusive
+POS_CLASS_MID: _OK
+== POS_CLASS_UNORDERED: two in-flight replays out of order are recorded, not gated
+POS_CLASS_UNORDERED: _OK
+== NEG_IMAGE_UNSET: a required input missing
+NEG_IMAGE_UNSET: _OK
+== NEG_OUT_NOT_EMPTY: the leg directory holds a file
+NEG_OUT_NOT_EMPTY: _OK
+== NEG_IMAGE_MISSING: the image is absent
+NEG_IMAGE_MISSING: _OK
+== NEG_GPU_COUNT: one card
+NEG_GPU_COUNT: _OK
+== NEG_FORK_RUNNING: a fork container is already running
+NEG_FORK_RUNNING: _OK
+== NEG_REFERENCE_DOWN: the reference engine is not running
+NEG_REFERENCE_DOWN: _OK
+== NEG_REFERENCE_ID: the reference names another model
+NEG_REFERENCE_ID: _OK
+== NEG_POLL_ZERO: a poll interval of zero
+NEG_POLL_ZERO: _OK
+== NEG_PROBE_ABSENT: the probe file is absent beside the runner
+NEG_PROBE_ABSENT: _OK
+== NEG_GRAPH_NODES: a node count that is not a whole number
+NEG_GRAPH_NODES: _OK
+== NEG_GRAPH_NODES_ZERO: a node count of zero
+NEG_GRAPH_NODES_ZERO: _OK
+== NEG_GRAPH_NODES_EMPTY: no node counts at all
+NEG_GRAPH_NODES_EMPTY: _OK
+== NEG_GRAPH_DEVICE: a card index the host does not have
+NEG_GRAPH_DEVICE: _OK
+== NEG_REF_STOP_FAIL: the reference engine does not stop
+NEG_REF_STOP_FAIL: _OK
+== NEG_QUIESCE_STUCK: a card never frees its memory
+NEG_QUIESCE_STUCK: _OK
+== NEG_MEM_UNREADABLE: the device monitor's memory read fails
+NEG_MEM_UNREADABLE: _OK
+== NEG_PROBE_FAIL: the probe exits non-zero
+NEG_PROBE_FAIL: _OK
+== NEG_PROBE_HANG: the probe never returns (the bound fires)
+NEG_PROBE_HANG: _OK
+== NEG_PROBE_NO_MARKER: the probe exits 0 without its end marker
+NEG_PROBE_NO_MARKER: _OK
+== NEG_PROBE_NO_RECORD: the end marker without a record
+NEG_PROBE_NO_RECORD: _OK
+== NEG_PROBE_BAD_RECORD: the record is not JSON
+NEG_PROBE_BAD_RECORD: _OK
+== NEG_PROBE_MISSING_KEY: a record without one ladder cell's eager wall
+NEG_PROBE_MISSING_KEY: _OK
+== NEG_PROBE_LINE_DRIFT: a stdout line carrying another number than the record
+NEG_PROBE_LINE_DRIFT: _OK
+== NEG_KERNEL_DELTA: a GPU fault in the kernel log during the leg
+NEG_KERNEL_DELTA: _OK
+== NEG_DMESG_UNREADABLE: the kernel log cannot be read
+NEG_DMESG_UNREADABLE: _OK
+== NEG_KERNEL_EMPTY: the buffer is empty at the preflight; the window is the whole buffer
+NEG_KERNEL_EMPTY: _OK
+== NEG_KERNEL_RESET: a reset stamped after the preflight's last line
+NEG_KERNEL_RESET: _OK
+== NEG_KERNEL_WRAP: the buffer wraps inside the leg; the count is blind, the stamp is not
+NEG_KERNEL_WRAP: _OK
+== NEG_KERNEL_REBOOT: the end stamp is older than the start; the whole buffer is the window
+NEG_KERNEL_REBOOT: _OK
+== NEG_KERNEL_CLOSE_UNREADABLE: the close's read of the kernel log fails
+NEG_KERNEL_CLOSE_UNREADABLE: _OK
+== POS_KERNEL_REBOOT_CLEAN: a reboot into a clean ring is a green window with reboot=1
+POS_KERNEL_REBOOT_CLEAN: _OK
+== NEG_TOOLCHAIN: the toolchain listing fails
+NEG_TOOLCHAIN: _OK
+== NEG_RESTORE_FAIL: the restore command fails
+NEG_RESTORE_FAIL: _OK
+== NEG_RESTORE_ID: the restore returns 0 but the identity is absent
+NEG_RESTORE_ID: _OK
+== NEG_REF_GEN_EMPTY: the restored reference answers an empty generation
+NEG_REF_GEN_EMPTY: _OK
+== DEFECT_NO_MARKER: a runner whose end-marker check never fires is seen
+DEFECT_NO_MARKER: _OK
+== DEFECT_NO_KEYS: a runner whose key census cannot count a missing key is seen
+DEFECT_NO_KEYS: _OK
+== DEFECT_NO_LINES: a runner without the second reader is seen
+DEFECT_NO_LINES: _OK
+== DEFECT_KERNEL_COUNT: a runner that counts the buffer instead of reading the window is seen
+DEFECT_KERNEL_COUNT: _OK
+TWIN: 48 ok, 0 failed
+
+real	10m51.723s
+user	2m16.484s
+sys	3m42.489s
+rc=0

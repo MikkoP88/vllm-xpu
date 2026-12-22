@@ -1,0 +1,282 @@
+{
+ "census": {
+  "build": [
+   "PyTorch built with:",
+   "  - GCC 13.3",
+   "  - C++ Version: 202002",
+   "  - Intel(R) oneAPI Math Kernel Library Version 2026.1-Product Build 20260612 for Intel(R) 64 architecture applications",
+   "  - Intel(R) MKL-DNN v3.13.3 (Git Hash b38f97eb6f2173513112f15a0481750b8a66e901)",
+   "  - OpenMP 201511 (a.k.a. OpenMP 4.5)",
+   "  - LAPACK is enabled (usually provided by MKL)",
+   "  - NNPACK is enabled",
+   "  - CPU capability usage: AVX512",
+   "XPU backend  - Build settings: BLAS_INFO=mkl, BUILD_TYPE=Release, COMMIT_SHA=d0f2af8b66b20da4baa50644c0cd3f887a2eae2e, CUDA_FLAGS= -DLIBCUDACXX_ENABLE_SIMPLIFIED_COMPLEX_OPERATIONS -Xfatbin -compress-all  -Wno-deprecated-gpu-targets --expt-extended-lambda -DCUB_WRAPPED_NAMESPACE=at_cuda_detail -DDISABLE_CUSPARSE_DEPRECATED -DCUDA_HAS_FP16=1 -D__CUDA_NO_HALF_OPERATORS__ -D__CUDA_NO_HALF_CONVERSIONS__ -D__CUDA_NO_HALF2_OPERATORS__ -D__CUDA_NO_BFLOAT16_CONVERSIONS__ -DC10_NODEPRECATED, CXX_COMPILER=/opt/rh/gcc-toolset-13/root/usr/bin/c++, CXX_FLAGS= -fvisibility-inlines-hidden -DUSE_PTHREADPOOL -DNDEBUG -DUSE_KINETO -DHAS_XPUPTI -DUSE_FBGEMM -DUSE_PYTORCH_QNNPACK -DSYMBOLICATE_MOBILE_DEBUG_HANDLE -O2 -fPIC -DC10_NODEPRECATED -Wall -Wextra -Werror=return-type -Werror=non-virtual-dtor -Werror=range-loop-construct -Werror=bool-operation -Wnarrowing -Wno-missing-field-initializers -Wno-unknown-pragmas -Wno-unused-parameter -Wno-strict-overflow -Wno-strict-aliasing -Wno-stringop-overflow -Wsuggest-override -Wno-psabi -Wno-error=old-style-cast -faligned-new -Wno-maybe-uninitialized -fno-math-errno -fno-trapping-math -Werror=format -Wno-dangling-reference -Wno-error=dangling-reference -Wno-stringop-overflow, LAPACK_INFO=mkl, PERF_WITH_AVX=1, PERF_WITH_AVX2=1, SYCL_COMPILER_VERSION=20260101, TORCH_VERSION=2.15.0, USE_CUDA=0, USE_CUDNN=OFF, USE_CUSPARSELT=OFF, USE_GFLAGS=OFF, USE_GLOG=OFF, USE_GLOO=ON, USE_HIPSPARSELT=OFF, USE_MKL=ON, USE_MKLDNN=ON, USE_MPI=0, USE_NCCL=OFF, USE_NNPACK=ON, USE_OPENMP=ON, USE_ROCM=OFF, USE_ROCM_KERNEL_ASSERT=OFF, USE_XCCL=1, USE_XPU=ON, "
+  ],
+  "capture_warnings": [],
+  "device": "_XpuDeviceProperties(name='Intel(R) Arc(TM) Pro B70 Graphics', platform_name='Intel(R) oneAPI Unified Runtime over Level-Zero V2', type='gpu', device_id=0xE223, uuid=868023e2-0000-0000-b100-000000000000, driver_version='1.17.39395+16', total_memory=32656MB, local_mem_size=128KB, last_level_cache_size=24576KB, max_compute_units=256, memory_clock_rate=19000MHz, memory_bus_width=64-bit, gpu_eu_count=256, gpu_subslice_count=32, max_work_group_size=1024, max_num_sub_groups=64, sub_group_sizes=[16 32], has_fp16=1, has_fp64=1, has_atomic64=1, is_integrated_gpu=0)",
+  "device_count": 2,
+  "git_version": "d0f2af8b66b20da4baa50644c0cd3f887a2eae2e",
+  "torch": "2.15.0+xpu",
+  "xpu_graph_replay_source": "    def replay(self) -> None:\n        r\"\"\"Replay the XPU work captured by this graph.\"\"\"\n        super().replay()\n",
+  "xpu_graph_source_file": "/opt/venv/lib/python3.14/site-packages/torch/xpu/graphs.py"
+ },
+ "inflight": {
+  "drain_wall_us": 26162.6,
+  "elements": 256,
+  "empty_launch_us": 9.9,
+  "nodes": 20000,
+  "samegraph_inflight_median_us": 6.8,
+  "samegraph_inflight_ordered": true,
+  "samegraph_inflight_us": [
+   6.5,
+   6.8,
+   10.1
+  ],
+  "samegraph_inflight_wall_us": [
+   40125.9,
+   40125.9,
+   40125.0
+  ],
+  "separate_pool_alt_median_us": 12.1,
+  "separate_pool_alt_us": [
+   15.4,
+   12.1,
+   6.4
+  ],
+  "shared_pool_alt_median_us": 7.1,
+  "shared_pool_alt_us": [
+   11.0,
+   7.1,
+   6.5
+  ]
+ },
+ "ladder": {
+  "1": {
+   "capture_ms": 200.7,
+   "eager_host_us": {
+    "median": 16.5,
+    "min": 16.1,
+    "n": 200,
+    "ninth_decile": 17.0
+   },
+   "eager_wall_us": {
+    "median": 40.1,
+    "min": 34.3,
+    "n": 200,
+    "ninth_decile": 48.2
+   },
+   "first_replay_wall_us": 1575.1,
+   "iters": 200,
+   "replay_host_us": {
+    "median": 8.8,
+    "min": 8.5,
+    "n": 200,
+    "ninth_decile": 9.2
+   },
+   "replay_wall_us": {
+    "median": 53.8,
+    "min": 44.6,
+    "n": 200,
+    "ninth_decile": 67.9
+   }
+  },
+  "10": {
+   "capture_ms": 0.4,
+   "eager_host_us": {
+    "median": 120.2,
+    "min": 118.5,
+    "n": 200,
+    "ninth_decile": 122.3
+   },
+   "eager_wall_us": {
+    "median": 132.0,
+    "min": 129.9,
+    "n": 200,
+    "ninth_decile": 174.1
+   },
+   "first_replay_wall_us": 188.6,
+   "iters": 200,
+   "replay_host_us": {
+    "median": 9.2,
+    "min": 8.9,
+    "n": 200,
+    "ninth_decile": 9.7
+   },
+   "replay_wall_us": {
+    "median": 58.9,
+    "min": 58.1,
+    "n": 200,
+    "ninth_decile": 184.0
+   }
+  },
+  "1000": {
+   "capture_ms": 9.9,
+   "eager_host_us": {
+    "median": 11389.7,
+    "min": 11264.1,
+    "n": 50,
+    "ninth_decile": 11490.8
+   },
+   "eager_wall_us": {
+    "median": 11402.6,
+    "min": 11277.0,
+    "n": 50,
+    "ninth_decile": 11503.8
+   },
+   "first_replay_wall_us": 4236.3,
+   "iters": 50,
+   "replay_host_us": {
+    "median": 10.5,
+    "min": 10.1,
+    "n": 50,
+    "ninth_decile": 11.8
+   },
+   "replay_wall_us": {
+    "median": 4194.0,
+    "min": 4188.2,
+    "n": 50,
+    "ninth_decile": 4213.3
+   }
+  },
+  "135": {
+   "capture_ms": 1.7,
+   "eager_host_us": {
+    "median": 1552.3,
+    "min": 1532.2,
+    "n": 200,
+    "ninth_decile": 1568.2
+   },
+   "eager_wall_us": {
+    "median": 1564.7,
+    "min": 1544.5,
+    "n": 200,
+    "ninth_decile": 1581.1
+   },
+   "first_replay_wall_us": 587.9,
+   "iters": 200,
+   "replay_host_us": {
+    "median": 10.0,
+    "min": 9.3,
+    "n": 200,
+    "ninth_decile": 10.5
+   },
+   "replay_wall_us": {
+    "median": 579.3,
+    "min": 577.9,
+    "n": 200,
+    "ninth_decile": 598.2
+   }
+  },
+  "400": {
+   "capture_ms": 4.2,
+   "eager_host_us": {
+    "median": 4538.6,
+    "min": 4496.5,
+    "n": 200,
+    "ninth_decile": 4570.2
+   },
+   "eager_wall_us": {
+    "median": 4551.7,
+    "min": 4509.2,
+    "n": 200,
+    "ninth_decile": 4584.1
+   },
+   "first_replay_wall_us": 1689.7,
+   "iters": 200,
+   "replay_host_us": {
+    "median": 10.2,
+    "min": 9.7,
+    "n": 200,
+    "ninth_decile": 11.0
+   },
+   "replay_wall_us": {
+    "median": 1698.4,
+    "min": 1677.5,
+    "n": 200,
+    "ninth_decile": 1703.4
+   }
+  },
+  "50": {
+   "capture_ms": 0.7,
+   "eager_host_us": {
+    "median": 578.5,
+    "min": 569.4,
+    "n": 200,
+    "ninth_decile": 583.7
+   },
+   "eager_wall_us": {
+    "median": 590.5,
+    "min": 581.1,
+    "n": 200,
+    "ninth_decile": 595.7
+   },
+   "first_replay_wall_us": 230.7,
+   "iters": 200,
+   "replay_host_us": {
+    "median": 9.6,
+    "min": 9.0,
+    "n": 200,
+    "ninth_decile": 9.8
+   },
+   "replay_wall_us": {
+    "median": 225.4,
+    "min": 224.4,
+    "n": 200,
+    "ninth_decile": 226.2
+   }
+  },
+  "6000": {
+   "capture_ms": 58.2,
+   "eager_host_us": {
+    "median": 68470.6,
+    "min": 67798.0,
+    "n": 50,
+    "ninth_decile": 95444.9
+   },
+   "eager_wall_us": {
+    "median": 68487.0,
+    "min": 67815.2,
+    "n": 50,
+    "ninth_decile": 95479.9
+   },
+   "first_replay_wall_us": 25049.4,
+   "iters": 50,
+   "replay_host_us": {
+    "median": 13.6,
+    "min": 10.9,
+    "n": 50,
+    "ninth_decile": 20.1
+   },
+   "replay_wall_us": {
+    "median": 24999.7,
+    "min": 24974.2,
+    "n": 50,
+    "ninth_decile": 25021.6
+   }
+  }
+ },
+ "params": {
+  "device": 0,
+  "inflight_elements": 256,
+  "inflight_nodes": 20000,
+  "iters": 200,
+  "ladder_shape": [
+   2048,
+   2048
+  ],
+  "large_above": 400,
+  "large_iters": 50,
+  "nodes": [
+   1,
+   10,
+   50,
+   135,
+   400,
+   1000,
+   6000
+  ],
+  "trials": 3,
+  "warmup": 3
+ },
+ "schema": 1
+}
