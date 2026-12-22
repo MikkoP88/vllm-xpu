@@ -1,0 +1,6 @@
+router=0
+enabled=1
+pti_error=0
+pti_warning=0
+xpu_profiler_start=19
+device_traces=0 of 10

@@ -1,0 +1,8 @@
+r1 code=200 prompt_tokens=63 completion_tokens=600 seconds=21.843
+r2 code=200 prompt_tokens=63 completion_tokens=600 seconds=21.807
+r3 code=200 prompt_tokens=63 completion_tokens=600 seconds=21.841
+r4 code=200 prompt_tokens=63 completion_tokens=600 seconds=21.841
+r5 code=200 prompt_tokens=63 completion_tokens=600 seconds=21.771
+r6 code=200 prompt_tokens=63 completion_tokens=600 seconds=21.839
+r7 code=200 prompt_tokens=63 completion_tokens=600 seconds=21.837
+r8 code=200 prompt_tokens=63 completion_tokens=600 seconds=21.838

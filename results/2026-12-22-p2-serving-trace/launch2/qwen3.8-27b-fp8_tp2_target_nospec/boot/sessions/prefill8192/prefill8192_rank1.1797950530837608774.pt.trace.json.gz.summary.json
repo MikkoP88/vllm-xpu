@@ -1,0 +1,448 @@
+{
+ "census": {
+  "by_cat": {
+   "Trace": {
+    "count": 1,
+    "dur_us": 3752108.9
+   },
+   "cpu_op": {
+    "count": 69651,
+    "dur_us": 1159705.8
+   },
+   "user_annotation": {
+    "count": 901,
+    "dur_us": 1005676.6
+   }
+  },
+  "python_function": 0,
+  "top_names": [
+   {
+    "count": 1,
+    "dur_us": 3752108.9,
+    "key": [
+     "Trace",
+     "PyTorch Profiler (0)"
+    ]
+   },
+   {
+    "count": 4,
+    "dur_us": 715137.0,
+    "key": [
+     "user_annotation",
+     "execute_context_1(1600)_generation_0(0)"
+    ]
+   },
+   {
+    "count": 1,
+    "dur_us": 184472.7,
+    "key": [
+     "user_annotation",
+     "execute_context_1(1792)_generation_0(0)"
+    ]
+   },
+   {
+    "count": 640,
+    "dur_us": 124689.5,
+    "key": [
+     "cpu_op",
+     "vllm::reduce_scatter"
+    ]
+   },
+   {
+    "count": 895,
+    "dur_us": 112191.6,
+    "key": [
+     "cpu_op",
+     "record_param_comms"
+    ]
+   },
+   {
+    "count": 1680,
+    "dur_us": 98387.2,
+    "key": [
+     "cpu_op",
+     "_xpu_C::fp8_gemm_w8a16"
+    ]
+   },
+   {
+    "count": 640,
+    "dur_us": 81536.7,
+    "key": [
+     "cpu_op",
+     "c10d::_reduce_scatter_base_"
+    ]
+   },
+   {
+    "count": 240,
+    "dur_us": 80223.1,
+    "key": [
+     "cpu_op",
+     "vllm::gdn_attention_core_xpu"
+    ]
+   },
+   {
+    "count": 250,
+    "dur_us": 66851.1,
+    "key": [
+     "cpu_op",
+     "vllm::all_gather"
+    ]
+   },
+   {
+    "count": 640,
+    "dur_us": 63457.5,
+    "key": [
+     "user_annotation",
+     "xccl:_reduce_scatter_base"
+    ]
+   },
+   {
+    "count": 240,
+    "dur_us": 60279.5,
+    "key": [
+     "cpu_op",
+     "_xpu_C::gdn_attention"
+    ]
+   },
+   {
+    "count": 240,
+    "dur_us": 51296.0,
+    "key": [
+     "cpu_op",
+     "vllm::fla_rms_norm_gated"
+    ]
+   },
+   {
+    "count": 250,
+    "dur_us": 47783.9,
+    "key": [
+     "cpu_op",
+     "c10d::_allgather_base_"
+    ]
+   },
+   {
+    "count": 250,
+    "dur_us": 40892.9,
+    "key": [
+     "user_annotation",
+     "xccl:_all_gather_base"
+    ]
+   },
+   {
+    "count": 2177,
+    "dur_us": 37195.3,
+    "key": [
+     "cpu_op",
+     "aten::zeros"
+    ]
+   },
+   {
+    "count": 1898,
+    "dur_us": 29023.8,
+    "key": [
+     "cpu_op",
+     "aten::copy_"
+    ]
+   },
+   {
+    "count": 2182,
+    "dur_us": 27989.1,
+    "key": [
+     "cpu_op",
+     "aten::zero_"
+    ]
+   },
+   {
+    "count": 2211,
+    "dur_us": 26577.5,
+    "key": [
+     "cpu_op",
+     "aten::fill_"
+    ]
+   },
+   {
+    "count": 245,
+    "dur_us": 24164.3,
+    "key": [
+     "cpu_op",
+     "aten::linear"
+    ]
+   },
+   {
+    "count": 245,
+    "dur_us": 22540.4,
+    "key": [
+     "cpu_op",
+     "aten::matmul"
+    ]
+   }
+  ]
+ },
+ "device": {
+  "by_cat_only": 0,
+  "by_metadata": 0,
+  "cats": {}
+ },
+ "events": {
+  "complete": 70553,
+  "total": 70565
+ },
+ "sample_annotations": 0,
+ "step_table": [
+  {
+   "ctx_req": 1,
+   "ctx_tok": 1600,
+   "device_busy_us": 0.0,
+   "device_dur_us": 0,
+   "device_events": 0,
+   "dur_us": 183634.2,
+   "gap_us": 1879.1,
+   "gen_req": 0,
+   "gen_tok": 0,
+   "i": 1,
+   "ts": 7093500932660.658
+  },
+  {
+   "ctx_req": 1,
+   "ctx_tok": 1600,
+   "device_busy_us": 0.0,
+   "device_dur_us": 0,
+   "device_events": 0,
+   "dur_us": 177677.0,
+   "gap_us": 339305.0,
+   "gen_req": 0,
+   "gen_tok": 0,
+   "i": 2,
+   "ts": 7093501118173.956
+  },
+  {
+   "ctx_req": 1,
+   "ctx_tok": 1600,
+   "device_busy_us": 0.0,
+   "device_dur_us": 0,
+   "device_events": 0,
+   "dur_us": 176943.5,
+   "gap_us": 534990.5,
+   "gen_req": 0,
+   "gen_tok": 0,
+   "i": 3,
+   "ts": 7093501635155.974
+  },
+  {
+   "ctx_req": 1,
+   "ctx_tok": 1600,
+   "device_busy_us": 0.0,
+   "device_dur_us": 0,
+   "device_events": 0,
+   "dur_us": 176882.4,
+   "gap_us": 550292.8,
+   "gen_req": 0,
+   "gen_tok": 0,
+   "i": 4,
+   "ts": 7093502347089.927
+  },
+  {
+   "ctx_req": 1,
+   "ctx_tok": 1792,
+   "device_busy_us": 0.0,
+   "device_dur_us": 0,
+   "device_events": 0,
+   "dur_us": 184472.7,
+   "gap_us": 555577.4,
+   "gen_req": 0,
+   "gen_tok": 0,
+   "i": 5,
+   "ts": 7093503074265.069
+  },
+  {
+   "ctx_req": 0,
+   "ctx_tok": 0,
+   "device_busy_us": 0.0,
+   "device_dur_us": 0,
+   "device_events": 0,
+   "dur_us": 114.9,
+   "gap_us": null,
+   "gen_req": 0,
+   "gen_tok": 0,
+   "i": 6,
+   "ts": 7093503814315.254
+  }
+ ],
+ "steps": 6,
+ "top_device": [],
+ "top_host": [
+  {
+   "count": 1,
+   "dur_us": 3752108.9,
+   "key": [
+    "Trace",
+    "PyTorch Profiler (0)"
+   ]
+  },
+  {
+   "count": 4,
+   "dur_us": 715137.0,
+   "key": [
+    "user_annotation",
+    "execute_context_1(1600)_generation_0(0)"
+   ]
+  },
+  {
+   "count": 1,
+   "dur_us": 184472.7,
+   "key": [
+    "user_annotation",
+    "execute_context_1(1792)_generation_0(0)"
+   ]
+  },
+  {
+   "count": 640,
+   "dur_us": 124689.5,
+   "key": [
+    "cpu_op",
+    "vllm::reduce_scatter"
+   ]
+  },
+  {
+   "count": 895,
+   "dur_us": 112191.6,
+   "key": [
+    "cpu_op",
+    "record_param_comms"
+   ]
+  },
+  {
+   "count": 1680,
+   "dur_us": 98387.2,
+   "key": [
+    "cpu_op",
+    "_xpu_C::fp8_gemm_w8a16"
+   ]
+  },
+  {
+   "count": 640,
+   "dur_us": 81536.7,
+   "key": [
+    "cpu_op",
+    "c10d::_reduce_scatter_base_"
+   ]
+  },
+  {
+   "count": 240,
+   "dur_us": 80223.1,
+   "key": [
+    "cpu_op",
+    "vllm::gdn_attention_core_xpu"
+   ]
+  },
+  {
+   "count": 250,
+   "dur_us": 66851.1,
+   "key": [
+    "cpu_op",
+    "vllm::all_gather"
+   ]
+  },
+  {
+   "count": 640,
+   "dur_us": 63457.5,
+   "key": [
+    "user_annotation",
+    "xccl:_reduce_scatter_base"
+   ]
+  },
+  {
+   "count": 240,
+   "dur_us": 60279.5,
+   "key": [
+    "cpu_op",
+    "_xpu_C::gdn_attention"
+   ]
+  },
+  {
+   "count": 240,
+   "dur_us": 51296.0,
+   "key": [
+    "cpu_op",
+    "vllm::fla_rms_norm_gated"
+   ]
+  },
+  {
+   "count": 250,
+   "dur_us": 47783.9,
+   "key": [
+    "cpu_op",
+    "c10d::_allgather_base_"
+   ]
+  },
+  {
+   "count": 250,
+   "dur_us": 40892.9,
+   "key": [
+    "user_annotation",
+    "xccl:_all_gather_base"
+   ]
+  },
+  {
+   "count": 2177,
+   "dur_us": 37195.3,
+   "key": [
+    "cpu_op",
+    "aten::zeros"
+   ]
+  },
+  {
+   "count": 1898,
+   "dur_us": 29023.8,
+   "key": [
+    "cpu_op",
+    "aten::copy_"
+   ]
+  },
+  {
+   "count": 2182,
+   "dur_us": 27989.1,
+   "key": [
+    "cpu_op",
+    "aten::zero_"
+   ]
+  },
+  {
+   "count": 2211,
+   "dur_us": 26577.5,
+   "key": [
+    "cpu_op",
+    "aten::fill_"
+   ]
+  },
+  {
+   "count": 245,
+   "dur_us": 24164.3,
+   "key": [
+    "cpu_op",
+    "aten::linear"
+   ]
+  },
+  {
+   "count": 245,
+   "dur_us": 22540.4,
+   "key": [
+    "cpu_op",
+    "aten::matmul"
+   ]
+  }
+ ],
+ "totals": {
+  "busy_fraction_of_period": 0.0,
+  "device_events_per_step": 0.0,
+  "max_gap_us": 555577.4,
+  "max_period_us": 740050.2,
+  "mean_device_busy_us": 0.0,
+  "mean_gap_us": 396409.0,
+  "mean_period_us": 576330.9,
+  "mean_span_us": 149954.1,
+  "median_period_us": 711934.0,
+  "min_period_us": 185513.3
+ },
+ "trace": "prefill8192_rank1.1797950530837608774.pt.trace.json.gz"
+}

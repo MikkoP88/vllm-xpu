@@ -174,3 +174,54 @@ bytes each), banked.
 
 Launch 2 on the fix: the CPU-only posture, both postures, a fresh boot.
 Its bank extends this directory.
+
+## Launch 2 — CPU-only profiler activities, both postures
+
+The launch-2 runner was the fixed CPU-only form of the P2.2 runner, committed
+as `93b8a1d4b44e5af391b91f4addaa28b9b794f461` and shipped with its checksum
+verified before launch. Preflight was 2026-12-22T14:24:35Z; the image is
+`vllm-xpu:v0.36.0rc1-0a987f57` (the engine reports
+`v0.36.0rc2.dev10+g0a987f57c`). Both the MTP and non-speculative postures
+booted on fresh engines, all request, trace, summary, step and stack checks
+were green, and the close restored the reference and completed one real
+generation. The final record is `RUNNER_SUMMARY ok=108 fail=2`; the restore
+returned 0.
+
+The two red lines are `PROFILER_FLAGS_<posture>-boot: FAIL router=0 enabled=1`
+one per posture. They are a runner gate defect, not an engine or profiler
+failure: each posture has `PROFILER_COLLECTOR_..._OK` with `pti_error=0` and
+`device_traces=0 of 10 activities=CPU`, and the serve logs contain the Rust
+frontend's route warning at `rust/src/server/src/routes.rs:302`
+(`profiler is enabled in the API server; this should only be used for local
+development`, `mode="torch"`). The runner forces `VLLM_USE_RUST_FRONTEND=1`
+(`posture.txt`), while the gate searched only the Python frontend's warning
+at `vllm/entrypoints/serve/profile/api_router.py:63-68`. The live logs also
+record `Frontend selection: frontend=rust mode=forced`. Thus the Python
+marker is legitimately absent on this path; the gate's expectation was wrong.
+
+Upstream read: the base tag's Rust route registration emits its own warning
+and attaches `/start_profile` and `/stop_profile` at
+`rust/src/server/src/routes.rs:301-309`; the Python route has the different
+warning quoted above. No runtime change is needed or made. Launch 2 therefore
+delivers the CPU-only host-side trace measurement but remains a red gate
+record. The next step is a minimal runner/twin correction that accepts both
+upstream frontend markers, proven in both directions and green twice before
+a fresh measurement leg.
+
+`launch2.log` is the runner's complete verdict log and
+`host-manifest-launch2.md5` is the raw fetch manifest. `twin/` carries the four
+authoring runs, including the corrected green pair used before this leg. The
+launch-2 masks and their byte/CR proofs are recorded in
+`results/REDACTION-2026-12-22-p2-serving-trace-launch2.md`.
+
+The bank is byte-faithful: every unmasked file equals its fetched bytes.
+Upstream's `markdownlint-cli2` hook runs with `--fix`, and its MD037
+expression reads the underscore of `_report_usage_worker` and
+`_report_continuous_usage` in the two dec1s trace summaries (four lines each)
+as an emphasis marker with a space inside it, so its fix would delete that
+space from banked evidence. The bank carries a scoped
+`.markdownlint-cli2.jsonc` that disables only MD037 under this directory,
+proven both ways on the raw files (eight issues without it, none with it).
+The durable fix belongs in the trace-summary generator
+(`tools/vllm-xpu/xpu_trace_summary.py`), whose identifier cells become code
+spans with the next runner change; no banked byte was edited.
