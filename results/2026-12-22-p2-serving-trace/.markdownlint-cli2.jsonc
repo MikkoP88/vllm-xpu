@@ -1,0 +1,11 @@
+// Bank-scoped lint configuration. The trees under this bank are the fetched
+// bytes of the leg (host-manifest proven) and are never rewritten by a fixer.
+// Two dec1s trace summaries list the identifiers `_report_usage_worker` and
+// `_report_continuous_usage` in a table cell; markdownlint's MD037 expression
+// reads the underscore after "): " as an emphasis marker, and its fix would
+// delete that space from banked evidence. Every other rule stays in force.
+{
+  "config": {
+    "MD037": false
+  }
+}

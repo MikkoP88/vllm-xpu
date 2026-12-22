@@ -1,0 +1,288 @@
+STUBS_ON_PATH: _OK
+STUBS_PARSE: _OK
+== POS_GREEN: the whole runner, clean
+POS_GREEN: _OK
+POS_GREEN_STATE: _OK
+POS_GREEN_MOUNT: _OK
+POS_GREEN_ARGS: _OK
+POS_GREEN_FILES: _OK
+== POS_GREEN_DETERMINISTIC: a second green run prints the same bytes
+POS_GREEN_DETERMINISTIC: _OK
+== NEG_IMAGE_UNSET: a required input missing
+NEG_IMAGE_UNSET: _OK
+== NEG_OUT_NOT_EMPTY: the leg directory holds a file
+NEG_OUT_NOT_EMPTY: _OK
+== NEG_IMAGE_MISSING: the image is absent
+NEG_IMAGE_MISSING: _OK
+== NEG_POLL_ZERO: a poll interval of zero
+NEG_POLL_ZERO: _OK
+== NEG_DECODE_BATCH_0: a decode batch of zero
+NEG_DECODE_BATCH_0: _OK
+== NEG_PROFILE_STEPS_0: a decode step budget of zero
+NEG_PROFILE_STEPS_0: _OK
+== NEG_PREFILL_STEPS_0: a prefill step budget of zero
+NEG_PREFILL_STEPS_0: _OK
+== NEG_GPU_COUNT: one card
+NEG_GPU_COUNT: _OK
+== NEG_FORK_RUNNING: a fork container is already running
+NEG_FORK_RUNNING: _OK
+== NEG_REFERENCE_DOWN: the reference engine is not running
+NEG_REFERENCE_DOWN: _OK
+== NEG_REFERENCE_ID: the reference names another model
+NEG_REFERENCE_ID: _OK
+== NEG_POSTURE: an unknown posture name
+NEG_POSTURE: _OK
+== NEG_SUMMARIZER_ABSENT: the summarizer is not beside the runner
+NEG_SUMMARIZER_ABSENT: _OK
+== NEG_MODEL_ABSENT: a checkpoint without config.json
+NEG_MODEL_ABSENT: _OK
+== NEG_PROMPT_FAILED: the prompt builder fails
+NEG_PROMPT_FAILED: _OK
+== NEG_PROMPT_EMPTY: the prompt builder writes nothing
+NEG_PROMPT_EMPTY: _OK
+== NEG_TOOLCHAIN: the toolchain listing fails
+NEG_TOOLCHAIN: _OK
+== NEG_DOCKER_RUN: the container runtime refuses the boot
+NEG_DOCKER_RUN: _OK
+== NEG_BOOT_TIMEOUT: the identity never answers
+NEG_BOOT_TIMEOUT: _OK
+== NEG_BOOT_EXITED: the boot's container exits on its own
+NEG_BOOT_EXITED: _OK
+== NEG_GEN_FAIL: every answer of the boot is empty
+NEG_GEN_FAIL: _OK
+== NEG_START_FAIL: the profiler start is refused
+NEG_START_FAIL: _OK
+== NEG_TRACE_NONE: the start answers and no worker writes a trace
+NEG_TRACE_NONE: _OK
+== NEG_TRACE_ONE: one worker writes its trace
+NEG_TRACE_ONE: _OK
+== NEG_STOP_FAIL: the profiler stop is refused
+NEG_STOP_FAIL: _OK
+== NEG_SUMMARY_FAIL: the summarizer fails in the image
+NEG_SUMMARY_FAIL: _OK
+== NEG_TRACE_BAD: a worker's trace file is not a trace
+NEG_TRACE_BAD: _OK
+== NEG_TRACE_DRIFT: the traces hold one step short of the budget
+NEG_TRACE_DRIFT: _OK
+== NEG_STACKS_OFF: the stacked session's traces hold no python frame
+NEG_STACKS_OFF: _OK
+== NEG_PREFILL_ZERO: the prefill traces hold no step
+NEG_PREFILL_ZERO: _OK
+== NEG_NO_ENABLED_LINE: the serve log lacks the trace directory line
+NEG_NO_ENABLED_LINE: _OK
+== NEG_SERVE_LOG: the serve log cannot be read (both censuses blind)
+NEG_SERVE_LOG: _OK
+== NEG_ACTIVITIES_BAD: a profiler activity the platform does not take
+NEG_ACTIVITIES_BAD: _OK
+== NEG_PTI_LINES: the serve log holds the device collector's own error lines
+NEG_PTI_LINES: FAIL -- output lacks: PROFILER_COLLECTOR_qwen3.8-27b-fp8_tp2_target-boot: FAIL pti_error=1 device_traces=0 of 10 activities=CPU
+    | GPU_COUNT_OK n=2
+    | REFERENCE_IDENTITY_OK
+    | MODEL_qwen3.8-27b-fp8_OK
+    | PROMPTS_OK lens=8192 n=2
+    | PREFLIGHT_OK
+    | REFERENCE_STOP_OK
+    | QUIESCE_qwen3.8-27b-fp8_tp2_target-boot_OK
+    | BOOT_qwen3.8-27b-fp8_tp2_target-boot_OK
+    | GENERATION_qwen3.8-27b-fp8_tp2_target-boot_OK
+    | REQUESTS_dec1_ref_OK n_ok=1 n=1 in=20 out=600
+    | START_PROFILE_dec1_OK
+    | TRACES_dec1_OK ok files=2
+    | STOP_PROFILE_dec1_OK
+    | REQUESTS_dec1_OK n_ok=1 n=1 in=20 out=600
+    | SUMMARY_dec1_OK files=2
+    | TRACE_STEPS_dec1_OK steps=40,40
+    | STACKS_dec1_OK python_function=0,0
+    | REQUESTS_dec8_ref_OK n_ok=8 n=8 in=20,20,20,20,20,20,20,20 out=600,600,600,600,600,600,600,600
+    | START_PROFILE_dec8_OK
+    | TRACES_dec8_OK ok files=2
+    | STOP_PROFILE_dec8_OK
+    | REQUESTS_dec8_OK n_ok=8 n=8 in=20,20,20,20,20,20,20,20 out=600,600,600,600,600,600,600,600
+    | SUMMARY_dec8_OK files=2
+    | TRACE_STEPS_dec8_OK steps=40,40
+    | STACKS_dec8_OK python_function=0,0
+    | START_PROFILE_dec1s_OK
+    | TRACES_dec1s_OK ok files=2
+    | STOP_PROFILE_dec1s_OK
+    | REQUESTS_dec1s_OK n_ok=1 n=1 in=20 out=600
+    | SUMMARY_dec1s_OK files=2
+    | TRACE_STEPS_dec1s_OK steps=40,40
+    | STACKS_dec1s_OK python_function=80,80
+    | REQUESTS_prefill8192_ref_OK n_ok=1 n=1 in=8192 out=1
+    | PROMPT_TOKENS_prefill8192_ref_OK got=8192
+    | START_PROFILE_prefill8192_OK
+    | STOP_PROFILE_prefill8192_OK
+    | TRACES_prefill8192_OK ok files=2
+    | REQUESTS_prefill8192_OK n_ok=1 n=1 in=8192 out=1
+    | PROMPT_TOKENS_prefill8192_OK got=8192
+    | SUMMARY_prefill8192_OK files=2
+    | TRACE_STEPS_prefill8192_OK steps=3,3
+    | STACKS_prefill8192_OK python_function=0,0
+    | POSTURE_FLAGS_qwen3.8-27b-fp8_tp2_target-boot_OK
+    | ENGINE_CONFIG_qwen3.8-27b-fp8_tp2_target-boot version=v0.36.0rc1 enforce_eager=False cudagraph_mode=PIECEWISE use_breakable_cudagraph=None kv_cache_dtype=fp8 speculative=mtp:3
+    | STRUCTURED_OUTPUTS_qwen3.8-27b-fp8_tp2_target-boot backend=auto disable_any_whitespace=False
+    | PROFILER_FLAGS_qwen3.8-27b-fp8_tp2_target-boot_OK router=1 enabled=1
+    | PROFILER_COLLECTOR_qwen3.8-27b-fp8_tp2_target-boot: FAIL pti_error=1 device_traces=0 of 8 activities=CPU
+    | STOP_qwen3.8-27b-fp8_tp2_target-boot_OK
+    | KERNEL_EVENTS_OK window=0 before=0 after=0 start=1000000 end=1000000 reboot=0
+    | QUIESCE_CLOSE_OK
+    | REFERENCE_RESTORED_OK
+    | REFERENCE_GENERATION_OK n_ok=1
+    | RUNNER_SUMMARY ok=49 fail=1
+== NEG_DEVICE_IN_CPU: a CPU-only posture whose traces hold device events
+NEG_DEVICE_IN_CPU: FAIL -- output lacks: PROFILER_COLLECTOR_qwen3.8-27b-fp8_tp2_target-boot: FAIL pti_error=0 device_traces=10 of 10 activities=CPU
+    | GPU_COUNT_OK n=2
+    | REFERENCE_IDENTITY_OK
+    | MODEL_qwen3.8-27b-fp8_OK
+    | PROMPTS_OK lens=8192 n=2
+    | PREFLIGHT_OK
+    | REFERENCE_STOP_OK
+    | QUIESCE_qwen3.8-27b-fp8_tp2_target-boot_OK
+    | BOOT_qwen3.8-27b-fp8_tp2_target-boot_OK
+    | GENERATION_qwen3.8-27b-fp8_tp2_target-boot_OK
+    | REQUESTS_dec1_ref_OK n_ok=1 n=1 in=20 out=600
+    | START_PROFILE_dec1_OK
+    | TRACES_dec1_OK ok files=2
+    | STOP_PROFILE_dec1_OK
+    | REQUESTS_dec1_OK n_ok=1 n=1 in=20 out=600
+    | SUMMARY_dec1_OK files=2
+    | TRACE_STEPS_dec1_OK steps=40,40
+    | STACKS_dec1_OK python_function=0,0
+    | REQUESTS_dec8_ref_OK n_ok=8 n=8 in=20,20,20,20,20,20,20,20 out=600,600,600,600,600,600,600,600
+    | START_PROFILE_dec8_OK
+    | TRACES_dec8_OK ok files=2
+    | STOP_PROFILE_dec8_OK
+    | REQUESTS_dec8_OK n_ok=8 n=8 in=20,20,20,20,20,20,20,20 out=600,600,600,600,600,600,600,600
+    | SUMMARY_dec8_OK files=2
+    | TRACE_STEPS_dec8_OK steps=40,40
+    | STACKS_dec8_OK python_function=0,0
+    | START_PROFILE_dec1s_OK
+    | TRACES_dec1s_OK ok files=2
+    | STOP_PROFILE_dec1s_OK
+    | REQUESTS_dec1s_OK n_ok=1 n=1 in=20 out=600
+    | SUMMARY_dec1s_OK files=2
+    | TRACE_STEPS_dec1s_OK steps=40,40
+    | STACKS_dec1s_OK python_function=80,80
+    | REQUESTS_prefill8192_ref_OK n_ok=1 n=1 in=8192 out=1
+    | PROMPT_TOKENS_prefill8192_ref_OK got=8192
+    | START_PROFILE_prefill8192_OK
+    | STOP_PROFILE_prefill8192_OK
+    | TRACES_prefill8192_OK ok files=2
+    | REQUESTS_prefill8192_OK n_ok=1 n=1 in=8192 out=1
+    | PROMPT_TOKENS_prefill8192_OK got=8192
+    | SUMMARY_prefill8192_OK files=2
+    | TRACE_STEPS_prefill8192_OK steps=3,3
+    | STACKS_prefill8192_OK python_function=0,0
+    | POSTURE_FLAGS_qwen3.8-27b-fp8_tp2_target-boot_OK
+    | ENGINE_CONFIG_qwen3.8-27b-fp8_tp2_target-boot version=v0.36.0rc1 enforce_eager=False cudagraph_mode=PIECEWISE use_breakable_cudagraph=None kv_cache_dtype=fp8 speculative=mtp:3
+    | STRUCTURED_OUTPUTS_qwen3.8-27b-fp8_tp2_target-boot backend=auto disable_any_whitespace=False
+    | PROFILER_FLAGS_qwen3.8-27b-fp8_tp2_target-boot_OK router=1 enabled=1
+    | PROFILER_COLLECTOR_qwen3.8-27b-fp8_tp2_target-boot: FAIL pti_error=0 device_traces=8 of 8 activities=CPU
+    | STOP_qwen3.8-27b-fp8_tp2_target-boot_OK
+    | KERNEL_EVENTS_OK window=0 before=0 after=0 start=1000000 end=1000000 reboot=0
+    | QUIESCE_CLOSE_OK
+    | REFERENCE_RESTORED_OK
+    | REFERENCE_GENERATION_OK n_ok=1
+    | RUNNER_SUMMARY ok=49 fail=1
+== NEG_ENGINE_EXITED: the engine's container is gone under a profiled session
+NEG_ENGINE_EXITED: FAIL -- output lacks: RUNNER_SUMMARY ok=19 fail=23
+    | GPU_COUNT_OK n=2
+    | REFERENCE_IDENTITY_OK
+    | MODEL_qwen3.8-27b-fp8_OK
+    | PROMPTS_OK lens=8192 n=2
+    | PREFLIGHT_OK
+    | REFERENCE_STOP_OK
+    | QUIESCE_qwen3.8-27b-fp8_tp2_target-boot_OK
+    | BOOT_qwen3.8-27b-fp8_tp2_target-boot_OK
+    | GENERATION_qwen3.8-27b-fp8_tp2_target-boot_OK
+    | REQUESTS_dec1_ref_OK n_ok=1 n=1 in=20 out=600
+    | START_PROFILE_dec1_OK
+    | TRACES_dec1: FAIL engine-exited files=0
+    | STOP_PROFILE_dec1: FAIL code=000
+    | REQUESTS_dec1_OK n_ok=1 n=1 in=20 out=600
+    | SUMMARY_dec1: FAIL files=0 of 0
+    | REQUESTS_dec8_ref: FAIL n_ok=0 n=8 in= out=
+    | START_PROFILE_dec8: FAIL code=000
+    | TRACES_dec8: FAIL engine-exited files=0
+    | STOP_PROFILE_dec8: FAIL code=000
+    | REQUESTS_dec8: FAIL n_ok=0 n=8 in= out=
+    | SUMMARY_dec8: FAIL files=0 of 0
+    | START_PROFILE_dec1s: FAIL code=000
+    | TRACES_dec1s: FAIL engine-exited files=0
+    | STOP_PROFILE_dec1s: FAIL code=000
+    | REQUESTS_dec1s: FAIL n_ok=0 n=1 in= out=
+    | SUMMARY_dec1s: FAIL files=0 of 0
+    | REQUESTS_prefill8192_ref: FAIL n_ok=0 n=1 in= out=
+    | PROMPT_TOKENS_prefill8192_ref: FAIL got=none expected=8192
+    | START_PROFILE_prefill8192: FAIL code=000
+    | STOP_PROFILE_prefill8192: FAIL code=000
+    | TRACES_prefill8192: FAIL engine-exited files=0
+    | REQUESTS_prefill8192: FAIL n_ok=0 n=1 in= out=
+    | PROMPT_TOKENS_prefill8192: FAIL got=none expected=8192
+    | SUMMARY_prefill8192: FAIL files=0 of 0
+    | POSTURE_FLAGS_qwen3.8-27b-fp8_tp2_target-boot_OK
+    | ENGINE_CONFIG_qwen3.8-27b-fp8_tp2_target-boot version=v0.36.0rc1 enforce_eager=False cudagraph_mode=PIECEWISE use_breakable_cudagraph=None kv_cache_dtype=fp8 speculative=mtp:3
+    | STRUCTURED_OUTPUTS_qwen3.8-27b-fp8_tp2_target-boot backend=auto disable_any_whitespace=False
+    | PROFILER_FLAGS_qwen3.8-27b-fp8_tp2_target-boot_OK router=1 enabled=1
+    | PROFILER_COLLECTOR_qwen3.8-27b-fp8_tp2_target-boot_OK pti_error=0 device_traces=0 of 0 activities=CPU
+    | STOP_qwen3.8-27b-fp8_tp2_target-boot_OK
+    | KERNEL_EVENTS_OK window=0 before=0 after=0 start=1000000 end=1000000 reboot=0
+    | QUIESCE_CLOSE_OK
+    | REFERENCE_RESTORED_OK
+    | REFERENCE_GENERATION_OK n_ok=1
+    | RUNNER_SUMMARY ok=20 fail=22
+== POS_XPU_ACTIVITIES: the XPU activities posture records device events and the posture as asked
+POS_XPU_ACTIVITIES: FAIL -- the collector census reads no ten device-bearing traces
+== NEG_FLAG_DRIFT: a graph posture reports enforce_eager=True
+NEG_FLAG_DRIFT: _OK
+== NEG_SPEC_DRIFT: a posture without the draft head reports a speculative config
+NEG_SPEC_DRIFT: _OK
+== NEG_ENGINE_STOP_FAIL: the stop of the posture's container fails
+NEG_ENGINE_STOP_FAIL: _OK
+== NEG_REF_STOP_FAIL: the reference engine does not stop
+NEG_REF_STOP_FAIL: _OK
+== NEG_QUIESCE_STUCK: a card never frees its memory
+NEG_QUIESCE_STUCK: _OK
+== NEG_MEM_UNREADABLE: the device monitor's memory read fails
+NEG_MEM_UNREADABLE: _OK
+== NEG_KERNEL_DELTA: a GPU fault in the kernel log during the leg
+NEG_KERNEL_DELTA: _OK
+== NEG_DMESG_UNREADABLE: the kernel log cannot be read
+NEG_DMESG_UNREADABLE: _OK
+== NEG_KERNEL_EMPTY: the buffer is empty at the preflight; the window is the whole buffer
+NEG_KERNEL_EMPTY: _OK
+== NEG_KERNEL_RESET: a reset stamped after the preflight's last line
+NEG_KERNEL_RESET: _OK
+== NEG_KERNEL_WRAP: the buffer wraps inside the leg; the count is blind, the stamp is not
+NEG_KERNEL_WRAP: _OK
+== NEG_KERNEL_REBOOT: the end stamp is older than the start; the whole buffer is the window
+NEG_KERNEL_REBOOT: _OK
+== NEG_KERNEL_CLOSE_UNREADABLE: the close's read of the kernel log fails
+NEG_KERNEL_CLOSE_UNREADABLE: _OK
+== POS_KERNEL_REBOOT_CLEAN: a reboot into a clean ring is a green window with reboot=1
+POS_KERNEL_REBOOT_CLEAN: _OK
+== NEG_RESTORE_FAIL: the restore command fails
+NEG_RESTORE_FAIL: _OK
+== NEG_RESTORE_ID: the restore returns 0 but the identity is absent
+NEG_RESTORE_ID: _OK
+== NEG_REF_GEN_EMPTY: the restored reference answers an empty generation
+NEG_REF_GEN_EMPTY: _OK
+== CHAIN_CONTINUE: the chain leaves the posture's boot up
+CHAIN_CONTINUE: _OK
+== DEFECT_NO_PROFILER_FLAG: a copy of the runner whose boot names no profiler
+DEFECT_NO_PROFILER_FLAG: _OK
+== DEFECT_NO_TRACE_GATE: a copy of the runner whose decode step gate is lifted
+DEFECT_NO_TRACE_GATE: _OK
+== DEFECT_NO_STACK_GATE: a copy of the runner whose stack gate counts zero
+DEFECT_NO_STACK_GATE: _OK
+== DEFECT_NO_RING_DELETE: a copy of the runner that keeps the kernel ring's buffer
+DEFECT_NO_RING_DELETE: _OK
+== DEFECT_SUMMARY_BUSY: a copy of the summarizer that sums the device intervals
+DEFECT_SUMMARY_BUSY: _OK
+== DEFECT_SPELLING: a runner that assigns a name its readers spell otherwise is seen
+DEFECT_SPELLING: _OK
+VAR_CENSUS: _OK
+== DEFECT_KERNEL_COUNT: a copy of the runner that counts the buffer instead of reading the window
+DEFECT_KERNEL_COUNT: _OK
+TWIN: 67 ok, 4 failed
+TWIN_RUN2 rc=1

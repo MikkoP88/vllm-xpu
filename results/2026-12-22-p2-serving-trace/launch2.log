@@ -1,0 +1,115 @@
+GPU_COUNT_OK n=2
+REFERENCE_IDENTITY_OK
+MODEL_qwen3.8-27b-fp8_OK
+PROMPTS_OK lens=8192,32768 n=4
+PREFLIGHT_OK
+REFERENCE_STOP_OK
+QUIESCE_qwen3.8-27b-fp8_tp2_target-boot_OK
+BOOT_qwen3.8-27b-fp8_tp2_target-boot_OK
+GENERATION_qwen3.8-27b-fp8_tp2_target-boot_OK
+REQUESTS_dec1_ref_OK n_ok=1 n=1 in=63 out=600
+START_PROFILE_dec1_OK
+TRACES_dec1_OK ok files=2
+STOP_PROFILE_dec1_OK
+REQUESTS_dec1_OK n_ok=1 n=1 in=63 out=600
+SUMMARY_dec1_OK files=2
+TRACE_STEPS_dec1_OK steps=40,40
+STACKS_dec1_OK python_function=0,0
+REQUESTS_dec8_ref_OK n_ok=8 n=8 in=63,63,63,63,63,63,63,63 out=600,600,600,600,600,600,600,600
+START_PROFILE_dec8_OK
+TRACES_dec8_OK ok files=2
+STOP_PROFILE_dec8_OK
+REQUESTS_dec8_OK n_ok=8 n=8 in=63,63,63,63,63,63,63,63 out=600,600,600,600,600,600,600,600
+SUMMARY_dec8_OK files=2
+TRACE_STEPS_dec8_OK steps=40,40
+STACKS_dec8_OK python_function=0,0
+START_PROFILE_dec1s_OK
+TRACES_dec1s_OK ok files=2
+STOP_PROFILE_dec1s_OK
+REQUESTS_dec1s_OK n_ok=1 n=1 in=63 out=600
+SUMMARY_dec1s_OK files=2
+TRACE_STEPS_dec1s_OK steps=40,40
+STACKS_dec1s_OK python_function=103358,94946
+REQUESTS_prefill8192_ref_OK n_ok=1 n=1 in=8192 out=1
+PROMPT_TOKENS_prefill8192_ref_OK got=8192
+START_PROFILE_prefill8192_OK
+STOP_PROFILE_prefill8192_OK
+TRACES_prefill8192_OK ok files=2
+REQUESTS_prefill8192_OK n_ok=1 n=1 in=8192 out=1
+PROMPT_TOKENS_prefill8192_OK got=8192
+SUMMARY_prefill8192_OK files=2
+TRACE_STEPS_prefill8192_OK steps=6,6
+STACKS_prefill8192_OK python_function=0,0
+REQUESTS_prefill32768_ref_OK n_ok=1 n=1 in=32768 out=1
+PROMPT_TOKENS_prefill32768_ref_OK got=32768
+START_PROFILE_prefill32768_OK
+STOP_PROFILE_prefill32768_OK
+TRACES_prefill32768_OK ok files=2
+REQUESTS_prefill32768_OK n_ok=1 n=1 in=32768 out=1
+PROMPT_TOKENS_prefill32768_OK got=32768
+SUMMARY_prefill32768_OK files=2
+TRACE_STEPS_prefill32768_OK steps=6,6
+STACKS_prefill32768_OK python_function=0,0
+POSTURE_FLAGS_qwen3.8-27b-fp8_tp2_target-boot_OK
+ENGINE_CONFIG_qwen3.8-27b-fp8_tp2_target-boot version=v0.36.0rc2.dev10+g0a987f57c enforce_eager=False cudagraph_mode=FULL_AND_PIECEWISE use_breakable_cudagraph=True kv_cache_dtype=fp8 speculative=mtp:3
+STRUCTURED_OUTPUTS_qwen3.8-27b-fp8_tp2_target-boot backend=auto disable_any_whitespace=False
+PROFILER_FLAGS_qwen3.8-27b-fp8_tp2_target-boot: FAIL router=0 enabled=1
+PROFILER_COLLECTOR_qwen3.8-27b-fp8_tp2_target-boot_OK pti_error=0 device_traces=0 of 10 activities=CPU
+STOP_qwen3.8-27b-fp8_tp2_target-boot_OK
+QUIESCE_qwen3.8-27b-fp8_tp2_target_nospec-boot_OK
+BOOT_qwen3.8-27b-fp8_tp2_target_nospec-boot_OK
+GENERATION_qwen3.8-27b-fp8_tp2_target_nospec-boot_OK
+REQUESTS_dec1_ref_OK n_ok=1 n=1 in=63 out=600
+START_PROFILE_dec1_OK
+TRACES_dec1_OK ok files=2
+STOP_PROFILE_dec1_OK
+REQUESTS_dec1_OK n_ok=1 n=1 in=63 out=600
+SUMMARY_dec1_OK files=2
+TRACE_STEPS_dec1_OK steps=40,40
+STACKS_dec1_OK python_function=0,0
+REQUESTS_dec8_ref_OK n_ok=8 n=8 in=63,63,63,63,63,63,63,63 out=600,600,600,600,600,600,600,600
+START_PROFILE_dec8_OK
+TRACES_dec8_OK ok files=2
+STOP_PROFILE_dec8_OK
+REQUESTS_dec8_OK n_ok=8 n=8 in=63,63,63,63,63,63,63,63 out=600,600,600,600,600,600,600,600
+SUMMARY_dec8_OK files=2
+TRACE_STEPS_dec8_OK steps=40,40
+STACKS_dec8_OK python_function=0,0
+START_PROFILE_dec1s_OK
+TRACES_dec1s_OK ok files=2
+STOP_PROFILE_dec1s_OK
+REQUESTS_dec1s_OK n_ok=1 n=1 in=63 out=600
+SUMMARY_dec1s_OK files=2
+TRACE_STEPS_dec1s_OK steps=40,40
+STACKS_dec1s_OK python_function=1095908,1198434
+REQUESTS_prefill8192_ref_OK n_ok=1 n=1 in=8192 out=1
+PROMPT_TOKENS_prefill8192_ref_OK got=8192
+START_PROFILE_prefill8192_OK
+STOP_PROFILE_prefill8192_OK
+TRACES_prefill8192_OK ok files=2
+REQUESTS_prefill8192_OK n_ok=1 n=1 in=8192 out=1
+PROMPT_TOKENS_prefill8192_OK got=8192
+SUMMARY_prefill8192_OK files=2
+TRACE_STEPS_prefill8192_OK steps=6,6
+STACKS_prefill8192_OK python_function=0,0
+REQUESTS_prefill32768_ref_OK n_ok=1 n=1 in=32768 out=1
+PROMPT_TOKENS_prefill32768_ref_OK got=32768
+START_PROFILE_prefill32768_OK
+STOP_PROFILE_prefill32768_OK
+TRACES_prefill32768_OK ok files=2
+REQUESTS_prefill32768_OK n_ok=1 n=1 in=32768 out=1
+PROMPT_TOKENS_prefill32768_OK got=32768
+SUMMARY_prefill32768_OK files=2
+TRACE_STEPS_prefill32768_OK steps=6,6
+STACKS_prefill32768_OK python_function=0,0
+POSTURE_FLAGS_qwen3.8-27b-fp8_tp2_target_nospec-boot_OK
+ENGINE_CONFIG_qwen3.8-27b-fp8_tp2_target_nospec-boot version=v0.36.0rc2.dev10+g0a987f57c enforce_eager=False cudagraph_mode=FULL_AND_PIECEWISE use_breakable_cudagraph=True kv_cache_dtype=fp8 speculative=none
+STRUCTURED_OUTPUTS_qwen3.8-27b-fp8_tp2_target_nospec-boot backend=auto disable_any_whitespace=False
+PROFILER_FLAGS_qwen3.8-27b-fp8_tp2_target_nospec-boot: FAIL router=0 enabled=1
+PROFILER_COLLECTOR_qwen3.8-27b-fp8_tp2_target_nospec-boot_OK pti_error=0 device_traces=0 of 10 activities=CPU
+STOP_qwen3.8-27b-fp8_tp2_target_nospec-boot_OK
+KERNEL_EVENTS_OK window=0 before=31 after=31 start=1474072619228 end=1475176926638 reboot=0
+QUIESCE_CLOSE_OK
+REFERENCE_RESTORED_OK
+REFERENCE_GENERATION_OK n_ok=1
+RUNNER_SUMMARY ok=108 fail=2
