@@ -1,0 +1,7 @@
+2026-12-21T22:02:59Z preflight done
+2026-12-21T22:05:01Z reference stopped
+2026-12-21T22:06:04Z graph probe start
+2026-12-21T22:06:18Z graph probe rc=0
+2026-12-21T22:07:22Z restore start
+2026-12-21T22:15:52Z restore rc=0
+2026-12-21T22:15:53Z close done

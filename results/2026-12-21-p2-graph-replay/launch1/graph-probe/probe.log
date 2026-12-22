@@ -1,0 +1,10 @@
+GRAPH_REPLAY_PROBE torch=2.15.0+xpu git=d0f2af8b66b2 devices=2
+GRAPH_REPLAY_PROBE_LADDER nodes=1 capture_ms=200.7 first_replay_wall_us=1575.1 replay_host_us=8.8 replay_wall_us=53.8 eager_host_us=16.5 eager_wall_us=40.1 iters=200
+GRAPH_REPLAY_PROBE_LADDER nodes=10 capture_ms=0.4 first_replay_wall_us=188.6 replay_host_us=9.2 replay_wall_us=58.9 eager_host_us=120.2 eager_wall_us=132.0 iters=200
+GRAPH_REPLAY_PROBE_LADDER nodes=50 capture_ms=0.7 first_replay_wall_us=230.7 replay_host_us=9.6 replay_wall_us=225.4 eager_host_us=578.5 eager_wall_us=590.5 iters=200
+GRAPH_REPLAY_PROBE_LADDER nodes=135 capture_ms=1.7 first_replay_wall_us=587.9 replay_host_us=10.0 replay_wall_us=579.3 eager_host_us=1552.3 eager_wall_us=1564.7 iters=200
+GRAPH_REPLAY_PROBE_LADDER nodes=400 capture_ms=4.2 first_replay_wall_us=1689.7 replay_host_us=10.2 replay_wall_us=1698.4 eager_host_us=4538.6 eager_wall_us=4551.7 iters=200
+GRAPH_REPLAY_PROBE_LADDER nodes=1000 capture_ms=9.9 first_replay_wall_us=4236.3 replay_host_us=10.5 replay_wall_us=4194.0 eager_host_us=11389.7 eager_wall_us=11402.6 iters=50
+GRAPH_REPLAY_PROBE_LADDER nodes=6000 capture_ms=58.2 first_replay_wall_us=25049.4 replay_host_us=13.6 replay_wall_us=24999.7 eager_host_us=68470.6 eager_wall_us=68487.0 iters=50
+GRAPH_REPLAY_PROBE_INFLIGHT nodes=20000 drain_wall_us=26162.6 empty_launch_us=9.9 samegraph_inflight_us=6.8 shared_pool_alt_us=7.1 separate_pool_alt_us=12.1 ordered=true
+GRAPH_REPLAY_PROBE_DONE
