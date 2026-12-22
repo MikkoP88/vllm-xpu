@@ -92,6 +92,10 @@
 #   NEG_STACKS_OFF     the stacked session's traces hold no python frame
 #   NEG_PREFILL_ZERO   the prefill traces hold no step
 #   NEG_NO_ENABLED_LINE the serve log lacks the trace directory line
+#   POS_ROUTER_PYTHON  the Python route warning alone satisfies the census
+#   POS_ROUTER_RUST    the forced Rust frontend warns with its own literal
+#   POS_ROUTER_BOTH    both frontend warnings are counted: router=2
+#   NEG_ROUTER_NONE    neither frontend warning: the flags census is red
 #   NEG_SERVE_LOG      the serve log cannot be read (both censuses blind)
 #   NEG_ACTIVITIES_BAD a profiler activity the platform does not take
 #   NEG_PTI_LINES      the serve log holds the device collector's own
@@ -127,6 +131,8 @@
 #   DEFECT_NO_PROFILER_FLAG a copy of the runner whose boot names no
 #                      profiler: every route 404 over the stubs, the
 #                      profiler census red
+#   DEFECT_NO_RUST_GATE a copy that reads only Python's warning: the
+#                      Rust-only arm is red
 #   DEFECT_NO_TRACE_GATE a copy of the runner whose decode step gate is
 #                      lifted passes the short trace
 #   DEFECT_NO_STACK_GATE a copy of the runner whose stack gate counts zero
@@ -216,12 +222,22 @@ case "$cmd" in
     echo "sha256:stub 2026-01-01T00:00:00Z 123456789"
     ;;
   run)
-    name='' entry='' image_seen=0
+    name='' entry='' image_seen=0 rust_frontend=0
     args=() mounts=()
     while [ $# -gt 0 ]; do
       case "$1" in
         --name | --volume | -v | --env | -e | --publish | -p | --entrypoint | --network | --log-driver | --device)
-          case "$1" in --entrypoint) entry=$2 ;; --name) name=$2 ;; --volume | -v) mounts+=("$2") ;; esac
+          case "$1" in
+            --entrypoint) entry=$2 ;;
+            --name) name=$2 ;;
+            --volume | -v) mounts+=("$2") ;;
+            --env | -e)
+              case "$2" in
+                VLLM_USE_RUST_FRONTEND=1) rust_frontend=1 ;;
+                VLLM_USE_RUST_FRONTEND=0) rust_frontend=0 ;;
+              esac
+              ;;
+          esac
           shift 2
           ;;
         --detach | -d | --rm | --privileged | --ipc=* | --network=* | --shm-size=*) shift ;;
@@ -293,14 +309,27 @@ case "$cmd" in
     # attaches the two routes only when it does (vllm/entrypoints/serve/
     # profile/api_router.py at the tag), and the client's start then answers
     # 404. The trace directory is the mount the leg made, its host side.
-    rm -f "$ST/router.$n" "$ST/no_profiler.$n" "$ST/enabled.$n" "$ST/traces_dir.$n" "$ST/served_profiler"
+    rm -f "$ST/router.$n" "$ST/router_rs.$n" "$ST/no_profiler.$n" "$ST/enabled.$n" "$ST/traces_dir.$n" "$ST/served_profiler"
     pc_prev=0
     for a in "${args[@]:1}"; do
       if [ "$pc_prev" = 1 ]; then printf '%s' "$a" >"$ST/served_profiler"; pc_prev=0; fi
       [ "$a" = --profiler-config ] && pc_prev=1
     done
     if [ -s "$ST/served_profiler" ] && jq -e '.profiler == "torch"' "$ST/served_profiler" >/dev/null 2>&1; then
-      touch "$ST/router.$n"
+      if [ -f "$ST/router_form" ]; then
+        form=$(cat "$ST/router_form")
+      elif [ "$rust_frontend" = 1 ]; then
+        form=rust
+      else
+        form=python
+      fi
+      case "$form" in
+        python) touch "$ST/router.$n" ;;
+        rust) touch "$ST/router_rs.$n" ;;
+        both) touch "$ST/router.$n" "$ST/router_rs.$n" ;;
+        none) ;;
+        *) echo "stub docker: unknown router_form=$form" >&2; exit 2 ;;
+      esac
     else
       touch "$ST/no_profiler.$n"
     fi
@@ -344,6 +373,9 @@ case "$cmd" in
     # the tag); a knob withholds the second
     if [ -e "$ST/router.$target" ]; then
       echo "WARNING 01-01 00:00:00 [vllm.entrypoints.openapi.api_server] Profiler with mode 'torch' is enabled in the API server. This should ONLY be used for local development!"
+    fi
+    if [ -e "$ST/router_rs.$target" ]; then
+      echo "WARNING 01-01 00:00:00 [routes.rs:302] profiler is enabled in the API server; this should only be used for local development mode=\"torch\""
     fi
     if [ -e "$ST/enabled.$target" ] && [ ! -e "$ST/no_enabled_line" ]; then
       echo "INFO 01-01 00:00:00 [vllm.v1.worker.worker_profiler] Torch profiling enabled. Traces will be saved to: /traces"
@@ -1285,6 +1317,37 @@ run no_enabled_line
 expect NEG_NO_ENABLED_LINE 1 "PROFILER_FLAGS_${Q38T}-boot: FAIL router=1 enabled=0" 'TRACES_dec1_OK ok files=2' \
   'RUNNER_SUMMARY ok=49 fail=1'
 
+echo "== POS_ROUTER_PYTHON: the Python route warning alone"
+mk_state reference-model
+printf 'python\n' >"$ST/router_form"
+POSTURES=$Q38T
+run router_python
+expect POS_ROUTER_PYTHON 0 "PROFILER_FLAGS_${Q38T}-boot_OK router=1 enabled=1" \
+  'RUNNER_SUMMARY ok=50 fail=0' "@router.$Q38T-boot" "@!router_rs.$Q38T-boot"
+
+echo "== POS_ROUTER_RUST: the forced Rust frontend warning alone"
+mk_state reference-model
+POSTURES=$Q38T
+run router_rust
+expect POS_ROUTER_RUST 0 "PROFILER_FLAGS_${Q38T}-boot_OK router=1 enabled=1" \
+  'RUNNER_SUMMARY ok=50 fail=0' "@router_rs.$Q38T-boot" "@!router.$Q38T-boot"
+
+echo "== POS_ROUTER_BOTH: both frontend warnings"
+mk_state reference-model
+printf 'both\n' >"$ST/router_form"
+POSTURES=$Q38T
+run router_both
+expect POS_ROUTER_BOTH 0 "PROFILER_FLAGS_${Q38T}-boot_OK router=2 enabled=1" \
+  'RUNNER_SUMMARY ok=50 fail=0' "@router.$Q38T-boot" "@router_rs.$Q38T-boot"
+
+echo "== NEG_ROUTER_NONE: neither frontend warning"
+mk_state reference-model
+printf 'none\n' >"$ST/router_form"
+POSTURES=$Q38T
+run router_none
+expect NEG_ROUTER_NONE 1 "PROFILER_FLAGS_${Q38T}-boot: FAIL router=0 enabled=1" \
+  'RUNNER_SUMMARY ok=49 fail=1' "@!router.$Q38T-boot" "@!router_rs.$Q38T-boot"
+
 echo "== NEG_SERVE_LOG: the serve log cannot be read (both censuses blind)"
 mk_state reference-model
 echo "$Q38T-boot" >"$ST/logs_fail"
@@ -1563,6 +1626,27 @@ else
   expect DEFECT_NO_PROFILER_FLAG 1 'START_PROFILE_dec1: FAIL code=404' 'STOP_PROFILE_dec1: FAIL code=404' \
     'TRACES_dec1: FAIL timeout files=0' "PROFILER_FLAGS_${Q38T}-boot: FAIL router=0 enabled=0" \
     "POSTURE_FLAGS_${Q38T}-boot_OK" 'RUNNER_SUMMARY ok=25 fail=17'
+fi
+
+echo "== DEFECT_NO_RUST_GATE: a copy that reads only Python's route warning"
+# The copy restores the launch-2 gate defect: the Rust-only stub log is red.
+# shellcheck disable=SC2016
+sed -e 's/^  router=.*$/  router=${router_py:-0}/' \
+  "$REPO_RUNNER" >"$DEFECTS/no_rust_gate.sh"
+# shellcheck disable=SC2016
+n_python_only=$(grep -cF 'router=${router_py:-0}' "$DEFECTS/no_rust_gate.sh" || true)
+if cmp -s "$REPO_RUNNER" "$DEFECTS/no_rust_gate.sh" || [ "$n_python_only" -ne 1 ]; then
+  echo "DEFECT_NO_RUST_GATE: FAIL -- the copy changed $n_python_only router assignments, expected 1"
+  bad=$((bad + 1))
+else
+  mk_state reference-model
+  printf 'rust\n' >"$ST/router_form"
+  POSTURES=$Q38T
+  SCRIPT="$DEFECTS/no_rust_gate.sh"
+  run no_rust_gate
+  SCRIPT=$REPO_RUNNER
+  expect DEFECT_NO_RUST_GATE 1 "PROFILER_FLAGS_${Q38T}-boot: FAIL router=0 enabled=1" \
+    'RUNNER_SUMMARY ok=49 fail=1'
 fi
 
 echo "== DEFECT_NO_TRACE_GATE: a copy of the runner whose decode step gate is lifted"

@@ -844,8 +844,12 @@ census_posture() {
 # note's class). The sessions' own summaries decide: a step-less summary
 # is the summarizer's red already, and is not counted here.
 profiler_census() {  # profiler_census <name> <dir>
-  local name=$1 dir=$2 router enabled pti_err pti_warn usdt has_xpu=0 f n=0 k=0 why
-  router=$(grep -c -F "Profiler with mode 'torch' is enabled in the API server" "$dir/serve.log" 2>/dev/null || true)
+  local name=$1 dir=$2 router router_py router_rs enabled pti_err pti_warn usdt has_xpu=0 f n=0 k=0 why
+  # Python api_router.py:63-68 and Rust routes.rs:301-309 warn with
+  # different literals for the same two routes; count either frontend.
+  router_py=$(grep -c -F "Profiler with mode 'torch' is enabled in the API server" "$dir/serve.log" 2>/dev/null || true)
+  router_rs=$(grep -c -F "profiler is enabled in the API server; this should only be used for local development" "$dir/serve.log" 2>/dev/null || true)
+  router=$(( ${router_py:-0} + ${router_rs:-0} ))
   enabled=$(grep -c -F "Torch profiling enabled. Traces will be saved to: $PROFILER_MOUNT" "$dir/serve.log" 2>/dev/null || true)
   pti_err=$(grep -c -E '^PTI:\[[0-9:]*\]\[-error-\]' "$dir/serve.log" 2>/dev/null || true)
   pti_warn=$(grep -c -E '^PTI:\[[0-9:]*\]\[-warning-\]' "$dir/serve.log" 2>/dev/null || true)

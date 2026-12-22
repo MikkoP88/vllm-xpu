@@ -313,6 +313,16 @@ expect POS_STACKED 0 \
   "top user_annotation|execute_context_0(0)_generation_4(4)|1|1000.0" \
   "top python_function|execute_model|1|990.0" "top python_function|forward|1|300.0"
 
+# The Markdown code span is literal: its backticks must not expand.
+# shellcheck disable=SC2016
+if [ "$(grep -cF '| python_function | `execute_model` | 1 |' "$WORK/out.md" || true)" -eq 2 ]; then
+  echo "POS_MD_CODE_SPAN: ok"
+  ok=$((ok + 1))
+else
+  echo "POS_MD_CODE_SPAN: FAIL -- identifier cells are not code spans in both name tables"
+  bad=$((bad + 1))
+fi
+
 mk_trace "$T/forty.pt.trace.json.gz" forty gz
 run "$T/forty.pt.trace.json.gz"
 expect POS_FORTY 0 \

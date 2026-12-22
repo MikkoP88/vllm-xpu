@@ -77,6 +77,8 @@ DEVICE_CATS = frozenset(
 TOP_NAMES = 20
 TABLE_HEAD = "| Category | Name | Count | Duration (ms) |"
 TABLE_RULE = "| --- | --- | --- | --- |"
+# Profiler identifiers contain underscores that Markdown reads as emphasis
+# (MD037); the name cell is therefore a code span, while JSON stays raw.
 
 
 def load_trace(path: Path) -> dict[str, Any]:
@@ -320,7 +322,7 @@ def to_markdown(summary: dict[str, Any]) -> str:
     ]
     for row in summary["census"]["top_names"]:
         lines.append(
-            f"| {row['key'][0] or '(none)'} | {row['key'][1]} | "
+            f"| {row['key'][0] or '(none)'} | `{row['key'][1]}` | "
             f"{row['count']} | {row['dur_us'] / 1000:.1f} |"
         )
     lines += ["", "## Totals", ""]
@@ -348,7 +350,7 @@ def to_markdown(summary: dict[str, Any]) -> str:
         lines += ["", f"## Top {title.lower()} names", "", TABLE_HEAD, TABLE_RULE]
         for row in summary[key]:
             lines.append(
-                f"| {row['key'][0] or '(none)'} | {row['key'][1]} | "
+                f"| {row['key'][0] or '(none)'} | `{row['key'][1]}` | "
                 f"{row['count']} | {row['dur_us'] / 1000:.1f} |"
             )
     lines.append("")
