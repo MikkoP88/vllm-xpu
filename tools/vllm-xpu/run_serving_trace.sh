@@ -99,9 +99,19 @@
 #                        at least 1.
 #   TRACE_TIMEOUT        default 600: seconds to wait for a session's
 #                        worker traces; a hang past it is the session's
-#                        red, never a wait.
+#                        red, never a wait; an engine whose container
+#                        is gone writes no trace, and ends it at once.
 #   PROMPT_LENS          default "8192 32768": the prompt lengths of the
 #                        prefill sessions, in tokens.
+#   PROFILER_ACTIVITIES  default CPU: the worker activities of the torch
+#                        profiler, the tag's documented field
+#                        (docs/contributing/profiling.md,
+#                        vllm/config/profiler.py): CPU records the host
+#                        timeline alone. The tag's XPU default (CPU XPU)
+#                        starts the PTI Level-Zero collector, whose graph
+#                        instrumentation never completes a replay on this
+#                        image (the P2.2 leg-1 record), so it is never the
+#                        default here.
 #
 # Output: verdict lines only, one per check (<CHECK>_OK or <CHECK>: FAIL),
 # the informational lines of the configuration census, and a final
@@ -110,9 +120,9 @@
 # leg directory holds the preflight census (the toolchain, the image, the
 # checkpoints, the prompts), one directory per posture with the posture as
 # served, the boot (the container line, the identity, the serve log, the
-# boot seconds, the config census), the traces of its sessions with their
-# summaries, the session records (every request, its response and its
-# seconds), the quiesce log, and the close.
+# boot seconds, the config census, the profiler census), the traces of its
+# sessions with their summaries, the session records (every request, its
+# response and its seconds), the quiesce log, and the close.
 #
 # Exit: 0 every check green; 1 a check red; 2 the reference engine was
 # not restored at close; 3 refused before the device was touched.
@@ -143,14 +153,19 @@ PROFILE_STEPS=${VLLM_TEST_XPU_PROFILE_STEPS:-40}
 PREFILL_STEPS=${VLLM_TEST_XPU_PREFILL_STEPS:-6}
 TRACE_TIMEOUT=${VLLM_TEST_XPU_TRACE_TIMEOUT:-600}
 PROMPT_LENS=${VLLM_TEST_XPU_PROMPT_LENS:-8192 32768}
+# The profiler's worker activities, the words one space apart (the preflight
+# refuses a name the platform does not take).
+read -r -a ACTIVITY_WORDS <<<"${VLLM_TEST_XPU_PROFILER_ACTIVITIES:-CPU}"
+PROFILER_ACTIVITIES="${ACTIVITY_WORDS[*]}"
 TOOLS_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 SUMMARY=$TOOLS_DIR/xpu_trace_summary.py
 PROFILER_MOUNT=/traces
 # The profiler configuration as the engine takes it (the dataclass's JSON
 # form, the battery's --speculative-config form): the torch profiler, the
 # trace directory as the container sees it, the frontend off, the stacks
-# off. Built from the mount so the two cannot drift.
-PROFILER_JSON=$(jq -nc --arg d "$PROFILER_MOUNT" '{profiler: "torch", torch_profiler_dir: $d, ignore_frontend: true, torch_profiler_with_stack: false}')
+# off, and the worker activities as named. Built from the mount and the
+# knob so none of them can drift.
+PROFILER_JSON=$(jq -nc --arg d "$PROFILER_MOUNT" --arg a "$PROFILER_ACTIVITIES" '{profiler: "torch", torch_profiler_dir: $d, ignore_frontend: true, torch_profiler_with_stack: false, torch_profiler_activities: ($a | split(" "))}')
 PROFILER_ARGS=(--profiler-config "$PROFILER_JSON")
 STACK_KWARG='{"with_stack":true}'
 
@@ -506,14 +521,20 @@ trace_record() {  # trace_record <trace dir> <mark>
 
 # Wait for a session's worker traces: the number wanted, then the sizes
 # held across two polls (the handler streams the gzip into its final
-# name). Prints "ok files=2" or "timeout files=<n>".
-wait_traces() {  # wait_traces <trace dir> <mark> <want>
-  local dir=$1 mark=$2 want=$3 waited=0 listing='' prev='' n
+# name). An engine whose container is gone writes no trace, so while the
+# traces are fewer than wanted its exit ends the wait at once. Prints
+# "ok files=2", "timeout files=<n>" or "engine-exited files=<n>".
+wait_traces() {  # wait_traces <trace dir> <mark> <want> [<container>]
+  local dir=$1 mark=$2 want=$3 cid=${4:-} waited=0 listing='' prev='' n
   while :; do
     listing=$(new_traces "$dir" "$mark" | while IFS= read -r f; do printf '%s %s\n' "$(stat -c %s "$f")" "${f##*/}"; done)
     if [ -n "$listing" ]; then n=$(printf '%s\n' "$listing" | grep -c ''); else n=0; fi
     if [ "$n" -ge "$want" ] && [ "$listing" = "$prev" ]; then echo "ok files=$n"; return 0; fi
     if [ "$waited" -ge "$TRACE_TIMEOUT" ]; then echo "timeout files=$n"; return 1; fi
+    if [ "$n" -lt "$want" ] && [ -n "$cid" ] && [ "$(docker inspect -f '{{.State.Running}}' "$cid" 2>/dev/null)" != true ]; then
+      echo "engine-exited files=$n"
+      return 1
+    fi
     prev=$listing
     sleep "$POLL_INTERVAL"
     waited=$((waited + POLL_INTERVAL))
@@ -567,12 +588,12 @@ profile_session() {  # profile_session <session> <nreq> <max_iterations> [<profi
     wait
   fi
   if [ "$mode" = decode ]; then
-    if TRACE_WHY=$(wait_traces "$tdir" "$mark" 2); then pass "TRACES_$session" "$TRACE_WHY"; else red "TRACES_$session" "$TRACE_WHY"; fi
+    if TRACE_WHY=$(wait_traces "$tdir" "$mark" 2 "$CID"); then pass "TRACES_$session" "$TRACE_WHY"; else red "TRACES_$session" "$TRACE_WHY"; fi
   fi
   code=$(profile_post stop_profile)
   if [ "$code" = 200 ]; then pass "STOP_PROFILE_$session"; else red "STOP_PROFILE_$session" "code=${code:-none}"; fi
   if [ "$mode" = prefill ]; then
-    if TRACE_WHY=$(wait_traces "$tdir" "$mark" 2); then pass "TRACES_$session" "$TRACE_WHY"; else red "TRACES_$session" "$TRACE_WHY"; fi
+    if TRACE_WHY=$(wait_traces "$tdir" "$mark" 2 "$CID"); then pass "TRACES_$session" "$TRACE_WHY"; else red "TRACES_$session" "$TRACE_WHY"; fi
   fi
   wait
   trace_record "$tdir" "$mark" > "$SDIR/traces.txt"
@@ -656,6 +677,13 @@ preflight() {
   [ "$DECODE_BATCH" -ge 1 ] || refuse "DECODE_BATCH_$DECODE_BATCH"
   [ "$PROFILE_STEPS" -ge 1 ] || refuse "PROFILE_STEPS_$PROFILE_STEPS"
   [ "$PREFILL_STEPS" -ge 1 ] || refuse "PREFILL_STEPS_$PREFILL_STEPS"
+  # The tag's XPU platform takes CPU and XPU activities (vllm/profiler/
+  # wrapper.py at the tag); anything else is refused here, never by the
+  # engine after a boot.
+  [ -n "$PROFILER_ACTIVITIES" ] || refuse profiler_activities_unset
+  for s in $PROFILER_ACTIVITIES; do
+    case "$s" in CPU | XPU) ;; *) refuse "profiler_activity_$s" ;; esac
+  done
   for s in docker jq xpu-smi curl timeout sha256sum dmesg base64; do
     command -v "$s" >/dev/null 2>&1 || refuse "${s}_absent"
   done
@@ -805,15 +833,48 @@ census_posture() {
 # directory on rank 0. The census reads both after the sessions, from the
 # serve log the configuration census wrote (one read of the log; when that
 # read failed, both censuses are blind and each says so).
+#
+# The collector census reads the same log for the device collector's own
+# lines -- the PTI Level-Zero collector logs as PTI:[<time>][-error-] and
+# [-warning-], and the XPU activity profiler's start is the profiler's
+# USDT line -- and the session summaries for device events: a trace
+# recorded under a CPU-only posture that holds device events did not take
+# the posture, and an XPU posture whose traces hold none recorded less
+# than it claims (docs/contributing/profiling.md at the tag, the ROCm
+# note's class). The sessions' own summaries decide: a step-less summary
+# is the summarizer's red already, and is not counted here.
 profiler_census() {  # profiler_census <name> <dir>
-  local name=$1 dir=$2 router enabled
+  local name=$1 dir=$2 router enabled pti_err pti_warn usdt has_xpu=0 f n=0 k=0 why
   router=$(grep -c -F "Profiler with mode 'torch' is enabled in the API server" "$dir/serve.log" 2>/dev/null || true)
   enabled=$(grep -c -F "Torch profiling enabled. Traces will be saved to: $PROFILER_MOUNT" "$dir/serve.log" 2>/dev/null || true)
-  printf 'router=%s\nenabled=%s\n' "${router:-0}" "${enabled:-0}" > "$dir/profiler_census.txt"
+  pti_err=$(grep -c -E '^PTI:\[[0-9:]*\]\[-error-\]' "$dir/serve.log" 2>/dev/null || true)
+  pti_warn=$(grep -c -E '^PTI:\[[0-9:]*\]\[-warning-\]' "$dir/serve.log" 2>/dev/null || true)
+  usdt=$(grep -c -F 'SyncActivityProfilerHandler' "$dir/serve.log" 2>/dev/null || true)
+  for f in "$dir"/sessions/*/*.summary.json; do
+    [ -e "$f" ] || continue
+    jq -e '(.steps // 0) > 0' "$f" >/dev/null 2>&1 || continue
+    n=$((n + 1))
+    jq -e '(.totals.device_events_per_step // 0) > 0' "$f" >/dev/null 2>&1 && k=$((k + 1))
+  done
+  printf 'router=%s\nenabled=%s\npti_error=%s\npti_warning=%s\nxpu_profiler_start=%s\ndevice_traces=%s of %s\n' \
+    "${router:-0}" "${enabled:-0}" "${pti_err:-0}" "${pti_warn:-0}" "${usdt:-0}" "$k" "$n" > "$dir/profiler_census.txt"
   if [ "${router:-0}" -ge 1 ] && [ "${enabled:-0}" -ge 1 ]; then
     pass "PROFILER_FLAGS_$name" "router=$router enabled=$enabled"
   else
     red "PROFILER_FLAGS_$name" "router=${router:-0} enabled=${enabled:-0}"
+  fi
+  case " $PROFILER_ACTIVITIES " in *' XPU '*) has_xpu=1 ;; esac
+  why="pti_error=${pti_err:-0} device_traces=$k of $n activities=$PROFILER_ACTIVITIES"
+  if [ ! -s "$dir/serve.log" ]; then
+    red "PROFILER_COLLECTOR_$name" "serve_log_unreadable $why"
+  elif [ "${pti_err:-0}" -gt 0 ]; then
+    red "PROFILER_COLLECTOR_$name" "$why"
+  elif [ "$has_xpu" = 0 ] && [ "$k" -gt 0 ]; then
+    red "PROFILER_COLLECTOR_$name" "$why"
+  elif [ "$has_xpu" = 1 ] && [ "$n" -gt 0 ] && [ "$k" -eq 0 ]; then
+    red "PROFILER_COLLECTOR_$name" "$why"
+  else
+    pass "PROFILER_COLLECTOR_$name" "$why"
   fi
 }
 
@@ -926,7 +987,7 @@ run_posture() {  # run_posture <name>
     printf 'image=%s\nmodel=%s\nendpoint=%s\n' "$IMAGE" "$P_MODEL" "$P_KIND"
     printf 'enforce_eager_expected=%s\nkv_cache_dtype_expected=%s\nspeculative_expected=%s\n' "$P_EAGER" "$P_KV" "$P_SPEC"
     printf 'structured_outputs_backend_expected=%s\ndisable_any_whitespace_expected=%s\n' "$P_SO" "$P_WS"
-    printf 'profiler=%s\ntrace_mount=%s\n' "$PROFILER_JSON" "$PROFILER_MOUNT"
+    printf 'profiler=%s\ntrace_mount=%s\nprofiler_activities=%s\n' "$PROFILER_JSON" "$PROFILER_MOUNT" "$PROFILER_ACTIVITIES"
     printf 'args:\n'
     printf '%s\n' "${P_ARGS[@]}"
     printf 'env:\n'

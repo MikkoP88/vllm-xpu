@@ -93,6 +93,14 @@
 #   NEG_PREFILL_ZERO   the prefill traces hold no step
 #   NEG_NO_ENABLED_LINE the serve log lacks the trace directory line
 #   NEG_SERVE_LOG      the serve log cannot be read (both censuses blind)
+#   NEG_ACTIVITIES_BAD a profiler activity the platform does not take
+#   NEG_PTI_LINES      the serve log holds the device collector's own
+#                      error lines
+#   NEG_DEVICE_IN_CPU  a CPU-only posture whose traces hold device events
+#   NEG_ENGINE_EXITED  the engine's container is gone under a profiled
+#                      session: the trace wait ends at once
+#   POS_XPU_ACTIVITIES the XPU activities posture: device events in every
+#                      trace, the posture recorded as asked
 #   NEG_FLAG_DRIFT     the engine reports enforce_eager=True
 #   NEG_SPEC_DRIFT     the posture without the draft head reports a
 #                      speculative config
@@ -340,6 +348,8 @@ case "$cmd" in
     if [ -e "$ST/enabled.$target" ] && [ ! -e "$ST/no_enabled_line" ]; then
       echo "INFO 01-01 00:00:00 [vllm.v1.worker.worker_profiler] Torch profiling enabled. Traces will be saved to: /traces"
     fi
+    # the device collector's own lines, when the arm writes them
+    if [ -f "$ST/collector.$target" ]; then cat "$ST/collector.$target"; fi
     ;;
   stop)
     # The runner stops by container id; the knob names the posture.
@@ -452,18 +462,30 @@ case "$url" in
         prefill*) steps=3; [ -e "$ST/prefill_zero" ] && steps=0 ;;
         *) [ -e "$ST/trace_drift" ] && steps=$((steps - 1)) ;;
       esac
+      # The worker activities as the engine was started: a CPU-only
+      # posture's trace holds no device event (vllm/profiler/wrapper.py at
+      # the tag: the device activities record the kernels); a knob writes
+      # them anyway. The engine can die under the session (the P2.2 leg-1
+      # shape): no trace, and nothing answers from here on.
       frames=0
       if [ "$(jq -r '.profiler_kwargs.with_stack // false' <<<"$body")" = true ] && [ ! -e "$ST/stacks_off" ]; then frames=2; fi
+      device=0
+      if jq -e '(.torch_profiler_activities // ["CPU", "XPU"]) | index("XPU") != null' "$ST/served_profiler" >/dev/null 2>&1; then device=1; fi
+      [ -e "$ST/device_anyway" ] && device=1
+      engine_gone=0
+      if [ -e "$ST/engine_exits" ] && grep -q "^$prefix$" "$ST/engine_exits"; then rm -f "$ST/container.$current"; engine_gone=1; fi
       bad=''
       [ -e "$ST/trace_bad" ] && bad=1
       tdir=$(cat "$ST/traces_dir.$current" 2>/dev/null) || tdir=''
-      for rank in 0 1; do
-        [ -e "$ST/trace_none" ] && continue
-        [ -e "$ST/trace_one" ] && [ "$rank" = 1 ] && continue
-        w="${prefix}_dp0_pp0_tp${rank}_pcp0_dcp0_ep0_rank${rank}"
-        "$STUB_PYTHON" "$STUB_BIN/trace_gen.py" "$tdir/$w.pt.trace.json.gz" "$steps" "$frames" "$bad"
-        printf 'stub profiler table\n' >"$tdir/$w.profiler_out.txt"
-      done
+      if [ "$engine_gone" = 0 ]; then
+        for rank in 0 1; do
+          [ -e "$ST/trace_none" ] && continue
+          [ -e "$ST/trace_one" ] && [ "$rank" = 1 ] && continue
+          w="${prefix}_dp0_pp0_tp${rank}_pcp0_dcp0_ep0_rank${rank}"
+          "$STUB_PYTHON" "$STUB_BIN/trace_gen.py" "$tdir/$w.pt.trace.json.gz" "$steps" "$frames" "$bad" "$device"
+          printf 'stub profiler table\n' >"$tdir/$w.profiler_out.txt"
+        done
+      fi
       body='{}'
     fi
     ;;
@@ -528,22 +550,28 @@ exit 0
 EOF
   # the stub worker's trace writer: the Chrome JSON the tensorboard handler
   # writes, gzipped (torch_profiler_use_gzip is true at the tag), in the form
-  # the summarizer reads -- a host process and a device process kineto names,
-  # and per step the annotated execute span, a host op, two device kernels
-  # whose intervals overlap (their union 650 us against their sum 700 us) and,
-  # when the session's stacks are on, python frames
+  # the summarizer reads -- a host process and, under an XPU activity, a
+  # device process kineto names; and per step the annotated execute span, a
+  # host op, under the device activity two device kernels whose intervals
+  # overlap (their union 650 us against their sum 700 us) and, when the
+  # session's stacks are on, python frames
   cat >"$BIN/trace_gen.py" <<'PY'
 import gzip
 import json
 import sys
 
-out, steps, frames, bad = sys.argv[1], int(sys.argv[2]), int(sys.argv[3]), sys.argv[4]
+out, steps, frames, bad, device = (
+    sys.argv[1], int(sys.argv[2]), int(sys.argv[3]), sys.argv[4], sys.argv[5] == "1",
+)
 if bad:
     with open(out, "w", encoding="utf-8") as handle:
         handle.write("not a trace\n")
     sys.exit(0)
 events = []
-for pid, name, labels in ((1, "python", "CPU"), (7, "GPU 0", "GPU 0")):
+processes = [(1, "python", "CPU")]
+if device:
+    processes.append((7, "GPU 0", "GPU 0"))
+for pid, name, labels in processes:
     events.append({"ph": "M", "name": "process_name", "pid": pid, "args": {"name": name}})
     events.append({"ph": "M", "name": "process_labels", "pid": pid, "args": {"labels": labels}})
 
@@ -556,8 +584,9 @@ for i in range(steps):
     t = 1000 * i
     span("user_annotation", "execute_context_0(0)_generation_1(4)", 1, 1, t, 900)
     span("cpu_op", "aten::mm", 1, 1, t + 10, 200)
-    span("kernel", "graph replay", 7, 1, t + 50, 600)
-    span("kernel", "allreduce", 7, 2, t + 600, 100)
+    if device:
+        span("kernel", "graph replay", 7, 1, t + 50, 600)
+        span("kernel", "allreduce", 7, 2, t + 600, 100)
     for j in range(frames):
         span("python_function", "frame%d" % j, 1, 2, t + 5, 800)
 with gzip.open(out, "wt", encoding="utf-8") as handle:
@@ -783,6 +812,7 @@ POSTURE_FLAGS_${Q38T}-boot_OK
 ENGINE_CONFIG_${Q38T}-boot version=v0.36.0rc1 enforce_eager=False cudagraph_mode=${PIECEWISE} use_breakable_cudagraph=None kv_cache_dtype=fp8 speculative=mtp:3
 STRUCTURED_OUTPUTS_${Q38T}-boot backend=auto disable_any_whitespace=False
 PROFILER_FLAGS_${Q38T}-boot_OK router=1 enabled=1
+PROFILER_COLLECTOR_${Q38T}-boot_OK pti_error=0 device_traces=0 of 10 activities=CPU
 STOP_${Q38T}-boot_OK
 QUIESCE_${Q38N}-boot_OK
 BOOT_${Q38N}-boot_OK
@@ -834,12 +864,13 @@ POSTURE_FLAGS_${Q38N}-boot_OK
 ENGINE_CONFIG_${Q38N}-boot version=v0.36.0rc1 enforce_eager=False cudagraph_mode=${PIECEWISE} use_breakable_cudagraph=None kv_cache_dtype=fp8 speculative=none
 STRUCTURED_OUTPUTS_${Q38N}-boot backend=auto disable_any_whitespace=False
 PROFILER_FLAGS_${Q38N}-boot_OK router=1 enabled=1
+PROFILER_COLLECTOR_${Q38N}-boot_OK pti_error=0 device_traces=0 of 10 activities=CPU
 STOP_${Q38N}-boot_OK
 KERNEL_EVENTS_OK window=0 before=0 after=0 start=1000000 end=1000000 reboot=0
 QUIESCE_CLOSE_OK
 REFERENCE_RESTORED_OK
 REFERENCE_GENERATION_OK n_ok=1
-RUNNER_SUMMARY ok=108 fail=0
+RUNNER_SUMMARY ok=110 fail=0
 EOF
 )
 
@@ -908,8 +939,8 @@ pos_args_census() {  # pos_args_census <leg directory>: every FAIL line of the a
     for a in model=/models/qwen3.8-27b-fp8 enforce_eager_expected=False kv_cache_dtype_expected=fp8 \
       --tensor-parallel-size --enable-auto-tool-choice --tool-call-parser --reasoning-parser --mm-encoder-tp-mode data \
       --max-model-len auto --max-num-seqs 64 --kv-cache-dtype fp8 VLLM_USE_RUST_FRONTEND=1 \
-      'profiler={"profiler":"torch","torch_profiler_dir":"/traces","ignore_frontend":true,"torch_profiler_with_stack":false}' \
-      trace_mount=/traces; do
+      'profiler={"profiler":"torch","torch_profiler_dir":"/traces","ignore_frontend":true,"torch_profiler_with_stack":false,"torch_profiler_activities":["CPU"]}' \
+      trace_mount=/traces profiler_activities=CPU; do
       if ! grep -qxF -- "$a" "$LEG/$p/posture.txt" 2>/dev/null; then
         echo "POS_GREEN_ARGS: FAIL -- $p is recorded without: $a"
         pos_args_ok=0
@@ -942,9 +973,10 @@ fi
 
 # the leg directory holds what the bank will hold: every session's records,
 # the worker trace summaries with the readings the stub traces were built to
-# give (forty steps in a decode trace, three in a prefill trace; the device
-# busy as the union of the two kernels against their sum; python frames in
-# the stacked session's traces alone), the profiler routes' request bodies,
+# give (forty steps in a decode trace, three in a prefill trace; no device
+# event under the CPU-only posture -- the POS_XPU_ACTIVITIES arm reads the
+# two kernels' union; python frames in the stacked session's traces alone),
+# the profiler routes' request bodies,
 # the prompts at their token counts, the kernel ring's record and never its
 # buffer
 files_ok=1
@@ -966,10 +998,13 @@ for p in $Q38T $Q38N; do
       case "$s" in dec*) want=40 ;; *) want=3 ;; esac
       got=$(jq -r '.steps' "$f" 2>/dev/null)
       [ "$got" = "$want" ] || { echo "POS_GREEN_FILES: FAIL -- $f reads $got steps, expected $want"; files_ok=0; }
+      # the CPU-only posture: no device event in any trace
       got=$(jq -r '.step_table[0].device_busy_us' "$f" 2>/dev/null)
-      [ "$got" = 650.0 ] || { echo "POS_GREEN_FILES: FAIL -- $f reads the device busy $got, expected 650.0"; files_ok=0; }
-      got=$(jq -r '.step_table[0].device_dur_us' "$f" 2>/dev/null)
-      [ "$got" = 700.0 ] || { echo "POS_GREEN_FILES: FAIL -- $f reads the device duration $got, expected 700.0"; files_ok=0; }
+      [ "$got" = 0.0 ] || { echo "POS_GREEN_FILES: FAIL -- $f reads the device busy $got, expected 0.0 under the CPU-only posture"; files_ok=0; }
+      got=$(jq -r '.totals.device_events_per_step' "$f" 2>/dev/null)
+      [ "$got" = 0.0 ] || { echo "POS_GREEN_FILES: FAIL -- $f reads $got device events per step, expected 0.0 under the CPU-only posture"; files_ok=0; }
+      got=$(jq -r '.device.by_metadata + .device.by_cat_only' "$f" 2>/dev/null)
+      [ "$got" = 0 ] || { echo "POS_GREEN_FILES: FAIL -- $f classifies $got device events, expected 0 under the CPU-only posture"; files_ok=0; }
       got=$(jq -r '.census.python_function' "$f" 2>/dev/null)
       case "$s" in dec1s) want=80 ;; *) want=0 ;; esac
       [ "$got" = "$want" ] || { echo "POS_GREEN_FILES: FAIL -- $f reads $got python frames, expected $want"; files_ok=0; }
@@ -982,7 +1017,8 @@ for p in $Q38T $Q38N; do
     done
   done
 done
-if ! grep -qx 'router=1' "$LEG/$Q38T/boot/profiler_census.txt" || ! grep -qx 'enabled=1' "$LEG/$Q38T/boot/profiler_census.txt"; then
+if ! grep -qx 'router=1' "$LEG/$Q38T/boot/profiler_census.txt" || ! grep -qx 'enabled=1' "$LEG/$Q38T/boot/profiler_census.txt" \
+  || ! grep -qx 'pti_error=0' "$LEG/$Q38T/boot/profiler_census.txt" || ! grep -qx 'device_traces=0 of 10' "$LEG/$Q38T/boot/profiler_census.txt"; then
   echo "POS_GREEN_FILES: FAIL -- the target's profiler census"
   files_ok=0
 fi
@@ -1126,7 +1162,7 @@ mk_state reference-model
 touch "$ST/toolchain_fail"
 POSTURES=$Q38T
 run toolchain
-expect NEG_TOOLCHAIN 1 'TOOLCHAIN: FAIL' 'RUNNER_SUMMARY ok=49 fail=1' 'PREFLIGHT_OK' 'REFERENCE_RESTORED_OK'
+expect NEG_TOOLCHAIN 1 'TOOLCHAIN: FAIL' 'RUNNER_SUMMARY ok=50 fail=1' 'PREFLIGHT_OK' 'REFERENCE_RESTORED_OK'
 
 echo "== NEG_DOCKER_RUN: the container runtime refuses the boot"
 mk_state reference-model
@@ -1159,7 +1195,7 @@ POSTURES=$Q38T
 run gen_fail
 expect NEG_GEN_FAIL 1 "GENERATION_${Q38T}-boot: FAIL empty_text tokens=0" 'REQUESTS_dec1_ref: FAIL n_ok=0 n=1 in= out=' \
   'PROMPT_TOKENS_prefill8192_ref: FAIL got=0 expected=8192' 'PROMPT_TOKENS_prefill8192: FAIL got=0 expected=8192' \
-  'RUNNER_SUMMARY ok=39 fail=10' 'TRACES_dec1_OK ok files=2' 'SUMMARY_dec1_OK files=2'
+  'RUNNER_SUMMARY ok=40 fail=10' 'TRACES_dec1_OK ok files=2' 'SUMMARY_dec1_OK files=2'
 
 echo "== NEG_START_FAIL: the profiler start is refused"
 # the workers were never armed: no trace, no summary; the stop is answered
@@ -1172,7 +1208,7 @@ POSTURES=$Q38T
 run start_fail
 expect NEG_START_FAIL 1 'START_PROFILE_dec1: FAIL code=500' 'TRACES_dec1: FAIL timeout files=0' 'SUMMARY_dec1: FAIL files=0 of 0' \
   'STOP_PROFILE_dec1_OK' 'REQUESTS_dec1_OK n_ok=1 n=1 in=20 out=600' '!TRACE_STEPS_dec1' '!STACKS_dec1' \
-  "PROFILER_FLAGS_${Q38T}-boot: FAIL router=1 enabled=0" 'RUNNER_SUMMARY ok=28 fail=13'
+  "PROFILER_FLAGS_${Q38T}-boot: FAIL router=1 enabled=0" 'RUNNER_SUMMARY ok=29 fail=13'
 
 echo "== NEG_TRACE_NONE: the start answers and no worker writes a trace"
 mk_state reference-model
@@ -1180,7 +1216,7 @@ touch "$ST/trace_none"
 POSTURES=$Q38T
 run trace_none
 expect NEG_TRACE_NONE 1 'START_PROFILE_dec1_OK' 'TRACES_dec1: FAIL timeout files=0' 'SUMMARY_dec1: FAIL files=0 of 0' \
-  'STOP_PROFILE_dec1_OK' 'RUNNER_SUMMARY ok=33 fail=8'
+  'STOP_PROFILE_dec1_OK' 'RUNNER_SUMMARY ok=34 fail=8'
 
 echo "== NEG_TRACE_ONE: one worker writes its trace"
 mk_state reference-model
@@ -1188,7 +1224,7 @@ touch "$ST/trace_one"
 POSTURES=$Q38T
 run trace_one
 expect NEG_TRACE_ONE 1 'TRACES_dec1: FAIL timeout files=1' 'SUMMARY_dec1_OK files=1' 'TRACE_STEPS_dec1_OK steps=40' \
-  'STACKS_dec1_OK python_function=0' 'RUNNER_SUMMARY ok=45 fail=4'
+  'STACKS_dec1_OK python_function=0' 'RUNNER_SUMMARY ok=46 fail=4'
 
 echo "== NEG_STOP_FAIL: the profiler stop is refused"
 mk_state reference-model
@@ -1196,7 +1232,7 @@ echo "$Q38T-boot" >"$ST/profile_stop_fail"
 POSTURES=$Q38T
 run profile_stop_fail
 expect NEG_STOP_FAIL 1 'STOP_PROFILE_dec1: FAIL code=500' 'STOP_PROFILE_prefill8192: FAIL code=500' 'TRACES_dec1_OK ok files=2' \
-  'RUNNER_SUMMARY ok=45 fail=4'
+  'RUNNER_SUMMARY ok=46 fail=4'
 
 echo "== NEG_SUMMARY_FAIL: the summarizer fails in the image"
 mk_state reference-model
@@ -1204,7 +1240,7 @@ touch "$ST/summary_fail"
 POSTURES=$Q38T
 run summary_fail
 expect NEG_SUMMARY_FAIL 1 'SUMMARY_dec1: FAIL files=0 of 2 dec1_dp0_pp0_tp0_pcp0_dcp0_ep0_rank0.pt.trace.json.gz:rc=1 dec1_dp0_pp0_tp1_pcp0_dcp0_ep0_rank1.pt.trace.json.gz:rc=1' \
-  '!TRACE_STEPS_dec1' '!STACKS_dec1' 'TRACES_dec1_OK ok files=2' 'RUNNER_SUMMARY ok=37 fail=4'
+  '!TRACE_STEPS_dec1' '!STACKS_dec1' 'TRACES_dec1_OK ok files=2' 'RUNNER_SUMMARY ok=38 fail=4'
 
 echo "== NEG_TRACE_BAD: a worker's trace file is not a trace"
 mk_state reference-model
@@ -1212,7 +1248,7 @@ touch "$ST/trace_bad"
 POSTURES=$Q38T
 run trace_bad
 expect NEG_TRACE_BAD 1 'SUMMARY_dec1: FAIL files=0 of 2 dec1_dp0_pp0_tp0_pcp0_dcp0_ep0_rank0.pt.trace.json.gz:rc=2' \
-  '!TRACE_STEPS_dec1' 'TRACES_dec1_OK ok files=2' 'RUNNER_SUMMARY ok=37 fail=4'
+  '!TRACE_STEPS_dec1' 'TRACES_dec1_OK ok files=2' 'RUNNER_SUMMARY ok=38 fail=4'
 
 echo "== NEG_TRACE_DRIFT: the traces hold one step short of the budget"
 # the decode gate reds on every decode session; the prefill gate asks at
@@ -1223,7 +1259,7 @@ POSTURES=$Q38T
 run trace_drift
 expect NEG_TRACE_DRIFT 1 'TRACE_STEPS_dec1: FAIL steps=39,39 expected=40' 'TRACE_STEPS_dec8: FAIL steps=39,39 expected=40' \
   'TRACE_STEPS_dec1s: FAIL steps=39,39 expected=40' 'TRACE_STEPS_prefill8192_OK steps=3,3' 'STACKS_dec1s_OK python_function=78,78' \
-  'RUNNER_SUMMARY ok=46 fail=3'
+  'RUNNER_SUMMARY ok=47 fail=3'
 
 echo "== NEG_STACKS_OFF: the stacked session's traces hold no python frame"
 mk_state reference-model
@@ -1231,7 +1267,7 @@ touch "$ST/stacks_off"
 POSTURES=$Q38T
 run stacks_off
 expect NEG_STACKS_OFF 1 'STACKS_dec1s: FAIL python_function=0,0 expected=stacked' 'TRACE_STEPS_dec1s_OK steps=40,40' \
-  'STACKS_dec1_OK python_function=0,0' 'RUNNER_SUMMARY ok=48 fail=1'
+  'STACKS_dec1_OK python_function=0,0' 'RUNNER_SUMMARY ok=49 fail=1'
 
 echo "== NEG_PREFILL_ZERO: the prefill traces hold no step"
 mk_state reference-model
@@ -1239,7 +1275,7 @@ touch "$ST/prefill_zero"
 POSTURES=$Q38T
 run prefill_zero
 expect NEG_PREFILL_ZERO 1 'SUMMARY_prefill8192: FAIL files=0 of 2 prefill8192_dp0_pp0_tp0_pcp0_dcp0_ep0_rank0.pt.trace.json.gz:rc=1' \
-  '!TRACE_STEPS_prefill8192' 'TRACES_prefill8192_OK ok files=2' 'TRACE_STEPS_dec1_OK steps=40,40' 'RUNNER_SUMMARY ok=46 fail=1'
+  '!TRACE_STEPS_prefill8192' 'TRACES_prefill8192_OK ok files=2' 'TRACE_STEPS_dec1_OK steps=40,40' 'RUNNER_SUMMARY ok=47 fail=1'
 
 echo "== NEG_NO_ENABLED_LINE: the serve log lacks the trace directory line"
 mk_state reference-model
@@ -1247,7 +1283,7 @@ touch "$ST/no_enabled_line"
 POSTURES=$Q38T
 run no_enabled_line
 expect NEG_NO_ENABLED_LINE 1 "PROFILER_FLAGS_${Q38T}-boot: FAIL router=1 enabled=0" 'TRACES_dec1_OK ok files=2' \
-  'RUNNER_SUMMARY ok=48 fail=1'
+  'RUNNER_SUMMARY ok=49 fail=1'
 
 echo "== NEG_SERVE_LOG: the serve log cannot be read (both censuses blind)"
 mk_state reference-model
@@ -1258,7 +1294,83 @@ expect NEG_SERVE_LOG 1 "SERVE_LOG_${Q38T}-boot: FAIL docker_logs_failed" \
   "POSTURE_FLAGS_${Q38T}-boot: FAIL enforce_eager=na expected=False kv_cache_dtype=na expected=fp8 speculative=none expected=mtp:3 structured_outputs=na expected=auto disable_any_whitespace=na expected=False" \
   "PROFILER_FLAGS_${Q38T}-boot: FAIL router=0 enabled=0" \
   "ENGINE_CONFIG_${Q38T}-boot version=na enforce_eager=na cudagraph_mode=na use_breakable_cudagraph=na kv_cache_dtype=na speculative=none" \
-  'RUNNER_SUMMARY ok=47 fail=3'
+  'RUNNER_SUMMARY ok=47 fail=4'
+
+echo "== NEG_ACTIVITIES_BAD: a profiler activity the platform does not take"
+mk_state reference-model
+EXTRA_ENV=(VLLM_TEST_XPU_PROFILER_ACTIVITIES='CPU CUDA')
+POSTURES=$Q38T
+run activities_bad
+EXTRA_ENV=()
+expect NEG_ACTIVITIES_BAD 3 'PREFLIGHT: FAIL profiler_activity_CUDA' 'RUNNER_SUMMARY ok=0 fail=1' '!PREFLIGHT_OK'
+
+echo "== NEG_PTI_LINES: the serve log holds the device collector's own error lines"
+# The P2.2 leg-1 shape, the image's PTI Level-Zero collector under the tag's
+# default XPU activities: the serve log carries the collector's lines while
+# the sessions read green over the stubs; the collector census is the red.
+mk_state reference-model
+POSTURES=$Q38T
+printf '%s\n' \
+  'USDT:2026-01-01 00:00:00 953:953 SyncActivityProfilerHandler.cpp:39] profiler_start' \
+  'PTI:[00:00][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7e482418 command type: 2' \
+  'PTI:[00:01][-error-]952:952 ze_collector.h:3401 Failed to synchronize completion event 0xa067d6a8 for graph 0x9db6d190, result: 1. Timeout 250000000 ns' >"$ST/collector.$Q38T-boot"
+run pti_lines
+expect NEG_PTI_LINES 1 "PROFILER_COLLECTOR_${Q38T}-boot: FAIL pti_error=1 device_traces=0 of 8 activities=CPU" \
+  "PROFILER_FLAGS_${Q38T}-boot_OK router=1 enabled=1" '!PROFILER_COLLECTOR_'"$Q38T"'-boot_OK' 'RUNNER_SUMMARY ok=49 fail=1'
+
+echo "== NEG_DEVICE_IN_CPU: a CPU-only posture whose traces hold device events"
+# A knob makes the stub workers record kernels although the posture asked
+# for CPU alone: the posture did not take, and the collector census reds
+# while every session reads green.
+mk_state reference-model
+touch "$ST/device_anyway"
+POSTURES=$Q38T
+run device_in_cpu
+expect NEG_DEVICE_IN_CPU 1 "PROFILER_COLLECTOR_${Q38T}-boot: FAIL pti_error=0 device_traces=8 of 8 activities=CPU" \
+  '!PROFILER_COLLECTOR_'"$Q38T"'-boot_OK' 'RUNNER_SUMMARY ok=49 fail=1'
+
+echo "== NEG_ENGINE_EXITED: the engine's container is gone under a profiled session"
+# The P2.2 leg-1 shape: the start answers, the engine dies under the profiled
+# session and writes no trace. An engine whose container is gone can write
+# none, so the trace wait ends at once with that reason -- never at the
+# timeout -- and nothing answers the engine from here on. The stub answers the
+# session's own requests at once, before its exit at the trace read (the leg's
+# profiled generation never returned; every call after the exit is the same
+# 000 in both). The expectations are this stub's run, read from its bytes.
+mk_state reference-model
+printf '%s\n' dec1 >"$ST/engine_exits"
+POSTURES=$Q38T
+run engine_exited
+expect NEG_ENGINE_EXITED 1 'START_PROFILE_dec1_OK' 'TRACES_dec1: FAIL engine-exited files=0' '!TRACES_dec1: FAIL timeout' \
+  'STOP_PROFILE_dec1: FAIL code=000' 'REQUESTS_dec1_OK n_ok=1 n=1 in=20 out=600' \
+  'TRACES_dec8: FAIL engine-exited files=0' 'TRACES_dec1s: FAIL engine-exited files=0' \
+  'TRACES_prefill8192: FAIL engine-exited files=0' 'REQUESTS_dec8_ref: FAIL n_ok=0 n=8' \
+  'START_PROFILE_dec8: FAIL code=000' 'STOP_PROFILE_dec8: FAIL code=000' 'START_PROFILE_prefill8192: FAIL code=000' \
+  "PROFILER_FLAGS_${Q38T}-boot_OK router=1 enabled=1" "PROFILER_COLLECTOR_${Q38T}-boot_OK pti_error=0 device_traces=0 of 0 activities=CPU" \
+  'RUNNER_SUMMARY ok=20 fail=22' 'REFERENCE_RESTORED_OK'
+
+echo "== POS_XPU_ACTIVITIES: the XPU activities posture records device events and the posture as asked"
+# The tag's default XPU activities, asked for by name: the posture's record
+# carries them, the engine's configuration names both, every summary holds
+# the stub's two kernels per step (their union 650 us), and the collector
+# census reads eight device-bearing traces of eight -- the four-session
+# battery mk_state hands an arm that sets no prompt lengths.
+mk_state reference-model
+EXTRA_ENV=(VLLM_TEST_XPU_PROFILER_ACTIVITIES='CPU XPU')
+POSTURES=$Q38T
+run xpu_activities
+EXTRA_ENV=()
+xpu_ok=1
+got=$(busy_values "$LEG")
+[ "$got" = 650.0 ] || { echo "POS_XPU_ACTIVITIES: FAIL -- the device busy values over the leg: [$got], expected 650.0"; xpu_ok=0; }
+grep -qxF 'profiler_activities=CPU XPU' "$LEG/$Q38T/posture.txt" 2>/dev/null || { echo "POS_XPU_ACTIVITIES: FAIL -- the posture is recorded without its activities"; xpu_ok=0; }
+grep -qF '"torch_profiler_activities":["CPU","XPU"]' "$LEG/$Q38T/posture.txt" 2>/dev/null || { echo "POS_XPU_ACTIVITIES: FAIL -- the profiler configuration names no XPU activity"; xpu_ok=0; }
+grep -qx 'device_traces=8 of 8' "$LEG/$Q38T/boot/profiler_census.txt" 2>/dev/null || { echo "POS_XPU_ACTIVITIES: FAIL -- the collector census reads no eight device-bearing traces"; xpu_ok=0; }
+if [ "$xpu_ok" = 1 ]; then
+  expect POS_XPU_ACTIVITIES 0 "PROFILER_COLLECTOR_${Q38T}-boot_OK pti_error=0 device_traces=8 of 8 activities=CPU XPU" 'RUNNER_SUMMARY ok=50 fail=0'
+else
+  bad=$((bad + 1))
+fi
 
 echo "== NEG_FLAG_DRIFT: a graph posture reports enforce_eager=True"
 mk_state reference-model
@@ -1268,7 +1380,7 @@ run flag_drift
 expect NEG_FLAG_DRIFT 1 \
   "POSTURE_FLAGS_${Q38T}-boot: FAIL enforce_eager=True expected=False kv_cache_dtype=fp8 expected=fp8 speculative=mtp:3 expected=mtp:3 structured_outputs=auto expected=auto disable_any_whitespace=False expected=False" \
   "ENGINE_CONFIG_${Q38T}-boot version=v0.36.0rc1 enforce_eager=True cudagraph_mode=${PIECEWISE} use_breakable_cudagraph=None kv_cache_dtype=fp8 speculative=mtp:3" \
-  'RUNNER_SUMMARY ok=48 fail=1'
+  'RUNNER_SUMMARY ok=49 fail=1'
 
 echo "== NEG_SPEC_DRIFT: a posture without the draft head reports a speculative config"
 mk_state reference-model
@@ -1278,14 +1390,14 @@ run spec_drift
 expect NEG_SPEC_DRIFT 1 \
   "POSTURE_FLAGS_${Q38N}-boot: FAIL enforce_eager=False expected=False kv_cache_dtype=fp8 expected=fp8 speculative=mtp:3 expected=none structured_outputs=auto expected=auto disable_any_whitespace=False expected=False" \
   "ENGINE_CONFIG_${Q38N}-boot version=v0.36.0rc1 enforce_eager=False cudagraph_mode=${PIECEWISE} use_breakable_cudagraph=None kv_cache_dtype=fp8 speculative=mtp:3" \
-  'RUNNER_SUMMARY ok=48 fail=1'
+  'RUNNER_SUMMARY ok=49 fail=1'
 
 echo "== NEG_ENGINE_STOP_FAIL: the stop of the posture's container fails"
 mk_state reference-model
 echo "$Q38T-boot" >"$ST/stop_fail"
 POSTURES=$Q38T
 run engine_stop_fail
-expect NEG_ENGINE_STOP_FAIL 1 "STOP_${Q38T}-boot: FAIL rc=1" 'RUNNER_SUMMARY ok=48 fail=1' 'REFERENCE_RESTORED_OK' \
+expect NEG_ENGINE_STOP_FAIL 1 "STOP_${Q38T}-boot: FAIL rc=1" 'RUNNER_SUMMARY ok=49 fail=1' 'REFERENCE_RESTORED_OK' \
   'STOP_PROFILE_dec1_OK'
 
 echo "== NEG_REF_STOP_FAIL: the reference engine does not stop"
@@ -1321,14 +1433,14 @@ touch "$ST/kern_delta"
 POSTURES=$Q38T
 run kernel_delta
 expect NEG_KERNEL_DELTA 1 'KERNEL_EVENTS: FAIL window=1 before=0 after=1 start=1000000 end=1000000 reboot=0' \
-  'RUNNER_SUMMARY ok=48 fail=1' 'REFERENCE_RESTORED_OK' 'REFERENCE_GENERATION_OK n_ok=1'
+  'RUNNER_SUMMARY ok=49 fail=1' 'REFERENCE_RESTORED_OK' 'REFERENCE_GENERATION_OK n_ok=1'
 
 echo "== NEG_DMESG_UNREADABLE: the kernel log cannot be read"
 mk_state reference-model
 touch "$ST/dmesg_unreadable"
 POSTURES=$Q38T
 run dmesg_unreadable
-expect NEG_DMESG_UNREADABLE 1 'KERNEL_EVENTS: FAIL unreadable' 'RUNNER_SUMMARY ok=48 fail=1' 'REFERENCE_RESTORED_OK' \
+expect NEG_DMESG_UNREADABLE 1 'KERNEL_EVENTS: FAIL unreadable' 'RUNNER_SUMMARY ok=49 fail=1' 'REFERENCE_RESTORED_OK' \
   '!KERNEL_EVENTS_OK'
 
 echo "== NEG_KERNEL_EMPTY: the buffer is empty at the preflight; the window is the whole buffer"
@@ -1338,7 +1450,7 @@ touch "$ST/kern_delta"
 POSTURES=$Q38T
 run kernel_empty
 expect NEG_KERNEL_EMPTY 1 'KERNEL_EVENTS: FAIL window=1 before=0 after=1 start=none end=none reboot=1' \
-  'RUNNER_SUMMARY ok=48 fail=1' 'REFERENCE_RESTORED_OK' '!KERNEL_EVENTS_OK'
+  'RUNNER_SUMMARY ok=49 fail=1' 'REFERENCE_RESTORED_OK' '!KERNEL_EVENTS_OK'
 
 echo "== NEG_KERNEL_RESET: a reset stamped after the preflight's last line"
 # the sixth leg's own bytes: the last line of the buffer at the preflight
@@ -1350,7 +1462,7 @@ printf '%s\n' '[1371459.975095] docker0: port 2(vethcae6c48) entered blocking st
 POSTURES=$Q38T
 run kernel_reset
 expect NEG_KERNEL_RESET 1 'KERNEL_EVENTS: FAIL window=1 before=0 after=1 start=1371459975095 end=1376821977322 reboot=0' \
-  'RUNNER_SUMMARY ok=48 fail=1' '!KERNEL_EVENTS_OK'
+  'RUNNER_SUMMARY ok=49 fail=1' '!KERNEL_EVENTS_OK'
 
 echo "== NEG_KERNEL_WRAP: the buffer wraps inside the leg; the count is blind, the stamp is not"
 # an old reset ages out as the new one comes in: before=1 and after=1, a
@@ -1365,7 +1477,7 @@ printf '%s\n' '[    9.000000] docker0: port 3(vethcae6c49) entered blocking stat
 POSTURES=$Q38T
 run kernel_wrap
 expect NEG_KERNEL_WRAP 1 'KERNEL_EVENTS: FAIL window=1 before=1 after=1 start=3000000 end=10000000 reboot=0' \
-  'RUNNER_SUMMARY ok=48 fail=1' '!KERNEL_EVENTS_OK'
+  'RUNNER_SUMMARY ok=49 fail=1' '!KERNEL_EVENTS_OK'
 
 echo "== NEG_KERNEL_REBOOT: the end stamp is older than the start; the whole buffer is the window"
 mk_state reference-model
@@ -1374,14 +1486,14 @@ echo '[    5.000001] xe 0000:da:00.0: [drm] Tile0: GT0: Engine reset: engine_cla
 POSTURES=$Q38T
 run kernel_reboot
 expect NEG_KERNEL_REBOOT 1 'KERNEL_EVENTS: FAIL window=1 before=0 after=1 start=5000000000 end=5000001 reboot=1' \
-  'RUNNER_SUMMARY ok=48 fail=1' '!KERNEL_EVENTS_OK'
+  'RUNNER_SUMMARY ok=49 fail=1' '!KERNEL_EVENTS_OK'
 
 echo "== NEG_KERNEL_CLOSE_UNREADABLE: the close's read of the kernel log fails"
 mk_state reference-model
 touch "$ST/kern_close_unreadable"
 POSTURES=$Q38T
 run kernel_close_unreadable
-expect NEG_KERNEL_CLOSE_UNREADABLE 1 'KERNEL_EVENTS: FAIL after_unreadable before=0' 'RUNNER_SUMMARY ok=48 fail=1' \
+expect NEG_KERNEL_CLOSE_UNREADABLE 1 'KERNEL_EVENTS: FAIL after_unreadable before=0' 'RUNNER_SUMMARY ok=49 fail=1' \
   'REFERENCE_RESTORED_OK' '!KERNEL_EVENTS_OK'
 
 echo "== POS_KERNEL_REBOOT_CLEAN: a reboot into a clean ring is a green window with reboot=1"
@@ -1391,7 +1503,7 @@ echo '[    5.000001] Linux version 6.8.0-stub (gcc 13) #1 SMP' > "$ST/kern_close
 POSTURES=$Q38T
 run kernel_reboot_clean
 expect POS_KERNEL_REBOOT_CLEAN 0 'KERNEL_EVENTS_OK window=0 before=0 after=0 start=5000000000 end=5000001 reboot=1' \
-  'RUNNER_SUMMARY ok=49 fail=0' 'REFERENCE_RESTORED_OK'
+  'RUNNER_SUMMARY ok=50 fail=0' 'REFERENCE_RESTORED_OK'
 
 echo "== NEG_RESTORE_FAIL: the restore command fails"
 mk_state reference-model
@@ -1400,21 +1512,21 @@ POSTURES=$Q38T
 run restore_fail
 # The failed restore also withholds the reference generation: one green line
 # fewer than the healthy run.
-expect NEG_RESTORE_FAIL 2 'REFERENCE_RESTORED: FAIL rc=1 id=none' 'RUNNER_SUMMARY ok=47 fail=1' '!REFERENCE_GENERATION' '@!reference_up'
+expect NEG_RESTORE_FAIL 2 'REFERENCE_RESTORED: FAIL rc=1 id=none' 'RUNNER_SUMMARY ok=48 fail=1' '!REFERENCE_GENERATION' '@!reference_up'
 
 echo "== NEG_RESTORE_ID: the restore returns 0 but the identity is absent"
 mk_state reference-model
 touch "$ST/restore_no_identity"
 POSTURES=$Q38T
 run restore_no_identity
-expect NEG_RESTORE_ID 2 'REFERENCE_RESTORED: FAIL rc=0 id=none' 'RUNNER_SUMMARY ok=47 fail=1' '!REFERENCE_GENERATION'
+expect NEG_RESTORE_ID 2 'REFERENCE_RESTORED: FAIL rc=0 id=none' 'RUNNER_SUMMARY ok=48 fail=1' '!REFERENCE_GENERATION'
 
 echo "== NEG_REF_GEN_EMPTY: the restored reference answers an empty generation"
 mk_state reference-model
 touch "$ST/gen_fail_reference"
 POSTURES=$Q38T
 run ref_gen_empty
-expect NEG_REF_GEN_EMPTY 1 'REFERENCE_GENERATION: FAIL empty_text tokens=0' 'RUNNER_SUMMARY ok=48 fail=1' 'REFERENCE_RESTORED_OK'
+expect NEG_REF_GEN_EMPTY 1 'REFERENCE_GENERATION: FAIL empty_text tokens=0' 'RUNNER_SUMMARY ok=49 fail=1' 'REFERENCE_RESTORED_OK'
 
 echo "== CHAIN_CONTINUE: the chain leaves the posture's boot up"
 mk_state reference-model
@@ -1422,7 +1534,7 @@ CHAIN="continue"
 POSTURES=$Q38T
 run chain_continue
 expect CHAIN_CONTINUE 0 "CHAIN_KEEP_${Q38T}-boot container=vllm-xpu-${Q38T}-boot" "CHAIN_CONTINUE_OK container=vllm-xpu-${Q38T}-boot" \
-  'RUNNER_SUMMARY ok=46 fail=0' "!STOP_${Q38T}-boot" '!QUIESCE_CLOSE' '!REFERENCE_RESTORED' "@container.${Q38T}-boot" '@!reference_up'
+  'RUNNER_SUMMARY ok=47 fail=0' "!STOP_${Q38T}-boot" '!QUIESCE_CLOSE' '!REFERENCE_RESTORED' "@container.${Q38T}-boot" '@!reference_up'
 
 # ---- the defect copies -------------------------------------------------------
 # The copies sit beside the committed summarizer: the runner's tool directory
@@ -1450,7 +1562,7 @@ else
   SCRIPT=$REPO_RUNNER
   expect DEFECT_NO_PROFILER_FLAG 1 'START_PROFILE_dec1: FAIL code=404' 'STOP_PROFILE_dec1: FAIL code=404' \
     'TRACES_dec1: FAIL timeout files=0' "PROFILER_FLAGS_${Q38T}-boot: FAIL router=0 enabled=0" \
-    "POSTURE_FLAGS_${Q38T}-boot_OK" 'RUNNER_SUMMARY ok=24 fail=17'
+    "POSTURE_FLAGS_${Q38T}-boot_OK" 'RUNNER_SUMMARY ok=25 fail=17'
 fi
 
 echo "== DEFECT_NO_TRACE_GATE: a copy of the runner whose decode step gate is lifted"
@@ -1473,7 +1585,7 @@ else
   SCRIPT="$DEFECTS/nogate.sh"
   run nogate
   SCRIPT=$REPO_RUNNER
-  expect DEFECT_NO_TRACE_GATE 0 'TRACE_STEPS_dec1_OK steps=39,39' 'TRACE_STEPS_dec1s_OK steps=39,39' 'RUNNER_SUMMARY ok=49 fail=0'
+  expect DEFECT_NO_TRACE_GATE 0 'TRACE_STEPS_dec1_OK steps=39,39' 'TRACE_STEPS_dec1s_OK steps=39,39' 'RUNNER_SUMMARY ok=50 fail=0'
 fi
 
 echo "== DEFECT_NO_STACK_GATE: a copy of the runner whose stack gate counts zero"
@@ -1496,7 +1608,7 @@ else
   SCRIPT="$DEFECTS/nostacks.sh"
   run nostacks
   SCRIPT=$REPO_RUNNER
-  expect DEFECT_NO_STACK_GATE 0 'STACKS_dec1s_OK python_function=0,0' 'RUNNER_SUMMARY ok=49 fail=0'
+  expect DEFECT_NO_STACK_GATE 0 'STACKS_dec1s_OK python_function=0,0' 'RUNNER_SUMMARY ok=50 fail=0'
 fi
 
 echo "== DEFECT_NO_RING_DELETE: a copy of the runner that keeps the kernel ring's buffer"
@@ -1528,8 +1640,9 @@ fi
 echo "== DEFECT_SUMMARY_BUSY: a copy of the summarizer that sums the device intervals"
 # The copy restores the first summarizer draft's reading -- the device time
 # as the sum of the kernels, not the union of their intervals (the two
-# kernels of a stub step overlap by fifty microseconds). The leg's summaries
-# then read 700 where the committed summarizer reads 650.
+# kernels of a stub step overlap by fifty microseconds). Under the XPU
+# activities posture -- the stub writes the kernels only under it -- the
+# leg's summaries then read 700 where the committed summarizer reads 650.
 # shellcheck disable=SC2016
 sed -e 's/busy = union_length(intervals) if intervals else 0.0/busy = sum(stop - start for start, stop in intervals) if intervals else 0.0/' \
   "$DEFECTS/xpu_trace_summary.py" >"$DEFECTS/summary_busy.py"
@@ -1543,9 +1656,11 @@ else
   cp "$DEFECTS/summary_busy.py" "$WORK/busy/xpu_trace_summary.py"
   mk_state reference-model
   POSTURES=$Q38T
+  EXTRA_ENV=(VLLM_TEST_XPU_PROFILER_ACTIVITIES='CPU XPU')
   SCRIPT="$WORK/busy/trace_runner.sh"
   run summary_busy
   SCRIPT=$REPO_RUNNER
+  EXTRA_ENV=()
   got=$(busy_values "$LEG")
   if [ "$RC" -eq 0 ] && [ "$got" = 700.0 ]; then
     echo "DEFECT_SUMMARY_BUSY: _OK"
@@ -1613,7 +1728,7 @@ else
   run kernel_counting
   SCRIPT=$REPO_RUNNER
   expect DEFECT_KERNEL_COUNT 0 'KERNEL_EVENTS_OK window=0 before=1 after=1 start=3000000 end=10000000 reboot=0' \
-    'RUNNER_SUMMARY ok=49 fail=0' 'REFERENCE_RESTORED_OK'
+    'RUNNER_SUMMARY ok=50 fail=0' 'REFERENCE_RESTORED_OK'
 fi
 
 echo "TWIN: $ok ok, $bad failed"
