@@ -1,0 +1,26 @@
+2026-12-22T10:50:34Z preflight done
+2026-12-22T10:52:36Z reference stopped
+2026-12-22T10:53:39Z qwen3.8-27b-fp8_tp2_target-boot docker_run
+2026-12-22T10:57:32Z qwen3.8-27b-fp8_tp2_target-boot booted
+2026-12-22T10:57:32Z qwen3.8-27b-fp8_tp2_target-boot generation
+2026-12-22T10:57:33Z dec1_ref reference start
+2026-12-22T10:57:40Z dec1_ref reference done
+2026-12-22T10:57:40Z dec1 start
+2026-12-22T11:07:44Z dec1 done
+2026-12-22T11:07:44Z dec8_ref reference start
+2026-12-22T11:07:44Z dec8_ref reference done
+2026-12-22T11:07:44Z dec8 start
+2026-12-22T11:17:47Z dec8 done
+2026-12-22T11:17:47Z dec1s start
+2026-12-22T11:27:51Z dec1s done
+2026-12-22T11:27:51Z prefill8192_ref reference start
+2026-12-22T11:27:51Z prefill8192_ref reference done
+2026-12-22T11:27:51Z prefill8192 start
+2026-12-22T11:37:52Z prefill8192 done
+2026-12-22T11:37:52Z prefill32768_ref reference start
+2026-12-22T11:37:52Z prefill32768_ref reference done
+2026-12-22T11:37:52Z prefill32768 start
+2026-12-22T11:47:49Z exit trap rc=143
+2026-12-22T11:48:52Z restore start
+2026-12-22T11:57:23Z restore rc=0
+2026-12-22T11:57:24Z close done
