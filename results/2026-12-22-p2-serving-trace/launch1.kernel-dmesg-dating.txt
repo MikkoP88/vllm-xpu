@@ -1,0 +1,48 @@
+== now 2026-12-22T11:59:56Z uptime_s=1465420.75
+== the leg window (kernel seconds): the close's start/end stamps
+start=1461205555281 end=1462000953430
+== dmesg -T around every Engine reset / hang / reset line of the last 90 minutes
+34:[Sun Dec 13 14:59:53 2026] xe 0000:b1:00.0: [drm] Tile0: GT0: Engine reset: engine_class=bcs, logical_mask: 0x1, guc_id=17
+37:[Sun Dec 13 14:59:54 2026] xe 0000:da:00.0: [drm] Tile0: GT0: Engine reset: engine_class=bcs, logical_mask: 0x1, guc_id=22
+828:[Mon Dec 14 07:47:18 2026] xe 0000:da:00.0: [drm] Tile0: GT0: Engine reset: engine_class=bcs, logical_mask: 0x1, guc_id=16
+831:[Mon Dec 14 07:47:19 2026] xe 0000:b1:00.0: [drm] Tile0: GT0: Engine reset: engine_class=bcs, logical_mask: 0x1, guc_id=22
+2788:[Tue Dec 15 21:21:15 2026] xe 0000:da:00.0: [drm] Tile0: GT0: Engine reset: engine_class=ccs, logical_mask: 0x1, guc_id=32
+2791:[Tue Dec 15 21:26:20 2026] xe 0000:da:00.0: [drm] Tile0: GT0: Engine reset: engine_class=bcs, logical_mask: 0x1, guc_id=36
+2792:[Tue Dec 15 21:26:20 2026] xe 0000:b1:00.0: [drm] Tile0: GT0: Engine reset: engine_class=ccs, logical_mask: 0x1, guc_id=22
+2793:[Tue Dec 15 21:26:20 2026] xe 0000:b1:00.0: [drm] Tile0: GT0: Engine reset: engine_class=bcs, logical_mask: 0x1, guc_id=26
+3146:[Wed Dec 16 00:30:19 2026] xe 0000:da:00.0: [drm] Tile0: GT0: Engine reset: engine_class=ccs, logical_mask: 0x1, guc_id=32
+3149:[Wed Dec 16 00:41:22 2026] xe 0000:da:00.0: [drm] Tile0: GT0: Engine reset: engine_class=bcs, logical_mask: 0x1, guc_id=36
+3150:[Wed Dec 16 00:41:22 2026] xe 0000:b1:00.0: [drm] Tile0: GT0: Engine reset: engine_class=ccs, logical_mask: 0x1, guc_id=22
+3151:[Wed Dec 16 00:41:22 2026] xe 0000:b1:00.0: [drm] Tile0: GT0: Engine reset: engine_class=bcs, logical_mask: 0x1, guc_id=26
+3538:[Wed Dec 16 02:54:35 2026] xe 0000:da:00.0: [drm] Tile0: GT0: Engine reset: engine_class=bcs, logical_mask: 0x1, guc_id=22
+7974:[Mon Dec 21 11:09:29 2026] xe 0000:b1:00.0: [drm] Tile0: GT0: Engine reset: engine_class=bcs, logical_mask: 0x1, guc_id=26
+7977:[Mon Dec 21 11:09:30 2026] xe 0000:da:00.0: [drm] Tile0: GT0: Engine reset: engine_class=bcs, logical_mask: 0x1, guc_id=16
+7980:[Mon Dec 21 11:23:17 2026] xe 0000:b1:00.0: [drm] Tile0: GT0: Engine reset: engine_class=bcs, logical_mask: 0x1, guc_id=26
+8081:[Tue Dec 22 11:01:53 2026] xe 0000:da:00.0: [drm] Tile0: GT0: Engine reset: engine_class=ccs, logical_mask: 0x1, guc_id=13
+8082:[Tue Dec 22 11:01:53 2026] xe 0000:da:00.0: [drm] Tile0: GT0: Engine reset: engine_class=bcs, logical_mask: 0x1, guc_id=17
+8083:[Tue Dec 22 11:01:53 2026] xe 0000:b1:00.0: [drm] Tile0: GT0: Engine reset: engine_class=bcs, logical_mask: 0x1, guc_id=22
+== full context: 12 lines before the first Engine reset of the window, 20 after
+[1461205.508239] vetha4b033b: renamed from eth0
+[1461205.554569] docker0: port 2(veth0f161ec) entered disabled state
+[1461205.555253] veth0f161ec (unregistering): left allmulticast mode
+[1461205.555266] veth0f161ec (unregistering): left promiscuous mode
+[1461205.555281] docker0: port 2(veth0f161ec) entered disabled state
+[1461390.790600] docker0: port 2(vethef40d79) entered blocking state
+[1461390.790615] docker0: port 2(vethef40d79) entered disabled state
+[1461390.790660] vethef40d79: entered allmulticast mode
+[1461390.790808] vethef40d79: entered promiscuous mode
+[1461390.797729] eth0: renamed from veth800d8be
+[1461390.798527] docker0: port 2(vethef40d79) entered blocking state
+[1461390.798541] docker0: port 2(vethef40d79) entered forwarding state
+[1461938.140991] xe 0000:da:00.0: [drm] Tile0: GT0: Engine reset: engine_class=ccs, logical_mask: 0x1, guc_id=13
+[1461938.141402] xe 0000:da:00.0: [drm] Tile0: GT0: Engine reset: engine_class=bcs, logical_mask: 0x1, guc_id=17
+[1461938.144254] xe 0000:b1:00.0: [drm] Tile0: GT0: Engine reset: engine_class=bcs, logical_mask: 0x1, guc_id=22
+[1461938.449815] docker0: port 2(vethef40d79) entered disabled state
+[1461938.449909] veth800d8be: renamed from eth0
+[1461938.498855] docker0: port 2(vethef40d79) entered disabled state
+[1461938.499596] vethef40d79 (unregistering): left allmulticast mode
+[1461938.499610] vethef40d79 (unregistering): left promiscuous mode
+[1461938.499626] docker0: port 2(vethef40d79) entered disabled state
+[1462000.953430] workqueue: pf_worker_restart_func [xe] hogged CPU for >10000us 5 times, consider switching to WQ_UNBOUND
+== ring sizes
+8090

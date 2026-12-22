@@ -1,0 +1,43 @@
+GPU_COUNT_OK n=2
+REFERENCE_IDENTITY_OK
+MODEL_qwen3.8-27b-fp8_OK
+PROMPTS_OK lens=8192,32768 n=4
+PREFLIGHT_OK
+REFERENCE_STOP_OK
+QUIESCE_qwen3.8-27b-fp8_tp2_target-boot_OK
+BOOT_qwen3.8-27b-fp8_tp2_target-boot_OK
+GENERATION_qwen3.8-27b-fp8_tp2_target-boot_OK
+REQUESTS_dec1_ref_OK n_ok=1 n=1 in=63 out=600
+START_PROFILE_dec1_OK
+TRACES_dec1: FAIL timeout files=0
+STOP_PROFILE_dec1: FAIL code=000
+REQUESTS_dec1: FAIL n_ok=0 n=1 in= out=
+SUMMARY_dec1: FAIL files=0 of 0
+REQUESTS_dec8_ref: FAIL n_ok=0 n=8 in= out=
+START_PROFILE_dec8: FAIL code=000
+TRACES_dec8: FAIL timeout files=0
+STOP_PROFILE_dec8: FAIL code=000
+REQUESTS_dec8: FAIL n_ok=0 n=8 in= out=
+SUMMARY_dec8: FAIL files=0 of 0
+START_PROFILE_dec1s: FAIL code=000
+TRACES_dec1s: FAIL timeout files=0
+STOP_PROFILE_dec1s: FAIL code=000
+REQUESTS_dec1s: FAIL n_ok=0 n=1 in= out=
+SUMMARY_dec1s: FAIL files=0 of 0
+REQUESTS_prefill8192_ref: FAIL n_ok=0 n=1 in= out=
+PROMPT_TOKENS_prefill8192_ref: FAIL got=none expected=8192
+START_PROFILE_prefill8192: FAIL code=000
+STOP_PROFILE_prefill8192: FAIL code=000
+TRACES_prefill8192: FAIL timeout files=0
+REQUESTS_prefill8192: FAIL n_ok=0 n=1 in= out=
+PROMPT_TOKENS_prefill8192: FAIL got=none expected=8192
+SUMMARY_prefill8192: FAIL files=0 of 0
+REQUESTS_prefill32768_ref: FAIL n_ok=0 n=1 in= out=
+PROMPT_TOKENS_prefill32768_ref: FAIL got=none expected=32768
+START_PROFILE_prefill32768: FAIL code=000
+STOP_PROFILE_prefill32768: FAIL code=000
+KERNEL_EVENTS: FAIL window=3 before=34 after=37 start=1461205555281 end=1462000953430 reboot=0
+QUIESCE_CLOSE_OK
+REFERENCE_RESTORED_OK
+REFERENCE_GENERATION_OK n_ok=1
+RUNNER_SUMMARY ok=14 fail=28

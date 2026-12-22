@@ -1,0 +1,8 @@
+r1 code=000 prompt_tokens= completion_tokens= seconds=0.016
+r2 code=000 prompt_tokens= completion_tokens= seconds=0.018
+r3 code=000 prompt_tokens= completion_tokens= seconds=0.017
+r4 code=000 prompt_tokens= completion_tokens= seconds=0.017
+r5 code=000 prompt_tokens= completion_tokens= seconds=0.017
+r6 code=000 prompt_tokens= completion_tokens= seconds=0.017
+r7 code=000 prompt_tokens= completion_tokens= seconds=0.016
+r8 code=000 prompt_tokens= completion_tokens= seconds=0.016

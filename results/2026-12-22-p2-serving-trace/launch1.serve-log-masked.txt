@@ -1,0 +1,646 @@
+== container state
+exited exit=1 oom=false started=2026-12-22T10:53:39.649260789Z finished=2026-12-22T11:02:47.346393923Z
+== serve.log BEGIN
+(MainProcess pid=1) INFO 12-22 10:54:17 [model.py:800] Resolved architecture: Qwen3_5ForConditionalGeneration
+(MainProcess pid=1) INFO 12-22 10:54:17 [model.py:2479] Using max model len 262144
+(MainProcess pid=1) INFO 12-22 10:54:19 [frontend_selection.py:266] Frontend selection: frontend=rust mode=forced
+(MainProcess pid=1) INFO 12-22 10:54:19 [startup.py:38] 
+(MainProcess pid=1) INFO 12-22 10:54:19 [startup.py:38]        █     █     █▄   ▄█
+(MainProcess pid=1) INFO 12-22 10:54:19 [startup.py:38]  ▄▄ ▄█ █     █     █ ▀▄▀ █  version 0.36.0rc2.dev10+g0a987f57c
+(MainProcess pid=1) INFO 12-22 10:54:19 [startup.py:38]   █▄█▀ █     █     █     █  model   /models/qwen3.8-27b-fp8
+(MainProcess pid=1) INFO 12-22 10:54:19 [startup.py:38]    ▀▀  ▀▀▀▀▀ ▀▀▀▀▀ ▀     ▀
+(MainProcess pid=1) INFO 12-22 10:54:19 [startup.py:38] 
+(MainProcess pid=1) INFO 12-22 10:54:19 [startup.py:96] non-default args: {'model_tag': '/models/qwen3.8-27b-fp8', 'api_server_count': 1, 'enable_auto_tool_choice': True, 'tool_call_parser': 'qwen3_coder', 'model': '/models/qwen3.8-27b-fp8', 'max_model_len': -1, 'reasoning_parser': 'qwen3', 'tensor_parallel_size': 2, 'kv_cache_dtype': 'fp8', 'mm_encoder_tp_mode': 'data', 'max_num_seqs': 64, 'speculative_config': {'method': 'mtp', 'num_speculative_tokens': 3}, 'profiler_config': ProfilerConfig(profiler='torch', torch_profiler_dir='/traces', torch_profiler_activities=None, proton_profiler_dir='', proton_context='shadow', proton_data='tree', proton_backend=None, proton_mode=None, proton_hook=None, proton_output_format=None, proton_graph_attribution=False, torch_profiler_with_stack=False, torch_profiler_with_flops=False, torch_profiler_use_gzip=True, torch_profiler_dump_cuda_time_total=True, torch_profiler_record_shapes=False, torch_profiler_with_memory=False, capture_torch_profiler=False, detailed_trace_annotation=False, ignore_frontend=True, delay_iterations=0, max_iterations=0, warmup_iterations=0, active_iterations=5, wait_iterations=0)}
+(MainProcess pid=1) INFO 12-22 10:54:19 [model.py:800] Resolved architecture: Qwen3_5ForConditionalGeneration
+(MainProcess pid=1) INFO 12-22 10:54:19 [model.py:2479] Using max model len 262144
+(MainProcess pid=1) INFO 12-22 10:54:19 [cache.py:565] Using fp8 data type to store kv cache. It reduces the GPU memory footprint and boosts the performance. Meanwhile, it may cause accuracy drop without a proper scaling factor
+(MainProcess pid=1) INFO 12-22 10:54:33 [model.py:800] Resolved architecture: Qwen3_5MTP
+(MainProcess pid=1) INFO 12-22 10:54:33 [model.py:2479] Using max model len 262144
+(MainProcess pid=1) INFO 12-22 10:54:33 [model.py:1117] Disabled mm_prefix attention mode because multimodal inputs are configuration-disabled. Attention backends without mm_prefix support may now be selected.
+(MainProcess pid=1) WARNING 12-22 10:54:33 [config.py:99] Enabling num_speculative_tokens > 1 will run multiple times of forward on same MTP layer,which may result in lower acceptance rate
+(MainProcess pid=1) INFO 12-22 10:54:33 [vllm.py:982] Auto-enabling VLLM_USE_BREAKABLE_CUDAGRAPH=1. Set VLLM_USE_BREAKABLE_CUDAGRAPH=0 to opt out.
+(MainProcess pid=1) INFO 12-22 10:54:33 [kernel.py:707] Final IR op priority after setting platform defaults: IrOpPriorityConfig(rms_norm=['vllm_c', 'native'], fused_add_rms_norm=['vllm_c', 'native'], gelu_and_mul_sparse=['native'], rotary_embedding=['vllm_c', 'native'], rotary_embedding_query_only=['vllm_c', 'native'])
+(MainProcess pid=1) WARNING 12-22 10:54:33 [vllm.py:2705] max_num_scheduled_tokens is set to 2048 based on the speculative decoding settings. This may lead to suboptimal performance. Consider increasing max_num_batched_tokens to accommodate the additional draft token slots, or decrease num_speculative_tokens.
+(MainProcess pid=1) INFO 12-22 10:54:33 [xpu.py:550] XPU platform: set server shutdown_timeout=5.
+(MainProcess pid=1) INFO 12-22 10:54:33 [compilation.py:427] Enabled custom fusions: norm_quant, act_quant
+(MainProcess pid=1) INFO 12-22 10:54:33 [numa_utils.py:576] Automatic NUMA binding unavailable on this host; starting unbound. Enable debug logging for the skip reason.
+(MainProcess pid=1) INFO 12-22 10:54:34 [utils.py:492] Launching Rust frontend: /opt/venv/lib/python3.14/site-packages/vllm/vllm-rs frontend --listen-fd 5 --input-listener-fd 10 --output-listener-fd 11 --engine-start-index 0 --engine-count 1 --data-parallel-size 1 --logging-config {"log_level": "INFO", "formatter": "text"} --args-json {"decisions_read_strategy": "NextTokenStrategy", "enable_auto_tool_choice": true, "engine_ready_timeout_secs": 600, "eplb_config": {"communicator": null, "draft_num_redundant_experts": null, "enable_migration_batching": false, "initial_placement": null, "log_balancedness": false, "log_balancedness_interval": 1, "num_redundant_experts": 0, "policy": null, "rebalance": true, "step_interval": 3000, "use_async": true, "window_size": 1000}, "http_timeout_keep_alive": 5, "kv_cache_dtype": "fp8", "max_model_len": -1, "max_num_seqs": 64, "mm_encoder_tp_mode": "data", "model": "/models/qwen3.8-27b-fp8", "model_tag": "/models/qwen3.8-27b-fp8", "profiler_config": {"active_iterations": 5, "capture_torch_profiler": false, "delay_iterations": 0, "detailed_trace_annotation": false, "ignore_frontend": true, "max_iterations": 0, "profiler": "torch", "proton_backend": null, "proton_context": "shadow", "proton_data": "tree", "proton_graph_attribution": false, "proton_hook": null, "proton_mode": null, "proton_output_format": null, "proton_profiler_dir": "", "torch_profiler_activities": null, "torch_profiler_dir": "/traces", "torch_profiler_dump_cuda_time_total": true, "torch_profiler_record_shapes": false, "torch_profiler_use_gzip": true, "torch_profiler_with_flops": false, "torch_profiler_with_memory": false, "torch_profiler_with_stack": false, "wait_iterations": 0, "warmup_iterations": 0}, "reasoning_parser": "qwen3", "speculative_config": {"method": "mtp", "num_speculative_tokens": 3}, "structured_outputs_config": {"backend": "auto", "disable_additional_properties": false, "disable_any_whitespace": false, "enable_in_reasoning": false, "reasoning_parser": "qwen3", "reasoning_parser_plugin": ""}, "tensor_parallel_size": 2, "tool_call_parser": "qwen3_coder"}
+[0;36m(RustFrontend pid=684)[0m [32mINFO[0m [90m12-22 10:54:34[0m [90m[cmd/src/main.rs:46][0m capping tokio worker threads, set TOKIO_WORKER_THREADS to override [3mavailable_parallelism[0m[2m=[0m64 [3mcapped_worker_threads[0m[2m=[0m32
+[0;36m(RustFrontend pid=684)[0m [33mWARNING[0m [90m12-22 10:54:34[0m [90m[unsupported.rs:153][0m argument 'enable_auto_tool_choice' currently has no effect in Rust frontend, ignoring
+[0;36m(RustFrontend pid=684)[0m [32mINFO[0m [90m12-22 10:54:34[0m [90m[hf.rs:220][0m loading tokenizer with fastokens [3mpath[0m[2m=[0m/models/qwen3.8-27b-fp8/tokenizer.json
+[0;36m(RustFrontend pid=684)[0m [32mINFO[0m [90m12-22 10:54:36[0m [90m[hf/mod.rs:92][0m loaded text backend with Hugging Face model files [3mmodel_id[0m[2m=[0m"/models/qwen3.8-27b-fp8"
+[0;36m(RustFrontend pid=684)[0m [32mINFO[0m [90m12-22 10:54:36[0m [90m[parsers.rs:197][0m using tool parser [3mparser_name[0m[2m=[0m"qwen3_coder"
+[0;36m(RustFrontend pid=684)[0m [32mINFO[0m [90m12-22 10:54:36[0m [90m[parsers.rs:218][0m using reasoning parser [3mparser_name[0m[2m=[0m"qwen3"
+[0;36m(RustFrontend pid=684)[0m [32mINFO[0m [90m12-22 10:54:36[0m [90m[hf/mod.rs:193][0m loaded dedicated chat template file, overriding tokenizer_config chat_template [3mpath[0m[2m=[0m/models/qwen3.8-27b-fp8/chat_template.jinja
+[0;36m(RustFrontend pid=684)[0m [32mINFO[0m [90m12-22 10:54:36[0m [90m[hf.rs:103][0m loaded chat backend with Hugging Face model files [3mmodel_id[0m[2m=[0m"/models/qwen3.8-27b-fp8" [3mmodel_type[0m[2m=[0m"qwen3_5" [3mrenderer[0m[2m=[0m"hf"
+[0;36m(RustFrontend pid=684)[0m [32mINFO[0m [90m12-22 10:54:36[0m [90m[server/src/lib.rs:295][0m resolved coordinator mode [3mengine_count[0m[2m=[0m1 [3mmodel_is_moe[0m[2m=[0mfalse [3mcoordinator_mode[0m[2m=[0mNone
+(EngineCore pid=683) INFO 12-22 10:54:43 [core.py:162] Initializing a V1 LLM engine (v0.36.0rc2.dev10+g0a987f57c) with config: model='/models/qwen3.8-27b-fp8', speculative_config=SpeculativeConfig(method='mtp', model='/models/qwen3.8-27b-fp8', num_spec_tokens=3), tokenizer='/models/qwen3.8-27b-fp8', skip_tokenizer_init=False, tokenizer_mode=auto, revision=None, tokenizer_revision=None, trust_remote_code=False, dtype=torch.bfloat16, max_seq_len=262144, download_dir=None, load_format=auto, tensor_parallel_size=2, pipeline_parallel_size=1, data_parallel_size=1, decode_context_parallel_size=1, dcp_comm_backend=ag_rs, disable_custom_all_reduce=True, quantization=fp8, quantization_config=None, enforce_eager=False, aux_output_config=AuxOutputConfig(enable_return_routed_experts=False, compact_layers=False, max_bytes=None, object_key_prefix=None, object_store='mooncake', object_store_extra_config={}), kv_cache_dtype=fp8, device_config=xpu, structured_outputs_config=StructuredOutputsConfig(backend='auto', disable_any_whitespace=False, disable_additional_properties=False, reasoning_parser='qwen3', reasoning_parser_plugin='', enable_in_reasoning=False), observability_config=ObservabilityConfig(show_hidden_metrics_for_version=None, otlp_traces_endpoint=None, collect_detailed_traces=None, per_request_spec_decode_metrics='none', kv_cache_metrics=False, kv_cache_metrics_sample=0.01, custom_histogram_buckets=None, cudagraph_metrics=False, enable_layerwise_nvtx_tracing=False, enable_mfu_metrics=False, enable_mm_processor_stats=False, enable_logging_iteration_details=False, jit_monitor_mode='warn', jit_monitor_verbose=False), seed=0, served_model_name=/models/qwen3.8-27b-fp8, enable_prefix_caching=True, enable_chunked_prefill=True, pooler_config=None, compilation_config={'mode': <CompilationMode.NONE: 0>, 'debug_dump_path': None, 'cache_dir': '', 'compile_cache_save_format': 'binary', 'backend': 'inductor', 'custom_ops': ['+quant_fp8', 'all'], 'ir_enable_torch_wrap': False, 'splitting_ops': [], 'compile_mm_encoder': False, 'cudagraph_mm_encoder': False, 'encoder_cudagraph_token_budgets': [], 'encoder_cudagraph_max_token_budget': 5120, 'encoder_cudagraph_max_vision_items_per_batch': 0, 'encoder_cudagraph_max_frames_per_batch': None, 'cudagraph_decoder_replay': True, 'decoder_replay_cudagraph_capture_sizes': [], 'decoder_replay_trim_threshold': 768, 'compile_sizes': [], 'compile_ranges_endpoints': [2048], 'inductor_compile_config': {'enable_auto_functionalized_v2': False, 'combo_kernels': True, 'benchmark_combo_kernel': True}, 'inductor_passes': {}, 'cudagraph_mode': <CUDAGraphMode.FULL_AND_PIECEWISE: (2, 1)>, 'use_breakable_cudagraph': True, 'cudagraph_num_of_warmups': 1, 'cudagraph_capture_sizes': [1, 2, 3, 4, 5, 6, 8, 10, 12, 14, 16, 20, 24, 28, 32, 36, 40, 44, 48, 56, 64, 72, 80, 88, 96, 104, 112, 120, 128, 136, 144, 152, 160, 168, 176, 184, 192, 200, 208, 216, 224, 232, 240, 248, 256, 272, 288, 304, 320, 336, 352, 368, 384, 400, 416, 432, 448, 464, 480, 496, 512], 'prefill_cudagraph_capture_token_sizes': [1, 2, 4, 8, 16, 24, 32, 40, 48, 56, 64, 72, 80, 88, 96, 104, 112, 120, 128, 136, 144, 152, 160, 168, 176, 184, 192, 200, 208, 216, 224, 232, 240, 248, 256, 272, 288, 304, 320, 336, 352, 368, 384, 400, 416, 432, 448, 464, 480, 496, 512], 'max_prefill_cudagraph_capture_tokens': 512, 'decode_cudagraph_capture_request_sizes': [1, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30, 32, 34, 36, 38, 40, 42, 44, 46, 48, 50, 52, 54, 56, 58, 60, 62, 64], 'max_decode_cudagraph_capture_requests': 64, 'max_decode_cudagraph_capture_tokens': None, 'cudagraph_copy_inputs': False, 'cudagraph_specialize_lora': True, 'use_inductor_graph_partition': False, 'pass_config': {'fuse_norm_quant': True, 'fuse_act_quant': True, 'fuse_attn_quant': False, 'fuse_allreduce_rms': False, 'enable_qk_norm_rope_fusion': False, 'fuse_rope_kvcache_cat_mla': False, 'fuse_act_padding': False, 'fuse_mla_dual_rms_norm': None, 'fuse_rope_kvcache': None, 'fuse_qk_norm_rope_kvcache': False}, 'max_cudagraph_capture_size': 512, 'dynamic_shapes_config': {'type': <DynamicShapesType.BACKED: 'backed'>, 'evaluate_guards': False, 'assume_32_bit_indexing': False}, 'local_cache_dir': None, 'fast_moe_cold_start': False, 'static_all_moe_layers': []}, kernel_config=KernelConfig(ir_op_priority=IrOpPriorityConfig(rms_norm=['vllm_c', 'native'], fused_add_rms_norm=['vllm_c', 'native'], gelu_and_mul_sparse=['native'], rotary_embedding=['vllm_c', 'native'], rotary_embedding_query_only=['vllm_c', 'native']), enable_flashinfer_autotune=True, enable_flashinfer_mm_encoder_autotune=False, enable_rocm_segmented_attn_autotune=False, enable_rocm_aiter_gemm_warmup=False, enable_cutedsl_warmup=True, enable_jit_warmup=True, deepep_v2_do_expand=False, deepep_v2_do_cpu_sync=False, monokernel=False, amd_kernels=AmdKernelsConfig(enabled=True, serving_transient_gib=None, disabled_routes=[], indexer_max_ctx=0, prefill_warmup=True), moe_backend='auto', step5_attention_backend='native', sparse_indexer_topk_backend='auto', flashinfer_sparse_mla_kernel='auto', linear_backend='auto', linear_backend_per_quant=None, rdna_hybrid_w4a16_prefill_dequant='disable', b12x_moe_uncompressed_scales=False)
+(EngineCore pid=683) INFO 12-22 10:54:43 [multiproc_executor.py:184] DP group leader: node_rank=0, node_rank_within_dp=0, master_addr=127.0.0.1, mq_connect_ip=<docker-ip> (local), world_size=2, local_world_size=2
+(Worker pid=952) INFO 12-22 10:54:54 [parallel_state.py:2022] world_size=2 rank=1 local_rank=1 distributed_init_method=file:///tmp/vllm_dist_ff5cd280b829419ca80a69ccba5e9789 backend=xccl
+(Worker pid=953) INFO 12-22 10:54:54 [parallel_state.py:2022] world_size=2 rank=0 local_rank=0 distributed_init_method=file:///tmp/vllm_dist_ff5cd280b829419ca80a69ccba5e9789 backend=xccl
+(Worker pid=953) INFO 12-22 10:54:54 [parallel_state.py:2510] rank 0 in world size 2 is assigned as DP rank 0, PP rank 0, PCP rank 0, TP rank 0, ETP rank 0, EP rank N/A, EPLB rank N/A
+2026:12:22-10:54:54:  953 |CCL_WARN| value of CCL_ATL_TRANSPORT changed to be ofi (default:mpi)
+2026:12:22-10:54:54:  953 |CCL_WARN| could not get local_idx/count from environment variables, trying to get them from ATL
+2026:12:22-10:54:54:  952 |CCL_WARN| value of CCL_ATL_TRANSPORT changed to be ofi (default:mpi)
+2026:12:22-10:54:54:  952 |CCL_WARN| could not get local_idx/count from environment variables, trying to get them from ATL
+2026:12:22-10:54:56:  953:[0] |CCL_WARN| topology recognition shows PCIe connection between devices. If this is not correct, you can disable topology recognition, with CCL_TOPO_FABRIC_VERTEX_CONNECTION_CHECK=0. This will assume XeLinks across devices
+2026:12:22-10:54:56:  952:[1] |CCL_WARN| topology recognition shows PCIe connection between devices. If this is not correct, you can disable topology recognition, with CCL_TOPO_FABRIC_VERTEX_CONNECTION_CHECK=0. This will assume XeLinks across devices
+(Worker_TP0 pid=953) INFO 12-22 10:54:57 [model_runner.py:432] Loading model from scratch...
+(Worker_TP0 pid=953) WARNING 12-22 10:54:59 [quant_utils.py:390] XPUFp8W8A16BlockLinearKernel runs QuantKey(f8e4m3fn,scale(f32,dynamic,GroupShape(row=1, col=128)),symmetric) activations as unquantized. Set VLLM_STRICT_QUANT_SCHEME=1 to forbid this fallback.
+(Worker_TP0 pid=953) INFO 12-22 10:54:59 [qwen_gdn_linear_attn.py:1137] GDN spec decode kernel: XPU
+(Worker_TP0 pid=953) INFO 12-22 10:54:59 [gemm_rs.py:62] Using GemmRs for GEMM reduce-scatter of RowParallelLinear(Fp8LinearMethod)
+(Worker_TP0 pid=953) INFO 12-22 10:54:59 [ag_gemm.py:274] Using Fp8BlockAgGemm for all-gather GEMM of MergedColumnParallelLinear(Fp8LinearMethod)
+(Worker_TP0 pid=953) INFO 12-22 10:54:59 [flash_attn.py:1292] Using FlashAttention version 2
+(Worker_TP0 pid=953) INFO 12-22 10:54:59 [ag_gemm.py:274] Using Fp8BlockAgGemm for all-gather GEMM of QKVParallelLinear(Fp8LinearMethod)
+(Worker_TP0 pid=953) INFO 12-22 10:55:00 [base_loader.py:150] Initializing model took 2.598053 seconds
+(Worker_TP0 pid=953) INFO 12-22 10:55:00 [weight_utils.py:1136] Filesystem type for checkpoints: EXT4. Checkpoint size: 28.75 GiB. Available RAM: 363.56 GiB.
+(Worker_TP0 pid=953) INFO 12-22 10:55:00 [weight_utils.py:1159] Auto-prefetch is disabled because the filesystem (EXT4) is not a recognized network FS (NFS/Lustre). If you want to force prefetching, start vLLM with --safetensors-load-strategy=prefetch.
+Loading safetensors checkpoint shards:   0% Completed | 0/66 [00:00<?, ?it/s]
+Loading safetensors checkpoint shards:   3% Completed | 2/66 [00:00<00:03, 16.80it/s]
+Loading safetensors checkpoint shards:   6% Completed | 4/66 [00:00<00:04, 13.42it/s]
+Loading safetensors checkpoint shards:   9% Completed | 6/66 [00:00<00:05, 11.63it/s]
+Loading safetensors checkpoint shards:  12% Completed | 8/66 [00:00<00:05, 11.15it/s]
+Loading safetensors checkpoint shards:  15% Completed | 10/66 [00:00<00:05, 10.80it/s]
+Loading safetensors checkpoint shards:  18% Completed | 12/66 [00:01<00:05, 10.69it/s]
+Loading safetensors checkpoint shards:  21% Completed | 14/66 [00:01<00:04, 10.45it/s]
+Loading safetensors checkpoint shards:  24% Completed | 16/66 [00:01<00:04, 10.41it/s]
+Loading safetensors checkpoint shards:  27% Completed | 18/66 [00:01<00:04, 10.26it/s]
+Loading safetensors checkpoint shards:  30% Completed | 20/66 [00:01<00:04, 10.17it/s]
+Loading safetensors checkpoint shards:  33% Completed | 22/66 [00:02<00:04, 10.12it/s]
+Loading safetensors checkpoint shards:  36% Completed | 24/66 [00:02<00:04, 10.10it/s]
+Loading safetensors checkpoint shards:  39% Completed | 26/66 [00:02<00:04,  9.99it/s]
+Loading safetensors checkpoint shards:  42% Completed | 28/66 [00:02<00:03,  9.99it/s]
+Loading safetensors checkpoint shards:  45% Completed | 30/66 [00:02<00:03,  9.98it/s]
+Loading safetensors checkpoint shards:  47% Completed | 31/66 [00:03<00:03,  8.98it/s]
+Loading safetensors checkpoint shards:  48% Completed | 32/66 [00:03<00:04,  7.51it/s]
+Loading safetensors checkpoint shards:  50% Completed | 33/66 [00:03<00:05,  6.31it/s]
+Loading safetensors checkpoint shards:  52% Completed | 34/66 [00:03<00:05,  5.59it/s]
+Loading safetensors checkpoint shards:  53% Completed | 35/66 [00:03<00:05,  5.17it/s]
+Loading safetensors checkpoint shards:  55% Completed | 36/66 [00:04<00:06,  4.93it/s]
+Loading safetensors checkpoint shards:  56% Completed | 37/66 [00:04<00:06,  4.67it/s]
+Loading safetensors checkpoint shards:  58% Completed | 38/66 [00:04<00:06,  4.59it/s]
+Loading safetensors checkpoint shards:  59% Completed | 39/66 [00:04<00:05,  4.51it/s]
+Loading safetensors checkpoint shards:  61% Completed | 40/66 [00:05<00:05,  4.48it/s]
+Loading safetensors checkpoint shards:  62% Completed | 41/66 [00:05<00:05,  4.40it/s]
+Loading safetensors checkpoint shards:  64% Completed | 42/66 [00:05<00:05,  4.27it/s]
+Loading safetensors checkpoint shards:  65% Completed | 43/66 [00:05<00:05,  4.19it/s]
+Loading safetensors checkpoint shards:  67% Completed | 44/66 [00:06<00:05,  4.30it/s]
+Loading safetensors checkpoint shards:  68% Completed | 45/66 [00:06<00:04,  4.31it/s]
+Loading safetensors checkpoint shards:  70% Completed | 46/66 [00:06<00:04,  4.26it/s]
+Loading safetensors checkpoint shards:  71% Completed | 47/66 [00:06<00:04,  4.20it/s]
+Loading safetensors checkpoint shards:  73% Completed | 48/66 [00:07<00:04,  4.20it/s]
+Loading safetensors checkpoint shards:  74% Completed | 49/66 [00:07<00:04,  4.17it/s]
+Loading safetensors checkpoint shards:  76% Completed | 50/66 [00:07<00:03,  4.14it/s]
+Loading safetensors checkpoint shards:  77% Completed | 51/66 [00:07<00:03,  4.17it/s]
+Loading safetensors checkpoint shards:  79% Completed | 52/66 [00:07<00:03,  4.28it/s]
+Loading safetensors checkpoint shards:  80% Completed | 53/66 [00:08<00:03,  4.20it/s]
+Loading safetensors checkpoint shards:  82% Completed | 54/66 [00:08<00:02,  4.15it/s]
+Loading safetensors checkpoint shards:  83% Completed | 55/66 [00:08<00:02,  4.19it/s]
+Loading safetensors checkpoint shards:  85% Completed | 56/66 [00:08<00:02,  4.28it/s]
+Loading safetensors checkpoint shards:  86% Completed | 57/66 [00:09<00:02,  4.25it/s]
+Loading safetensors checkpoint shards:  88% Completed | 58/66 [00:09<00:01,  4.28it/s]
+Loading safetensors checkpoint shards:  89% Completed | 59/66 [00:09<00:01,  4.21it/s]
+Loading safetensors checkpoint shards:  91% Completed | 60/66 [00:09<00:01,  4.32it/s]
+Loading safetensors checkpoint shards:  92% Completed | 61/66 [00:10<00:01,  4.27it/s]
+Loading safetensors checkpoint shards:  94% Completed | 62/66 [00:10<00:00,  4.22it/s]
+Loading safetensors checkpoint shards:  95% Completed | 63/66 [00:10<00:00,  4.23it/s]
+Loading safetensors checkpoint shards:  97% Completed | 64/66 [00:10<00:00,  4.29it/s]
+Loading safetensors checkpoint shards: 100% Completed | 66/66 [00:16<00:00,  1.39s/it]
+Loading safetensors checkpoint shards: 100% Completed | 66/66 [00:16<00:00,  4.05it/s]
+
+(Worker_TP0 pid=953) INFO 12-22 10:55:16 [default_loader.py:581] Loading weights took 16.59 seconds
+(Worker_TP0 pid=953) WARNING 12-22 10:55:17 [kv_cache.py:141] Checkpoint does not provide a q scaling factor. Setting it to k_scale. This only matters for FP8 Attention backends (flash-attn or flashinfer).
+(Worker_TP0 pid=953) WARNING 12-22 10:55:17 [kv_cache.py:158] Using KV cache scaling factor 1.0 for fp8_e4m3. If this is unintended, verify that k/v_scale scaling factors are properly set in the checkpoint.
+(Worker_TP0 pid=953) WARNING 12-22 10:55:17 [kv_cache.py:196] Using uncalibrated q_scale 1.0 and/or prob_scale 1.0 with fp8 attention. This may cause accuracy issues. Please make sure q/prob scaling factors are available in the fp8 checkpoint.
+(Worker_TP0 pid=953) INFO 12-22 10:55:17 [utils.py:486] Backends selected for Qwen3_5ForConditionalGeneration (/models/qwen3.8-27b-fp8):
+(Worker_TP0 pid=953) INFO 12-22 10:55:17 [utils.py:486]   layer     | count | backend                      | modules
+(Worker_TP0 pid=953) INFO 12-22 10:55:17 [utils.py:486]   attention |    27 | FLASH_ATTN                   | visual.blocks.[0-26].attn.attn
+(Worker_TP0 pid=953) INFO 12-22 10:55:17 [utils.py:486]   attention |    48 | GDN_ATTN                     | language_model.model.layers.[0-62 (48)].linear_attn
+(Worker_TP0 pid=953) INFO 12-22 10:55:17 [utils.py:486]   attention |    16 | FLASH_ATTN [kv_cache=fp8]    | language_model.model.layers.[3-63 (16)].self_attn.attn
+(Worker_TP0 pid=953) INFO 12-22 10:55:17 [utils.py:486]   linear    |   208 | unquantized [w=bfloat16]     | visual.merger.{linear_fc1,linear_fc2}, visual.blocks.[0-26].attn.{qkv,proj}, visual.blocks.[0-26].mlp.{linear_fc1,linear_fc2}, language_model.model.embed_tokens, language_model.model.layers.[0-62 (48)].linear_attn.{conv1d,in_proj_ba}, language_model.lm_head
+(Worker_TP0 pid=953) INFO 12-22 10:55:17 [utils.py:486]   linear    |   256 | XPUFp8W8A16BlockLinearKernel | language_model.model.layers.[0-62 (48)].linear_attn.{in_proj_qkvz,out_proj}, language_model.model.layers.[0-63].mlp.{gate_up_proj,down_proj}, language_model.model.layers.[3-63 (16)].self_attn.{qkv_proj,o_proj}
+(Worker_TP0 pid=953) INFO 12-22 10:55:17 [base_loader.py:150] Initializing model took 0.045487 seconds
+(Worker_TP0 pid=953) INFO 12-22 10:55:17 [weight_utils.py:783] Skipped 64/66 safetensors shard(s) holding no weights the model loads
+(Worker_TP0 pid=953) INFO 12-22 10:55:17 [weight_utils.py:1136] Filesystem type for checkpoints: EXT4. Checkpoint size: 6.04 GiB. Available RAM: 362.36 GiB.
+Loading safetensors checkpoint shards:   0% Completed | 0/2 [00:00<?, ?it/s]
+Loading safetensors checkpoint shards:  50% Completed | 1/2 [00:00<00:00,  8.62it/s]
+Loading safetensors checkpoint shards: 100% Completed | 2/2 [00:01<00:00,  1.11s/it]
+Loading safetensors checkpoint shards: 100% Completed | 2/2 [00:01<00:00,  1.04it/s]
+
+(Worker_TP0 pid=953) INFO 12-22 10:55:19 [default_loader.py:581] Loading weights took 2.16 seconds
+(Worker_TP0 pid=953) INFO 12-22 10:55:19 [utils.py:486] Backends selected for Qwen3_5MTP (/models/qwen3.8-27b-fp8):
+(Worker_TP0 pid=953) INFO 12-22 10:55:19 [utils.py:486]   layer     | count | backend                      | modules
+(Worker_TP0 pid=953) INFO 12-22 10:55:19 [utils.py:486]   attention |     1 | FLASH_ATTN [kv_cache=fp8]    | model.layers.[0].self_attn.attn
+(Worker_TP0 pid=953) INFO 12-22 10:55:19 [utils.py:486]   linear    |     3 | unquantized [w=bfloat16]     | model.{fc,embed_tokens}, lm_head
+(Worker_TP0 pid=953) INFO 12-22 10:55:19 [utils.py:486]   linear    |     4 | XPUFp8W8A16BlockLinearKernel | model.layers.[0].self_attn.{qkv_proj,o_proj}, model.layers.[0].mlp.{gate_up_proj,down_proj}
+(Worker_TP0 pid=953) INFO 12-22 10:55:19 [model_runner.py:472] Model loading took 15.01 GiB memory and 22.107315 seconds
+(Worker_TP1 pid=952) INFO 12-22 10:55:19 [model_runner.py:472] Model loading took 15.01 GiB memory and 22.192861 seconds
+(Worker_TP0 pid=953) INFO 12-22 10:55:20 [topk_topp_sampler.py:165] Using the fused XPU kernel for top-p & top-k sampling.
+(Worker_TP0 pid=953) INFO 12-22 10:55:20 [torch_utils.py:302] Reducing Torch threads from 32 to 1 for serving. Set OMP_NUM_THREADS in the external environment to override.
+(Worker_TP0 pid=953) INFO 12-22 10:55:20 [interface.py:1231] Setting attention block size to 1600 tokens to ensure that attention page size is >= mamba page size.
+(Worker_TP0 pid=953) INFO 12-22 10:55:20 [interface.py:1258] Padding mamba page size by 0.25% to ensure that mamba page size and attention page size are exactly equal.
+(Worker_TP1 pid=952) INFO 12-22 10:55:20 [interface.py:1231] Setting attention block size to 1600 tokens to ensure that attention page size is >= mamba page size.
+(Worker_TP1 pid=952) INFO 12-22 10:55:20 [interface.py:1258] Padding mamba page size by 0.25% to ensure that mamba page size and attention page size are exactly equal.
+(EngineCore pid=683) INFO 12-22 10:55:20 [torch_utils.py:302] Reducing Torch threads from 32 to 1 for serving. Set OMP_NUM_THREADS in the external environment to override.
+(EngineCore pid=683) INFO 12-22 10:55:20 [utils.py:496] Using LBNHC KV cache layout.
+(EngineCore pid=683) WARNING 12-22 10:55:20 [kv_cache_planning.py:408] Add 3 padding layers, may waste at most 6.25% KV cache memory
+(Worker_TP1 pid=952) WARNING 12-22 10:55:25 [encoder_cache_manager.py:534] Raising encoder_cache_size from 2048 to 16384 tokens so one image item fits.
+(Worker_TP0 pid=953) WARNING 12-22 10:55:25 [encoder_cache_manager.py:534] Raising encoder_cache_size from 2048 to 16384 tokens so one image item fits.
+(Worker_TP0 pid=953) INFO 12-22 10:55:26 [encoder_runner.py:133] Encoder cache will be initialized with a budget of 16384 tokens, and profiled with 1 image items.
+(Worker_TP0 pid=953) INFO 12-22 10:55:48 [encoder_runner.py:176] Encoder cache can hold 16384 tokens of image embeddings across requests (0.16 GiB, taken from the KV cache).
+(Worker_TP1 pid=952) WARNING 12-22 10:56:07 [kv_cache_planning.py:408] Add 3 padding layers, may waste at most 6.25% KV cache memory
+(Worker_TP0 pid=953) WARNING 12-22 10:56:07 [kv_cache_planning.py:408] Add 3 padding layers, may waste at most 6.25% KV cache memory
+(Worker_TP0 pid=953) INFO 12-22 10:56:07 [breakable_cudagraph.py:302] Breakable CUDA graph enabled
+(EngineCore pid=683) INFO 12-22 10:56:21 [shm_broadcast.py:880] No available shared memory broadcast block found in 60 seconds. This typically happens when some processes are hanging or doing some time-consuming work (e.g. compilation, weight/kv cache quantization).
+Capturing CUDA graphs (PIECEWISE):   0%|          | 0/51 [00:00<?, ?it/s]Capturing CUDA graphs (PIECEWISE):   2%|▏         | 1/51 [00:00<00:47,  1.05it/s]Capturing CUDA graphs (PIECEWISE):   4%|▍         | 2/51 [00:01<00:29,  1.67it/s]Capturing CUDA graphs (PIECEWISE):   6%|▌         | 3/51 [00:01<00:23,  2.06it/s]Capturing CUDA graphs (PIECEWISE):   8%|▊         | 4/51 [00:01<00:20,  2.34it/s]Capturing CUDA graphs (PIECEWISE):  10%|▉         | 5/51 [00:02<00:27,  1.69it/s]Capturing CUDA graphs (PIECEWISE):  12%|█▏        | 6/51 [00:03<00:22,  1.98it/s]Capturing CUDA graphs (PIECEWISE):  14%|█▎        | 7/51 [00:03<00:19,  2.22it/s]Capturing CUDA graphs (PIECEWISE):  16%|█▌        | 8/51 [00:04<00:29,  1.45it/s]Capturing CUDA graphs (PIECEWISE):  18%|█▊        | 9/51 [00:05<00:24,  1.75it/s]Capturing CUDA graphs (PIECEWISE):  20%|█▉        | 10/51 [00:05<00:19,  2.06it/s]Capturing CUDA graphs (PIECEWISE):  22%|██▏       | 11/51 [00:05<00:17,  2.34it/s]Capturing CUDA graphs (PIECEWISE):  24%|██▎       | 12/51 [00:05<00:15,  2.57it/s]Capturing CUDA graphs (PIECEWISE):  25%|██▌       | 13/51 [00:06<00:13,  2.76it/s]Capturing CUDA graphs (PIECEWISE):  27%|██▋       | 14/51 [00:06<00:14,  2.50it/s]Capturing CUDA graphs (PIECEWISE):  29%|██▉       | 15/51 [00:07<00:15,  2.40it/s]Capturing CUDA graphs (PIECEWISE):  31%|███▏      | 16/51 [00:07<00:14,  2.48it/s]Capturing CUDA graphs (PIECEWISE):  33%|███▎      | 17/51 [00:08<00:18,  1.81it/s]Capturing CUDA graphs (PIECEWISE):  35%|███▌      | 18/51 [00:08<00:15,  2.14it/s]Capturing CUDA graphs (PIECEWISE):  37%|███▋      | 19/51 [00:09<00:13,  2.40it/s]Capturing CUDA graphs (PIECEWISE):  39%|███▉      | 20/51 [00:09<00:11,  2.65it/s]Capturing CUDA graphs (PIECEWISE):  41%|████      | 21/51 [00:10<00:15,  2.00it/s]Capturing CUDA graphs (PIECEWISE):  43%|████▎     | 22/51 [00:10<00:12,  2.30it/s]Capturing CUDA graphs (PIECEWISE):  45%|████▌     | 23/51 [00:10<00:11,  2.51it/s]Capturing CUDA graphs (PIECEWISE):  47%|████▋     | 24/51 [00:10<00:09,  2.78it/s]Capturing CUDA graphs (PIECEWISE):  49%|████▉     | 25/51 [00:11<00:08,  2.98it/s]Capturing CUDA graphs (PIECEWISE):  51%|█████     | 26/51 [00:11<00:08,  3.12it/s]Capturing CUDA graphs (PIECEWISE):  53%|█████▎    | 27/51 [00:11<00:07,  3.21it/s]Capturing CUDA graphs (PIECEWISE):  55%|█████▍    | 28/51 [00:12<00:07,  3.27it/s]Capturing CUDA graphs (PIECEWISE):  57%|█████▋    | 29/51 [00:12<00:06,  3.22it/s]Capturing CUDA graphs (PIECEWISE):  59%|█████▉    | 30/51 [00:12<00:06,  3.35it/s]Capturing CUDA graphs (PIECEWISE):  61%|██████    | 31/51 [00:13<00:05,  3.36it/s]Capturing CUDA graphs (PIECEWISE):  63%|██████▎   | 32/51 [00:13<00:05,  3.40it/s]Capturing CUDA graphs (PIECEWISE):  65%|██████▍   | 33/51 [00:13<00:06,  2.89it/s]Capturing CUDA graphs (PIECEWISE):  67%|██████▋   | 34/51 [00:14<00:05,  3.05it/s]Capturing CUDA graphs (PIECEWISE):  69%|██████▊   | 35/51 [00:14<00:05,  3.14it/s]Capturing CUDA graphs (PIECEWISE):  71%|███████   | 36/51 [00:14<00:04,  3.21it/s]Capturing CUDA graphs (PIECEWISE):  73%|███████▎  | 37/51 [00:15<00:05,  2.72it/s]Capturing CUDA graphs (PIECEWISE):  75%|███████▍  | 38/51 [00:15<00:04,  2.91it/s]Capturing CUDA graphs (PIECEWISE):  76%|███████▋  | 39/51 [00:15<00:03,  3.07it/s]Capturing CUDA graphs (PIECEWISE):  78%|███████▊  | 40/51 [00:16<00:03,  3.17it/s]Capturing CUDA graphs (PIECEWISE):  80%|████████  | 41/51 [00:16<00:02,  3.34it/s]Capturing CUDA graphs (PIECEWISE):  82%|████████▏ | 42/51 [00:16<00:02,  3.42it/s]Capturing CUDA graphs (PIECEWISE):  84%|████████▍ | 43/51 [00:16<00:02,  3.20it/s]Capturing CUDA graphs (PIECEWISE):  86%|████████▋ | 44/51 [00:17<00:02,  2.56it/s]Capturing CUDA graphs (PIECEWISE):  88%|████████▊ | 45/51 [00:17<00:02,  2.70it/s]Capturing CUDA graphs (PIECEWISE):  90%|█████████ | 46/51 [00:18<00:01,  2.97it/s]Capturing CUDA graphs (PIECEWISE):  92%|█████████▏| 47/51 [00:18<00:01,  2.39it/s]Capturing CUDA graphs (PIECEWISE):  94%|█████████▍| 48/51 [00:19<00:01,  2.52it/s]Capturing CUDA graphs (PIECEWISE):  96%|█████████▌| 49/51 [00:19<00:00,  2.63it/s]Capturing CUDA graphs (PIECEWISE):  98%|█████████▊| 50/51 [00:19<00:00,  2.86it/s]Capturing CUDA graphs (PIECEWISE): 100%|██████████| 51/51 [00:20<00:00,  2.56it/s]Capturing CUDA graphs (PIECEWISE): 100%|██████████| 51/51 [00:20<00:00,  2.53it/s]
+(Worker_TP1 pid=952) INFO 12-22 10:56:28 [speculator.py:119] Capturing autoregressive speculator...
+Capturing CUDA graphs (FULL):   0%|          | 0/2 [00:00<?, ?it/s]Capturing CUDA graphs (FULL):  50%|█████     | 1/2 [00:00<00:00,  4.37it/s]Capturing CUDA graphs (FULL): 100%|██████████| 2/2 [00:00<00:00,  4.43it/s]Capturing CUDA graphs (FULL): 100%|██████████| 2/2 [00:00<00:00,  4.42it/s]
+(Worker_TP0 pid=953) INFO 12-22 10:56:28 [speculator.py:119] Capturing autoregressive speculator...
+Capturing prefill CUDA graphs (PIECEWISE):   0%|          | 0/51 [00:00<?, ?it/s]Capturing prefill CUDA graphs (PIECEWISE):   2%|▏         | 1/51 [00:00<00:06,  7.90it/s]Capturing prefill CUDA graphs (PIECEWISE):  14%|█▎        | 7/51 [00:00<00:01, 34.90it/s]Capturing prefill CUDA graphs (PIECEWISE):  24%|██▎       | 12/51 [00:00<00:00, 40.43it/s]Capturing prefill CUDA graphs (PIECEWISE):  33%|███▎      | 17/51 [00:00<00:01, 31.02it/s]Capturing prefill CUDA graphs (PIECEWISE):  45%|████▌     | 23/51 [00:00<00:00, 37.23it/s]Capturing prefill CUDA graphs (PIECEWISE):  55%|█████▍    | 28/51 [00:01<00:01, 16.82it/s]Capturing prefill CUDA graphs (PIECEWISE):  65%|██████▍   | 33/51 [00:01<00:00, 21.08it/s]Capturing prefill CUDA graphs (PIECEWISE):  75%|███████▍  | 38/51 [00:01<00:00, 25.65it/s]Capturing prefill CUDA graphs (PIECEWISE):  86%|████████▋ | 44/51 [00:01<00:00, 31.71it/s]Capturing prefill CUDA graphs (PIECEWISE): 100%|██████████| 51/51 [00:02<00:00, 15.69it/s]Capturing prefill CUDA graphs (PIECEWISE): 100%|██████████| 51/51 [00:02<00:00, 20.91it/s]
+Capturing prefill CUDA graphs (FULL):   0%|          | 0/33 [00:00<?, ?it/s]Capturing prefill CUDA graphs (FULL):  15%|█▌        | 5/33 [00:00<00:00, 43.61it/s]Capturing prefill CUDA graphs (FULL):  30%|███       | 10/33 [00:00<00:00, 47.12it/s]Capturing prefill CUDA graphs (FULL):  45%|████▌     | 15/33 [00:00<00:00, 44.65it/s]Capturing prefill CUDA graphs (FULL):  61%|██████    | 20/33 [00:00<00:00, 44.19it/s]Capturing prefill CUDA graphs (FULL):  79%|███████▉  | 26/33 [00:00<00:00, 49.29it/s]Capturing prefill CUDA graphs (FULL): 100%|██████████| 33/33 [00:00<00:00, 54.24it/s]Capturing prefill CUDA graphs (FULL): 100%|██████████| 33/33 [00:00<00:00, 50.03it/s]
+Capturing decode CUDA graphs (FULL):   0%|          | 0/21 [00:00<?, ?it/s]Capturing decode CUDA graphs (FULL):   5%|▍         | 1/21 [00:00<00:12,  1.56it/s]Capturing decode CUDA graphs (FULL):  24%|██▍       | 5/21 [00:00<00:01,  8.50it/s]Capturing decode CUDA graphs (FULL):  43%|████▎     | 9/21 [00:00<00:00, 14.94it/s]Capturing decode CUDA graphs (FULL):  71%|███████▏  | 15/21 [00:00<00:00, 24.34it/s]Capturing decode CUDA graphs (FULL): 100%|██████████| 21/21 [00:01<00:00, 32.42it/s]Capturing decode CUDA graphs (FULL): 100%|██████████| 21/21 [00:01<00:00, 19.70it/s]
+(Worker_TP0 pid=953) INFO 12-22 10:56:33 [model_runner.py:1295] Graph capturing finished in 25 secs, took 2.50 GiB
+(Worker_TP1 pid=952) INFO 12-22 10:56:33 [model_runner.py:1295] Graph capturing finished in 25 secs, took 2.52 GiB
+(Worker_TP0 pid=953) INFO 12-22 10:56:33 [gpu_worker.py:905] Available KV cache memory: 6.54 GiB
+(Worker_TP0 pid=953) INFO 12-22 10:56:33 [gpu_worker.py:919] CUDA graph memory profiling is enabled (default since v0.21.0). The current --gpu-memory-utilization=0.9200 is equivalent to --gpu-memory-utilization=0.8347 without CUDA graph memory profiling. To maintain the same effective KV cache size as before, increase --gpu-memory-utilization to 1.0000. To disable, set VLLM_MEMORY_PROFILER_ESTIMATE_CUDAGRAPHS=0.
+(Worker_TP1 pid=952) INFO 12-22 10:56:33 [gpu_worker.py:919] CUDA graph memory profiling is enabled (default since v0.21.0). The current --gpu-memory-utilization=0.9200 is equivalent to --gpu-memory-utilization=0.8340 without CUDA graph memory profiling. To maintain the same effective KV cache size as before, increase --gpu-memory-utilization to 1.0000. To disable, set VLLM_MEMORY_PROFILER_ESTIMATE_CUDAGRAPHS=0.
+(EngineCore pid=683) INFO 12-22 10:56:33 [kv_cache_planning.py:1228] Auto-fit max_model_len: full model context length 262144 fits in available KV cache memory (6.51 GiB XPU)
+(EngineCore pid=683) INFO 12-22 10:56:33 [kv_cache_utils.py:1200] XPU KV cache size: 362,968 tokens, Maximum concurrency for 262,144 tokens per request: 1.38x
+(EngineCore pid=683) INFO 12-22 10:56:33 [kv_cache_utils.py:907] kv cache group sizes (1600, 1600, 1600, 1600)
+(EngineCore pid=683) INFO 12-22 10:56:33 [kv_cache_utils.py:908] kv lcm block sizes 1600
+(Worker_TP0 pid=953) INFO 12-22 10:56:33 [kernel_warmup.py:298] JIT kernel warmup starting.
+(Worker_TP1 pid=952) INFO 12-22 10:56:33 [kernel_warmup.py:298] JIT kernel warmup starting.
+(Worker_TP0 pid=953) INFO 12-22 10:56:33 [kernel_warmup.py:308] JIT kernel warmup finished in 0.00s.
+(Worker_TP0 pid=953) INFO 12-22 10:56:33 [qwen_triton_warmup.py:630] Warming up Qwen GDN Triton kernels for model_type=qwen3_5_text.
+(Worker_TP1 pid=952) INFO 12-22 10:56:33 [kernel_warmup.py:308] JIT kernel warmup finished in 0.00s.
+(Worker_TP1 pid=952) INFO 12-22 10:56:33 [qwen_triton_warmup.py:630] Warming up Qwen GDN Triton kernels for model_type=qwen3_5_text.
+(Worker_TP0 pid=953) INFO 12-22 10:56:40 [qwen_vl_triton_warmup.py:57] Warmed position embedding and vision rotary kernels on grids=[(1, 16, 16), (1, 16, 2), (1, 2, 16), (1, 2, 2)].
+(Worker_TP1 pid=952) INFO 12-22 10:56:40 [qwen_vl_triton_warmup.py:57] Warmed position embedding and vision rotary kernels on grids=[(1, 16, 16), (1, 16, 2), (1, 2, 16), (1, 2, 2)].
+Capturing CUDA graphs (PIECEWISE):   0%|          | 0/51 [00:00<?, ?it/s]Capturing CUDA graphs (PIECEWISE):   2%|▏         | 1/51 [00:00<00:15,  3.20it/s]Capturing CUDA graphs (PIECEWISE):   4%|▍         | 2/51 [00:00<00:14,  3.29it/s]Capturing CUDA graphs (PIECEWISE):   6%|▌         | 3/51 [00:00<00:14,  3.36it/s]Capturing CUDA graphs (PIECEWISE):   8%|▊         | 4/51 [00:01<00:13,  3.40it/s]Capturing CUDA graphs (PIECEWISE):  10%|▉         | 5/51 [00:01<00:13,  3.41it/s]Capturing CUDA graphs (PIECEWISE):  12%|█▏        | 6/51 [00:01<00:13,  3.42it/s]Capturing CUDA graphs (PIECEWISE):  14%|█▎        | 7/51 [00:02<00:12,  3.44it/s]Capturing CUDA graphs (PIECEWISE):  16%|█▌        | 8/51 [00:02<00:11,  3.60it/s]Capturing CUDA graphs (PIECEWISE):  18%|█▊        | 9/51 [00:02<00:11,  3.72it/s]Capturing CUDA graphs (PIECEWISE):  20%|█▉        | 10/51 [00:02<00:10,  3.82it/s]Capturing CUDA graphs (PIECEWISE):  22%|██▏       | 11/51 [00:03<00:10,  3.88it/s]Capturing CUDA graphs (PIECEWISE):  24%|██▎       | 12/51 [00:03<00:09,  3.90it/s]Capturing CUDA graphs (PIECEWISE):  25%|██▌       | 13/51 [00:03<00:09,  3.93it/s]Capturing CUDA graphs (PIECEWISE):  27%|██▋       | 14/51 [00:03<00:10,  3.53it/s]Capturing CUDA graphs (PIECEWISE):  29%|██▉       | 15/51 [00:04<00:10,  3.39it/s]Capturing CUDA graphs (PIECEWISE):  31%|███▏      | 16/51 [00:04<00:10,  3.31it/s]Capturing CUDA graphs (PIECEWISE):  33%|███▎      | 17/51 [00:04<00:09,  3.54it/s]Capturing CUDA graphs (PIECEWISE):  35%|███▌      | 18/51 [00:05<00:08,  3.73it/s]Capturing CUDA graphs (PIECEWISE):  37%|███▋      | 19/51 [00:05<00:08,  3.87it/s]Capturing CUDA graphs (PIECEWISE):  39%|███▉      | 20/51 [00:05<00:07,  3.97it/s]Capturing CUDA graphs (PIECEWISE):  41%|████      | 21/51 [00:05<00:07,  4.05it/s]Capturing CUDA graphs (PIECEWISE):  43%|████▎     | 22/51 [00:05<00:07,  4.10it/s]Capturing CUDA graphs (PIECEWISE):  45%|████▌     | 23/51 [00:06<00:06,  4.14it/s]Capturing CUDA graphs (PIECEWISE):  47%|████▋     | 24/51 [00:06<00:06,  4.15it/s]Capturing CUDA graphs (PIECEWISE):  49%|████▉     | 25/51 [00:06<00:06,  4.17it/s]Capturing CUDA graphs (PIECEWISE):  51%|█████     | 26/51 [00:06<00:05,  4.20it/s]Capturing CUDA graphs (PIECEWISE):  53%|█████▎    | 27/51 [00:07<00:05,  4.21it/s]Capturing CUDA graphs (PIECEWISE):  55%|█████▍    | 28/51 [00:07<00:05,  4.22it/s]Capturing CUDA graphs (PIECEWISE):  57%|█████▋    | 29/51 [00:07<00:05,  4.22it/s]Capturing CUDA graphs (PIECEWISE):  59%|█████▉    | 30/51 [00:07<00:04,  4.23it/s]Capturing CUDA graphs (PIECEWISE):  61%|██████    | 31/51 [00:08<00:04,  4.23it/s]Capturing CUDA graphs (PIECEWISE):  63%|██████▎   | 32/51 [00:08<00:04,  4.23it/s]Capturing CUDA graphs (PIECEWISE):  65%|██████▍   | 33/51 [00:08<00:04,  4.24it/s]Capturing CUDA graphs (PIECEWISE):  67%|██████▋   | 34/51 [00:08<00:04,  4.25it/s]Capturing CUDA graphs (PIECEWISE):  69%|██████▊   | 35/51 [00:09<00:03,  4.25it/s]Capturing CUDA graphs (PIECEWISE):  71%|███████   | 36/51 [00:09<00:03,  4.24it/s]Capturing CUDA graphs (PIECEWISE):  73%|███████▎  | 37/51 [00:09<00:03,  4.26it/s]Capturing CUDA graphs (PIECEWISE):  75%|███████▍  | 38/51 [00:09<00:03,  4.27it/s]Capturing CUDA graphs (PIECEWISE):  76%|███████▋  | 39/51 [00:09<00:02,  4.28it/s]Capturing CUDA graphs (PIECEWISE):  78%|███████▊  | 40/51 [00:10<00:02,  4.28it/s]Capturing CUDA graphs (PIECEWISE):  80%|████████  | 41/51 [00:10<00:02,  4.38it/s]Capturing CUDA graphs (PIECEWISE):  82%|████████▏ | 42/51 [00:10<00:02,  4.45it/s]Capturing CUDA graphs (PIECEWISE):  84%|████████▍ | 43/51 [00:10<00:01,  4.53it/s]Capturing CUDA graphs (PIECEWISE):  86%|████████▋ | 44/51 [00:11<00:01,  4.59it/s]Capturing CUDA graphs (PIECEWISE):  88%|████████▊ | 45/51 [00:11<00:01,  4.63it/s]Capturing CUDA graphs (PIECEWISE):  90%|█████████ | 46/51 [00:11<00:01,  4.67it/s]Capturing CUDA graphs (PIECEWISE):  92%|█████████▏| 47/51 [00:11<00:00,  4.72it/s]Capturing CUDA graphs (PIECEWISE):  94%|█████████▍| 48/51 [00:11<00:00,  4.76it/s]Capturing CUDA graphs (PIECEWISE):  96%|█████████▌| 49/51 [00:12<00:00,  4.80it/s]Capturing CUDA graphs (PIECEWISE):  98%|█████████▊| 50/51 [00:12<00:00,  4.82it/s]Capturing CUDA graphs (PIECEWISE): 100%|██████████| 51/51 [00:12<00:00,  4.85it/s]Capturing CUDA graphs (PIECEWISE): 100%|██████████| 51/51 [00:12<00:00,  4.08it/s]
+Capturing CUDA graphs (FULL):   0%|          | 0/33 [00:00<?, ?it/s]Capturing CUDA graphs (FULL):   3%|▎         | 1/33 [00:00<00:07,  4.43it/s]Capturing CUDA graphs (FULL):   6%|▌         | 2/33 [00:00<00:06,  4.56it/s]Capturing CUDA graphs (FULL):   9%|▉         | 3/33 [00:00<00:06,  4.61it/s]Capturing CUDA graphs (FULL):  12%|█▏        | 4/33 [00:00<00:06,  4.63it/s]Capturing CUDA graphs (FULL):  15%|█▌        | 5/33 [00:01<00:06,  4.58it/s]Capturing CUDA graphs (FULL):  18%|█▊        | 6/33 [00:01<00:06,  4.45it/s]Capturing CUDA graphs (FULL):  21%|██        | 7/33 [00:01<00:05,  4.54it/s]Capturing CUDA graphs (FULL):  24%|██▍       | 8/33 [00:01<00:05,  4.46it/s]Capturing CUDA graphs (FULL):  27%|██▋       | 9/33 [00:01<00:05,  4.48it/s]Capturing CUDA graphs (FULL):  30%|███       | 10/33 [00:02<00:05,  4.51it/s]Capturing CUDA graphs (FULL):  33%|███▎      | 11/33 [00:02<00:04,  4.52it/s]Capturing CUDA graphs (FULL):  36%|███▋      | 12/33 [00:02<00:04,  4.53it/s]Capturing CUDA graphs (FULL):  39%|███▉      | 13/33 [00:02<00:04,  4.52it/s]Capturing CUDA graphs (FULL):  42%|████▏     | 14/33 [00:03<00:04,  4.50it/s]Capturing CUDA graphs (FULL):  45%|████▌     | 15/33 [00:03<00:03,  4.51it/s]Capturing CUDA graphs (FULL):  48%|████▊     | 16/33 [00:03<00:03,  4.48it/s]Capturing CUDA graphs (FULL):  52%|█████▏    | 17/33 [00:03<00:03,  4.51it/s]Capturing CUDA graphs (FULL):  55%|█████▍    | 18/33 [00:03<00:03,  4.52it/s]Capturing CUDA graphs (FULL):  58%|█████▊    | 19/33 [00:04<00:03,  4.52it/s]Capturing CUDA graphs (FULL):  61%|██████    | 20/33 [00:04<00:02,  4.51it/s]Capturing CUDA graphs (FULL):  64%|██████▎   | 21/33 [00:04<00:02,  4.49it/s]Capturing CUDA graphs (FULL):  67%|██████▋   | 22/33 [00:04<00:02,  4.52it/s]Capturing CUDA graphs (FULL):  70%|██████▉   | 23/33 [00:05<00:02,  4.50it/s]Capturing CUDA graphs (FULL):  73%|███████▎  | 24/33 [00:05<00:01,  4.53it/s]Capturing CUDA graphs (FULL):  76%|███████▌  | 25/33 [00:05<00:01,  4.54it/s]Capturing CUDA graphs (FULL):  79%|███████▉  | 26/33 [00:05<00:01,  4.55it/s]Capturing CUDA graphs (FULL):  82%|████████▏ | 27/33 [00:05<00:01,  4.57it/s]Capturing CUDA graphs (FULL):  85%|████████▍ | 28/33 [00:06<00:01,  4.60it/s]Capturing CUDA graphs (FULL):  88%|████████▊ | 29/33 [00:06<00:00,  4.61it/s]Capturing CUDA graphs (FULL):  91%|█████████ | 30/33 [00:06<00:00,  4.63it/s]Capturing CUDA graphs (FULL):  94%|█████████▍| 31/33 [00:06<00:00,  4.67it/s]Capturing CUDA graphs (FULL):  97%|█████████▋| 32/33 [00:07<00:00,  4.70it/s]Capturing CUDA graphs (FULL): 100%|██████████| 33/33 [00:07<00:00,  4.72it/s]Capturing CUDA graphs (FULL): 100%|██████████| 33/33 [00:07<00:00,  4.56it/s]
+(Worker_TP0 pid=953) INFO 12-22 10:57:15 [speculator.py:119] Capturing autoregressive speculator...
+(Worker_TP1 pid=952) INFO 12-22 10:57:15 [speculator.py:119] Capturing autoregressive speculator...
+Capturing prefill CUDA graphs (PIECEWISE):   0%|          | 0/51 [00:00<?, ?it/s]Capturing prefill CUDA graphs (PIECEWISE):  12%|█▏        | 6/51 [00:00<00:00, 54.39it/s]Capturing prefill CUDA graphs (PIECEWISE):  25%|██▌       | 13/51 [00:00<00:00, 61.78it/s]Capturing prefill CUDA graphs (PIECEWISE):  39%|███▉      | 20/51 [00:00<00:00, 55.27it/s]Capturing prefill CUDA graphs (PIECEWISE):  51%|█████     | 26/51 [00:00<00:00, 55.42it/s]Capturing prefill CUDA graphs (PIECEWISE):  63%|██████▎   | 32/51 [00:00<00:00, 55.15it/s]Capturing prefill CUDA graphs (PIECEWISE):  75%|███████▍  | 38/51 [00:00<00:00, 55.28it/s]Capturing prefill CUDA graphs (PIECEWISE):  86%|████████▋ | 44/51 [00:00<00:00, 56.70it/s]Capturing prefill CUDA graphs (PIECEWISE): 100%|██████████| 51/51 [00:00<00:00, 58.30it/s]
+Capturing prefill CUDA graphs (FULL):   0%|          | 0/33 [00:00<?, ?it/s]Capturing prefill CUDA graphs (FULL):  15%|█▌        | 5/33 [00:00<00:00, 43.67it/s]Capturing prefill CUDA graphs (FULL):  30%|███       | 10/33 [00:00<00:00, 42.94it/s]Capturing prefill CUDA graphs (FULL):  45%|████▌     | 15/33 [00:00<00:00, 45.71it/s]Capturing prefill CUDA graphs (FULL):  64%|██████▎   | 21/33 [00:00<00:00, 48.82it/s]Capturing prefill CUDA graphs (FULL):  85%|████████▍ | 28/33 [00:00<00:00, 54.97it/s]Capturing prefill CUDA graphs (FULL): 100%|██████████| 33/33 [00:00<00:00, 52.54it/s]
+Capturing decode CUDA graphs (FULL):   0%|          | 0/21 [00:00<?, ?it/s]Capturing decode CUDA graphs (FULL):  24%|██▍       | 5/21 [00:00<00:00, 41.01it/s]Capturing decode CUDA graphs (FULL):  48%|████▊     | 10/21 [00:00<00:00, 36.56it/s]Capturing decode CUDA graphs (FULL):  71%|███████▏  | 15/21 [00:00<00:00, 41.41it/s]Capturing decode CUDA graphs (FULL): 100%|██████████| 21/21 [00:00<00:00, 46.62it/s]Capturing decode CUDA graphs (FULL): 100%|██████████| 21/21 [00:00<00:00, 43.85it/s]
+(Worker_TP1 pid=952) INFO 12-22 10:57:17 [model_runner.py:1295] Graph capturing finished in 23 secs, took 1.69 GiB
+(Worker_TP1 pid=952) INFO 12-22 10:57:17 [gpu_worker.py:1214] CUDA graph pool memory: 1.69 GiB (actual), 2.6 GiB (estimated), difference: 0.91 GiB (53.9%).
+(Worker_TP1 pid=952) INFO 12-22 10:57:17 [gpu_worker.py:1277] Free memory on device (29.52/30.3 GiB) on startup. Desired GPU memory utilization is (0.92, 27.87 GiB). Actual usage is 16.7 GiB for consumed memory (weights + non-torch), 3.42 GiB for peak activation, and 1.69 GiB for CUDAGraph memory. Replace gpu_memory_utilization config with `--kv-cache-memory=6351286805` (5.92 GiB) to fit into requested memory, or `--kv-cache-memory=8118993920` (7.56 GiB) to fully utilize gpu memory. Current kv cache memory in use is 7.75 GiB.
+(Worker_TP0 pid=953) INFO 12-22 10:57:17 [model_runner.py:1295] Graph capturing finished in 23 secs, took 1.70 GiB
+(Worker_TP0 pid=953) INFO 12-22 10:57:17 [gpu_worker.py:1214] CUDA graph pool memory: 1.7 GiB (actual), 2.58 GiB (estimated), difference: 0.89 GiB (52.3%).
+(Worker_TP0 pid=953) INFO 12-22 10:57:17 [gpu_worker.py:1277] Free memory on device (29.16/30.3 GiB) on startup. Desired GPU memory utilization is (0.92, 27.87 GiB). Actual usage is 16.68 GiB for consumed memory (weights + non-torch), 4.66 GiB for peak activation, and 1.7 GiB for CUDAGraph memory. Replace gpu_memory_utilization config with `--kv-cache-memory=5042688021` (4.7 GiB) to fit into requested memory, or `--kv-cache-memory=6429110784` (5.99 GiB) to fully utilize gpu memory. Current kv cache memory in use is 6.54 GiB.
+(Worker_TP0 pid=953) INFO 12-22 10:57:18 [jit_monitor.py:87] Kernel JIT monitor activated; monitored JIT compilations during inference will use mode=warn.
+(Worker_TP1 pid=952) INFO 12-22 10:57:18 [jit_monitor.py:87] Kernel JIT monitor activated; monitored JIT compilations during inference will use mode=warn.
+(EngineCore pid=683) INFO 12-22 10:57:19 [core.py:440] init engine (profile, create kv cache, warmup model) took 118.92 s
+(EngineCore pid=683) WARNING 12-22 10:57:27 [encoder_cache_manager.py:534] Raising encoder_cache_size from 2048 to 16384 tokens so one image item fits.
+[0;36m(RustFrontend pid=684)[0m [32mINFO[0m [90m12-22 10:57:28[0m [90m[transport.rs:464][0m bootstrapped engines connected [3mengine_count[0m[2m=[0m1
+(EngineCore pid=683) INFO 12-22 10:57:28 [vllm.py:982] Auto-enabling VLLM_USE_BREAKABLE_CUDAGRAPH=1. Set VLLM_USE_BREAKABLE_CUDAGRAPH=0 to opt out.
+(MainProcess pid=1) INFO 12-22 10:57:28 [utils.py:676] Waiting for API servers to complete ...
+(EngineCore pid=683) INFO 12-22 10:57:28 [kernel.py:707] Final IR op priority after setting platform defaults: IrOpPriorityConfig(rms_norm=['vllm_c', 'native'], fused_add_rms_norm=['vllm_c', 'native'], gelu_and_mul_sparse=['native'], rotary_embedding=['vllm_c', 'native'], rotary_embedding_query_only=['vllm_c', 'native'])
+(EngineCore pid=683) WARNING 12-22 10:57:28 [vllm.py:2705] max_num_scheduled_tokens is set to 2048 based on the speculative decoding settings. This may lead to suboptimal performance. Consider increasing max_num_batched_tokens to accommodate the additional draft token slots, or decrease num_speculative_tokens.
+(EngineCore pid=683) INFO 12-22 10:57:28 [compilation.py:427] Enabled custom fusions: norm_quant, act_quant
+[0;36m(RustFrontend pid=684)[0m [32mINFO[0m [90m12-22 10:57:28[0m [90m[routes.rs:222][0m Scale-out endpoints are disabled. Restart vllm serve with --enable-scale-out to enable them.
+[0;36m(RustFrontend pid=684)[0m [33mWARNING[0m [90m12-22 10:57:28[0m [90m[routes.rs:302][0m profiler is enabled in the API server; this should only be used for local development [3mmode[0m[2m=[0m"torch"
+[0;36m(RustFrontend pid=684)[0m [32mINFO[0m [90m12-22 10:57:28[0m [90m[server/src/lib.rs:464][0m starting vLLM server [3mmodel[0m[2m=[0m"/models/qwen3.8-27b-fp8"
+[0;36m(RustFrontend pid=684)[0m [32mINFO[0m [90m12-22 10:57:28[0m [90m[server/src/lib.rs:583][0m OpenAI server is ready to accept requests [3mbind_address[0m[2m=[0m"0.0.0.0:8000" [3mscheme[0m[2m=[0m"http" [3mmodel[0m[2m=[0m"/models/qwen3.8-27b-fp8"
+[0;36m(RustFrontend pid=684)[0m [32mINFO[0m [90m12-22 10:57:32[0m [90m[access_log.rs:47][0m HTTP response [3mclient[0m[2m=[0m<docker-gw>:54546 [3mmethod[0m[2m=[0mGET [3muri[0m[2m=[0m"/v1/models" [3mversion[0m[2m=[0mHTTP/1.1 [3mstatus[0m[2m=[0m200 [3mlatency[0m[2m=[0m193.575µs
+[0;36m(RustFrontend pid=684)[0m [32mINFO[0m [90m12-22 10:57:32[0m [90m[access_log.rs:47][0m HTTP response [3mclient[0m[2m=[0m<docker-gw>:54550 [3mmethod[0m[2m=[0mGET [3muri[0m[2m=[0m"/v1/models" [3mversion[0m[2m=[0mHTTP/1.1 [3mstatus[0m[2m=[0m200 [3mlatency[0m[2m=[0m92.11µs
+[0;36m(RustFrontend pid=684)[0m [32mINFO[0m [90m12-22 10:57:32[0m [90m[runtime.rs:48][0m capping request runtime worker threads, set VLLM_RS_REQUEST_WORKER_THREADS to override [3mavailable_parallelism[0m[2m=[0m64 [3mcapped_worker_threads[0m[2m=[0m32
+[0;36m(RustFrontend pid=684)[0m [32mINFO[0m [90m12-22 10:57:33[0m [90m[access_log.rs:47][0m HTTP response [3mclient[0m[2m=[0m<docker-gw>:54556 [3mmethod[0m[2m=[0mPOST [3muri[0m[2m=[0m"/v1/chat/completions" [3mversion[0m[2m=[0mHTTP/1.1 [3mstatus[0m[2m=[0m200 [3mlatency[0m[2m=[0m968.472841ms
+[0;36m(RustFrontend pid=684)[0m [32mINFO[0m [90m12-22 10:57:38[0m [90m[log_stats.rs:322][0m Avg prompt tput: 12.6 toks/s, Avg generation tput: 47.5 toks/s, Reqs Running: 1, Waiting: 0, Finished: 1 reqs, XPU KV cache used: 5.2%, Prefix cache hit rate: 0.0%
+[0;36m(RustFrontend pid=684)[0m [32mINFO[0m [90m12-22 10:57:38[0m [90m[log_stats.rs:353][0m SpecDecoding metrics: Mean acceptance length: 3.69, Accepted throughput: 34.70 tokens/s, Drafted throughput: 38.70 tokens/s, Accepted: 347 tokens, Drafted: 387 tokens, Verified: 387 tokens, Per-position acceptance rate: 0.946, 0.884, 0.860, Avg Draft acceptance rate: 89.7%
+[0;36m(RustFrontend pid=684)[0m [32mINFO[0m [90m12-22 10:57:40[0m [90m[access_log.rs:47][0m HTTP response [3mclient[0m[2m=[0m<docker-gw>:54566 [3mmethod[0m[2m=[0mPOST [3muri[0m[2m=[0m"/v1/chat/completions" [3mversion[0m[2m=[0mHTTP/1.1 [3mstatus[0m[2m=[0m200 [3mlatency[0m[2m=[0m6.760419172s
+[0;36m(RustFrontend pid=684)[0m [32mINFO[0m [90m12-22 10:57:42[0m [90m[profile.rs:36][0m starting profiler
+(Worker_TP0 pid=953) INFO 12-22 10:57:43 [wrapper.py:248] Torch profiling enabled. Traces will be saved to: /traces
+USDT:2026-12-22 10:57:43 953:953 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-12-22 10:57:43 952:952 SyncActivityProfilerHandler.cpp:39] profiler_start
+[0;36m(RustFrontend pid=684)[0m [32mINFO[0m [90m12-22 10:57:43[0m [90m[profile.rs:57][0m profiler started
+[0;36m(RustFrontend pid=684)[0m [32mINFO[0m [90m12-22 10:57:43[0m [90m[access_log.rs:47][0m HTTP response [3mclient[0m[2m=[0m<docker-gw>:57100 [3mmethod[0m[2m=[0mPOST [3muri[0m[2m=[0m"/start_profile" [3mversion[0m[2m=[0mHTTP/1.1 [3mstatus[0m[2m=[0m200 [3mlatency[0m[2m=[0m168.807192ms
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7e482418 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7e3437c8 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7e347448 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7e39ddf8 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7e467cf8 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7e46e208 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7e447718 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7e44dc28 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7e3f07c8 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7e3f6cd8 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7e3fab68 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7f4e50d8 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7f4e8f68 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7e6e0198 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7e6e4028 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7e625278 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7e629108 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7e62f618 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7e6334a8 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7e42b488 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7e42f318 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7e98ed38 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7e992bc8 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7e9990d8 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7f5524e8 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7f5589f8 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7e7d4c58 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7e7e4b68 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7e7e89f8 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7e6b60a8 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7e6b9f38 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7e6c0448 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7e6c42d8 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7e6ca7e8 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7e6ce678 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7eb64fa8 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7eb68e38 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7f1650b8 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7f168f48 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7f16f458 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7f1732e8 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7eda9028 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7edaceb8 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x5ef0f518 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7e5093f8 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7e5aa548 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7e4c6388 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7e49eb78 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7e6b0ea8 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7e4a4038 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7e59add8 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7e51c2e8 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7e4fa528 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7ebc7858 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7e467cf8 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7e46e208 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7e447718 command type: 2
+PTI:[10:57][-warning-]952:952 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x9f5971f8 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7e44dc28 command type: 2
+PTI:[10:57][-warning-]952:952 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x9f294488 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7e3f07c8 command type: 2
+PTI:[10:57][-warning-]952:952 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x9f298318 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7e3f6cd8 command type: 2
+PTI:[10:57][-warning-]952:952 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x9f6f79b8 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7e3fab68 command type: 2
+PTI:[10:57][-warning-]952:952 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x9f6fb848 command type: 2
+PTI:[10:57][-warning-]952:952 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x9f3a9a58 command type: 2
+PTI:[10:57][-warning-]952:952 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x9f3ad8e8 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7f4e50d8 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7f4e8f68 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7e6e0198 command type: 2
+PTI:[10:57][-warning-]952:952 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x9f1cefc8 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7e6e4028 command type: 2
+PTI:[10:57][-warning-]952:952 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x9f1d2e58 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7e625278 command type: 2
+PTI:[10:57][-warning-]952:952 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x9f869618 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7e629108 command type: 2
+PTI:[10:57][-warning-]952:952 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x9f86d9f8 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7e62f618 command type: 2
+PTI:[10:57][-warning-]952:952 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x9f873f08 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7e6334a8 command type: 2
+PTI:[10:57][-warning-]952:952 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x9f877d98 command type: 2
+PTI:[10:57][-warning-]952:952 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x9f044c18 command type: 2
+PTI:[10:57][-warning-]952:952 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x9f048aa8 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7e42b488 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7e42f318 command type: 2
+PTI:[10:57][-warning-]952:952 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x9f01c748 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7e98ed38 command type: 2
+PTI:[10:57][-warning-]952:952 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x9f0205d8 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7e992bc8 command type: 2
+PTI:[10:57][-warning-]952:952 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x9f026ae8 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7e9990d8 command type: 2
+PTI:[10:57][-warning-]952:952 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x9f02a978 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7f5524e8 command type: 2
+PTI:[10:57][-warning-]952:952 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x9fcedd68 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7f5589f8 command type: 2
+PTI:[10:57][-warning-]952:952 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x9fcf1bf8 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7e7d4c58 command type: 2
+PTI:[10:57][-warning-]952:952 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x9fcf8108 command type: 2
+PTI:[10:57][-warning-]952:952 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x9f7f7ed8 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7e7e4b68 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7e7e89f8 command type: 2
+PTI:[10:57][-warning-]952:952 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x9f6df1d8 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7e6b60a8 command type: 2
+PTI:[10:57][-warning-]952:952 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x9f6e3068 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7e6b9f38 command type: 2
+PTI:[10:57][-warning-]952:952 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x9f6e9578 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7e6c0448 command type: 2
+PTI:[10:57][-warning-]952:952 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x9f6ed408 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7e6c42d8 command type: 2
+PTI:[10:57][-warning-]952:952 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x9f32bbf8 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7e6ca7e8 command type: 2
+PTI:[10:57][-warning-]952:952 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x9f32fa88 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7e6ce678 command type: 2
+PTI:[10:57][-warning-]952:952 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x9f335f98 command type: 2
+PTI:[10:57][-warning-]952:952 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x9f339e28 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7eb64fa8 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7eb68e38 command type: 2
+PTI:[10:57][-warning-]952:952 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x9f349d38 command type: 2
+PTI:[10:57][-warning-]952:952 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x9f069618 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7f1650b8 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7f168f48 command type: 2
+PTI:[10:57][-warning-]952:952 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x9f81d728 command type: 2
+PTI:[10:57][-warning-]952:952 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x9f8215b8 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7f16f458 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7f1732e8 command type: 2
+PTI:[10:57][-warning-]952:952 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x9f827ac8 command type: 2
+PTI:[10:57][-warning-]952:952 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x9f82b958 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7eda9028 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7edaceb8 command type: 2
+PTI:[10:57][-warning-]952:952 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x9f9011e8 command type: 2
+PTI:[10:57][-warning-]952:952 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x9f905078 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7edbcdc8 command type: 2
+PTI:[10:57][-warning-]952:952 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x9f914f88 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7edc0c58 command type: 2
+PTI:[10:57][-warning-]952:952 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x9f918e18 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7edc7168 command type: 2
+PTI:[10:57][-warning-]952:952 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x9f91f328 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7edcaff8 command type: 2
+PTI:[10:57][-warning-]952:952 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x9f9231b8 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7edd1508 command type: 2
+PTI:[10:57][-warning-]952:952 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x9f9296c8 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7edd5398 command type: 2
+PTI:[10:57][-warning-]952:952 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x9f92d558 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7e526eb8 command type: 2
+PTI:[10:57][-warning-]952:952 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x9f933a68 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7e52ad48 command type: 2
+PTI:[10:57][-warning-]952:952 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x9f9a41e8 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7eb9ba88 command type: 2
+PTI:[10:57][-warning-]952:952 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0xa0140f48 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7eb9f918 command type: 2
+PTI:[10:57][-warning-]952:952 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0xa0144dd8 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7eba5e28 command type: 2
+PTI:[10:57][-warning-]952:952 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0xa014b2e8 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7eba9cb8 command type: 2
+PTI:[10:57][-warning-]952:952 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0xa014f178 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7ebb01c8 command type: 2
+PTI:[10:57][-warning-]952:952 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0xa0155688 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7ebb4058 command type: 2
+PTI:[10:57][-warning-]952:952 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0xa0159518 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7ebba568 command type: 2
+PTI:[10:57][-warning-]952:952 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0xa015fa28 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7e5be858 command type: 2
+PTI:[10:57][-warning-]952:952 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0xa01638b8 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7e5ce768 command type: 2
+PTI:[10:57][-warning-]952:952 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0xa01737c8 command type: 2
+PTI:[10:57][-warning-]952:952 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0xa0177658 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7e5d25f8 command type: 2
+PTI:[10:57][-warning-]952:952 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0xa017db68 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7e5d8b08 command type: 2
+PTI:[10:57][-warning-]952:952 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x9fd3a8a8 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7f536c88 command type: 2
+PTI:[10:57][-warning-]952:952 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x9fd40db8 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7f53d198 command type: 2
+PTI:[10:57][-warning-]952:952 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x9fd44c48 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7f0686c8 command type: 2
+PTI:[10:57][-warning-]952:952 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x9fd4b158 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7f06ebd8 command type: 2
+PTI:[10:57][-warning-]952:952 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x9fd4efe8 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7f072a68 command type: 2
+PTI:[10:57][-warning-]952:952 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x9fd5eef8 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7f082978 command type: 2
+PTI:[10:57][-warning-]952:952 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x9fd62d88 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7f086808 command type: 2
+PTI:[10:57][-warning-]952:952 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x9fd69298 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7f08cd18 command type: 2
+PTI:[10:57][-warning-]952:952 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x9fd6d128 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7f090ba8 command type: 2
+PTI:[10:57][-warning-]952:952 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x9fd73638 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7f0970b8 command type: 2
+PTI:[10:57][-warning-]952:952 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x9fd774c8 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7f09af48 command type: 2
+PTI:[10:57][-warning-]952:952 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x9fd7d9d8 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7f0a1458 command type: 2
+PTI:[10:57][-warning-]952:952 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x9fd81868 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7f0a52e8 command type: 2
+PTI:[10:57][-warning-]952:952 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x9fbd73f8 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7e8ab968 command type: 2
+PTI:[10:57][-warning-]952:952 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x9fbdb288 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7ef27598 command type: 2
+PTI:[10:57][-warning-]952:952 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x9fbe1798 command type: 2
+PTI:[10:57][-warning-]952:952 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x9fbe5628 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7ef2daa8 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7ef31938 command type: 2
+PTI:[10:57][-warning-]952:952 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x9fbebb38 command type: 2
+PTI:[10:57][-warning-]952:952 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x9fbef9c8 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7ef37e48 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7ef3bcd8 command type: 2
+PTI:[10:57][-warning-]952:952 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x9fbf5ed8 command type: 2
+PTI:[10:57][-warning-]952:952 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x9fbf9d68 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7ef421e8 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7ef46078 command type: 2
+PTI:[10:57][-warning-]952:952 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x9fc09c78 command type: 2
+PTI:[10:57][-warning-]952:952 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x9fc0db08 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7ef55f88 command type: 2
+PTI:[10:57][-warning-]952:952 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x9fc14018 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7ef59e18 command type: 2
+PTI:[10:57][-warning-]952:952 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x9fc17ea8 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7ef60328 command type: 2
+PTI:[10:57][-warning-]952:952 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x9f8bc1e8 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7e7143f8 command type: 2
+PTI:[10:57][-warning-]952:952 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x9f8c0078 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7e71a908 command type: 2
+PTI:[10:57][-warning-]952:952 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x9f8c6588 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7e71e798 command type: 2
+PTI:[10:57][-warning-]952:952 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x9f8ca418 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7e724ca8 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7e728b38 command type: 2
+PTI:[10:57][-warning-]952:952 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x9f8da328 command type: 2
+PTI:[10:57][-warning-]952:952 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x9f8de1b8 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7e738a48 command type: 2
+PTI:[10:57][-warning-]952:952 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x9f8e46c8 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7e73c8d8 command type: 2
+PTI:[10:57][-warning-]952:952 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x9f8e8558 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7e742de8 command type: 2
+PTI:[10:57][-warning-]952:952 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x9f8eea68 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7e746c78 command type: 2
+PTI:[10:57][-warning-]952:952 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x9f8f28f8 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7e74d188 command type: 2
+PTI:[10:57][-warning-]952:952 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x9f8f8e08 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7e751018 command type: 2
+PTI:[10:57][-warning-]952:952 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x9f8fcc98 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7e757528 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7e75b3b8 command type: 2
+PTI:[10:57][-warning-]952:952 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x9f4f0ae8 command type: 2
+PTI:[10:57][-warning-]952:952 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x9f4f4978 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7f434828 command type: 2
+PTI:[10:57][-warning-]952:952 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x9f4fae88 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7f4386b8 command type: 2
+PTI:[10:57][-warning-]952:952 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x9f4fed18 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7f43ebc8 command type: 2
+PTI:[10:57][-warning-]952:952 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x9f505228 command type: 2
+PTI:[10:57][-warning-]952:952 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x9f5090b8 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7f442a58 command type: 2
+PTI:[10:57][-warning-]952:952 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x9f50f5c8 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7f448f68 command type: 2
+PTI:[10:57][-warning-]952:952 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x9f513458 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7f44cdf8 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7f453308 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7f457198 command type: 2
+PTI:[10:57][-warning-]952:952 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x9f523368 command type: 2
+PTI:[10:57][-warning-]952:952 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x9f5271f8 command type: 2
+PTI:[10:57][-warning-]952:952 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x9f52d708 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7f4670a8 command type: 2
+PTI:[10:57][-warning-]952:952 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x9f531598 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7f46af38 command type: 2
+PTI:[10:57][-warning-]952:952 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0xa0659058 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7f471448 command type: 2
+PTI:[10:57][-warning-]952:952 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0xa065cee8 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7f4752d8 command type: 2
+PTI:[10:57][-warning-]952:952 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0xa06633f8 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7fa39398 command type: 2
+PTI:[10:57][-warning-]952:952 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0xa0667288 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7fa3d228 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7fa43738 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7fa475c8 command type: 2
+PTI:[10:57][-warning-]952:952 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0xa0677198 command type: 2
+PTI:[10:57][-warning-]952:952 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0xa067b028 command type: 2
+PTI:[10:57][-warning-]952:952 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0xa067d1d8 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7fa574d8 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7fa5b368 command type: 2
+PTI:[10:57][-warning-]953:953 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0x7fa5d518 command type: 2
+[0;36m(RustFrontend pid=684)[0m [32mINFO[0m [90m12-22 10:57:48[0m [90m[log_stats.rs:322][0m Avg prompt tput: 6.3 toks/s, Avg generation tput: 37.7 toks/s, Reqs Running: 1, Waiting: 0, Finished: 1 reqs, XPU KV cache used: 5.2%, Prefix cache hit rate: 0.0%
+[0;36m(RustFrontend pid=684)[0m [32mINFO[0m [90m12-22 10:57:48[0m [90m[log_stats.rs:353][0m SpecDecoding metrics: Mean acceptance length: 3.86, Accepted throughput: 28.00 tokens/s, Drafted throughput: 29.40 tokens/s, Accepted: 280 tokens, Drafted: 294 tokens, Verified: 294 tokens, Per-position acceptance rate: 0.969, 0.949, 0.939, Avg Draft acceptance rate: 95.2%
+[0;36m(RustFrontend pid=684)[0m [32mINFO[0m [90m12-22 10:57:58[0m [90m[log_stats.rs:322][0m Avg prompt tput: 0.0 toks/s, Avg generation tput: 0.0 toks/s, Reqs Running: 1, Waiting: 0, Finished: 0 reqs, XPU KV cache used: 5.2%, Prefix cache hit rate: 0.0%
+[0;36m(RustFrontend pid=684)[0m [32mINFO[0m [90m12-22 10:58:40[0m [90m[access_log.rs:47][0m HTTP response [3mclient[0m[2m=[0m<rig-addr>:53110 [3mmethod[0m[2m=[0mGET [3muri[0m[2m=[0m"/v1/models" [3mversion[0m[2m=[0mHTTP/1.1 [3mstatus[0m[2m=[0m200 [3mlatency[0m[2m=[0m105.621µs
+[0;36m(RustFrontend pid=684)[0m [32mINFO[0m [90m12-22 10:58:40[0m [90m[access_log.rs:47][0m HTTP response [3mclient[0m[2m=[0m<rig-addr>:53120 [3mmethod[0m[2m=[0mGET [3muri[0m[2m=[0m"/v1/models" [3mversion[0m[2m=[0mHTTP/1.1 [3mstatus[0m[2m=[0m200 [3mlatency[0m[2m=[0m42.863µs
+[0;36m(RustFrontend pid=684)[0m [32mINFO[0m [90m12-22 10:58:40[0m [90m[access_log.rs:47][0m HTTP response [3mclient[0m[2m=[0m<rig-addr>:53144 [3mmethod[0m[2m=[0mGET [3muri[0m[2m=[0m"/v1/models" [3mversion[0m[2m=[0mHTTP/1.1 [3mstatus[0m[2m=[0m200 [3mlatency[0m[2m=[0m65.161µs
+[0;36m(RustFrontend pid=684)[0m [32mINFO[0m [90m12-22 10:58:40[0m [90m[access_log.rs:47][0m HTTP response [3mclient[0m[2m=[0m<docker-gw>:49912 [3mmethod[0m[2m=[0mGET [3muri[0m[2m=[0m"/v1/models" [3mversion[0m[2m=[0mHTTP/1.1 [3mstatus[0m[2m=[0m200 [3mlatency[0m[2m=[0m35.273µs
+[0;36m(RustFrontend pid=684)[0m [32mINFO[0m [90m12-22 10:58:40[0m [90m[access_log.rs:47][0m HTTP response [3mclient[0m[2m=[0m<rig-addr>:53140 [3mmethod[0m[2m=[0mGET [3muri[0m[2m=[0m"/v1/models" [3mversion[0m[2m=[0mHTTP/1.1 [3mstatus[0m[2m=[0m200 [3mlatency[0m[2m=[0m80.242µs
+[0;36m(RustFrontend pid=684)[0m [32mINFO[0m [90m12-22 10:58:40[0m [90m[access_log.rs:47][0m HTTP response [3mclient[0m[2m=[0m<rig-addr>:53164 [3mmethod[0m[2m=[0mGET [3muri[0m[2m=[0m"/v1/models" [3mversion[0m[2m=[0mHTTP/1.1 [3mstatus[0m[2m=[0m200 [3mlatency[0m[2m=[0m87.578µs
+[0;36m(RustFrontend pid=684)[0m [32mINFO[0m [90m12-22 10:58:40[0m [90m[access_log.rs:47][0m HTTP response [3mclient[0m[2m=[0m<rig-addr>:53156 [3mmethod[0m[2m=[0mGET [3muri[0m[2m=[0m"/v1/models" [3mversion[0m[2m=[0mHTTP/1.1 [3mstatus[0m[2m=[0m200 [3mlatency[0m[2m=[0m102.031µs
+[0;36m(RustFrontend pid=684)[0m [32mINFO[0m [90m12-22 10:58:40[0m [90m[access_log.rs:47][0m HTTP response [3mclient[0m[2m=[0m<rig-addr>:53132 [3mmethod[0m[2m=[0mGET [3muri[0m[2m=[0m"/v1/models" [3mversion[0m[2m=[0mHTTP/1.1 [3mstatus[0m[2m=[0m200 [3mlatency[0m[2m=[0m116.956µs
+(EngineCore pid=683) INFO 12-22 10:58:44 [shm_broadcast.py:880] No available shared memory broadcast block found in 60 seconds. This typically happens when some processes are hanging or doing some time-consuming work (e.g. compilation, weight/kv cache quantization).
+PTI:[10:59][-warning-]952:952 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0xa0687578 command type: 2
+PTI:[10:59][-warning-]952:952 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0xa0688d88 command type: 2
+PTI:[10:59][-warning-]952:952 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0xa069bcb8 command type: 2
+PTI:[10:59][-warning-]952:952 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0xa069fb48 command type: 2
+PTI:[10:59][-warning-]952:952 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0xa0ec3d88 command type: 2
+PTI:[10:59][-warning-]952:952 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0xa0ec4258 command type: 2
+PTI:[10:59][-warning-]952:952 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0xa0ec4728 command type: 2
+PTI:[10:59][-warning-]952:952 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0xa0ec4bf8 command type: 2
+PTI:[10:59][-error-]952:952 ze_collector.h:3401 Failed to synchronize completion event 0xa067d6a8 for graph 0x9db6d190, result: 1. Timeout 250000000 ns
+(EngineCore pid=683) INFO 12-22 10:59:44 [shm_broadcast.py:880] No available shared memory broadcast block found in 60 seconds. This typically happens when some processes are hanging or doing some time-consuming work (e.g. compilation, weight/kv cache quantization).
+PTI:[11:00][-warning-]952:952 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0xa0ec8f58 command type: 2
+PTI:[11:00][-warning-]952:952 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0xa0eca768 command type: 2
+PTI:[11:00][-warning-]952:952 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0xa0ed3c98 command type: 2
+PTI:[11:00][-warning-]952:952 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0xa0ed7b28 command type: 2
+PTI:[11:00][-warning-]952:952 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0xa0ee1058 command type: 2
+PTI:[11:00][-warning-]952:952 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0xa0ee2868 command type: 2
+PTI:[11:00][-warning-]952:952 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0xa0eebd98 command type: 2
+PTI:[11:00][-warning-]952:952 ze_collector.h:1323 In ProcessCallCommand, zeEventQueryKernelTimestamp returned: 1 for event: 0xa0eefc28 command type: 2
+[0;36m(RustFrontend pid=684)[0m [32mINFO[0m [90m12-22 11:00:27[0m [90m[access_log.rs:47][0m HTTP response [3mclient[0m[2m=[0m<pool-addr>:53798 [3mmethod[0m[2m=[0mGET [3muri[0m[2m=[0m"/v1/models" [3mversion[0m[2m=[0mHTTP/1.1 [3mstatus[0m[2m=[0m200 [3mlatency[0m[2m=[0m92.467µs
+[0;36m(RustFrontend pid=684)[0m [32mINFO[0m [90m12-22 11:00:27[0m [90m[access_log.rs:47][0m HTTP response [3mclient[0m[2m=[0m<pool-addr>:53796 [3mmethod[0m[2m=[0mGET [3muri[0m[2m=[0m"/v1/models" [3mversion[0m[2m=[0mHTTP/1.1 [3mstatus[0m[2m=[0m200 [3mlatency[0m[2m=[0m110.164µs
+[0;36m(RustFrontend pid=684)[0m [32mINFO[0m [90m12-22 11:00:27[0m [90m[access_log.rs:47][0m HTTP response [3mclient[0m[2m=[0m<pool-addr>:53786 [3mmethod[0m[2m=[0mGET [3muri[0m[2m=[0m"/v1/models" [3mversion[0m[2m=[0mHTTP/1.1 [3mstatus[0m[2m=[0m200 [3mlatency[0m[2m=[0m67.239µs
+[0;36m(RustFrontend pid=684)[0m [32mINFO[0m [90m12-22 11:00:27[0m [90m[access_log.rs:47][0m HTTP response [3mclient[0m[2m=[0m<pool-addr>:53800 [3mmethod[0m[2m=[0mGET [3muri[0m[2m=[0m"/v1/models" [3mversion[0m[2m=[0mHTTP/1.1 [3mstatus[0m[2m=[0m200 [3mlatency[0m[2m=[0m37.335µs
+[0;36m(RustFrontend pid=684)[0m [32mINFO[0m [90m12-22 11:00:27[0m [90m[access_log.rs:47][0m HTTP response [3mclient[0m[2m=[0m<pool-addr>:53806 [3mmethod[0m[2m=[0mGET [3muri[0m[2m=[0m"/v1/models" [3mversion[0m[2m=[0mHTTP/1.1 [3mstatus[0m[2m=[0m200 [3mlatency[0m[2m=[0m33.02µs
+[0;36m(RustFrontend pid=684)[0m [32mINFO[0m [90m12-22 11:00:27[0m [90m[access_log.rs:47][0m HTTP response [3mclient[0m[2m=[0m<pool-addr>:53804 [3mmethod[0m[2m=[0mGET [3muri[0m[2m=[0m"/v1/models" [3mversion[0m[2m=[0mHTTP/1.1 [3mstatus[0m[2m=[0m200 [3mlatency[0m[2m=[0m40.436µs
+(EngineCore pid=683) INFO 12-22 11:00:45 [shm_broadcast.py:880] No available shared memory broadcast block found in 60 seconds. This typically happens when some processes are hanging or doing some time-consuming work (e.g. compilation, weight/kv cache quantization).
+PTI:[11:01][-error-]952:952 ze_collector.h:3401 Failed to synchronize completion event 0xa0ec50c8 for graph 0x9e9e1e10, result: 1. Timeout 250000000 ns
+(EngineCore pid=683) INFO 12-22 11:01:45 [shm_broadcast.py:880] No available shared memory broadcast block found in 60 seconds. This typically happens when some processes are hanging or doing some time-consuming work (e.g. compilation, weight/kv cache quantization).
+[0;36m(RustFrontend pid=684)[0m [32mINFO[0m [90m12-22 11:02:40[0m [90m[imp.rs:562][0m auto-aborting request due to dropped stream [3mrequest_id[0m[2m=[0m"chatcmpl-66e047f9-6269c9ff"
+(EngineCore pid=683) ERROR 12-22 11:02:43 [dump_input.py:86] Dumping input data for V1 LLM engine (v0.36.0rc2.dev10+g0a987f57c) with config: model='/models/qwen3.8-27b-fp8', speculative_config=SpeculativeConfig(method='mtp', model='/models/qwen3.8-27b-fp8', num_spec_tokens=3), tokenizer='/models/qwen3.8-27b-fp8', skip_tokenizer_init=False, tokenizer_mode=auto, revision=None, tokenizer_revision=None, trust_remote_code=False, dtype=torch.bfloat16, max_seq_len=262144, download_dir=None, load_format=auto, tensor_parallel_size=2, pipeline_parallel_size=1, data_parallel_size=1, decode_context_parallel_size=1, dcp_comm_backend=ag_rs, disable_custom_all_reduce=True, quantization=fp8, quantization_config=None, enforce_eager=False, aux_output_config=AuxOutputConfig(enable_return_routed_experts=False, compact_layers=False, max_bytes=None, object_key_prefix=None, object_store='mooncake', object_store_extra_config={}), kv_cache_dtype=fp8, device_config=xpu, structured_outputs_config=StructuredOutputsConfig(backend='auto', disable_any_whitespace=False, disable_additional_properties=False, reasoning_parser='qwen3', reasoning_parser_plugin='', enable_in_reasoning=False), observability_config=ObservabilityConfig(show_hidden_metrics_for_version=None, otlp_traces_endpoint=None, collect_detailed_traces=None, per_request_spec_decode_metrics='none', kv_cache_metrics=False, kv_cache_metrics_sample=0.01, custom_histogram_buckets=None, cudagraph_metrics=False, enable_layerwise_nvtx_tracing=False, enable_mfu_metrics=False, enable_mm_processor_stats=False, enable_logging_iteration_details=False, jit_monitor_mode='warn', jit_monitor_verbose=False), seed=0, served_model_name=/models/qwen3.8-27b-fp8, enable_prefix_caching=True, enable_chunked_prefill=True, pooler_config=None, compilation_config={'mode': <CompilationMode.NONE: 0>, 'debug_dump_path': None, 'cache_dir': '', 'compile_cache_save_format': 'binary', 'backend': 'inductor', 'custom_ops': ['+quant_fp8', 'all'], 'ir_enable_torch_wrap': False, 'splitting_ops': [], 'compile_mm_encoder': False, 'cudagraph_mm_encoder': False, 'encoder_cudagraph_token_budgets': [], 'encoder_cudagraph_max_token_budget': 5120, 'encoder_cudagraph_max_vision_items_per_batch': 0, 'encoder_cudagraph_max_frames_per_batch': None, 'cudagraph_decoder_replay': True, 'decoder_replay_cudagraph_capture_sizes': [], 'decoder_replay_trim_threshold': 768, 'compile_sizes': [], 'compile_ranges_endpoints': [2048], 'inductor_compile_config': {'enable_auto_functionalized_v2': False, 'combo_kernels': True, 'benchmark_combo_kernel': True}, 'inductor_passes': {}, 'cudagraph_mode': <CUDAGraphMode.FULL_AND_PIECEWISE: (2, 1)>, 'use_breakable_cudagraph': True, 'cudagraph_num_of_warmups': 1, 'cudagraph_capture_sizes': [1, 2, 3, 4, 5, 6, 8, 10, 12, 14, 16, 20, 24, 28, 32, 36, 40, 44, 48, 56, 64, 72, 80, 88, 96, 104, 112, 120, 128, 136, 144, 152, 160, 168, 176, 184, 192, 200, 208, 216, 224, 232, 240, 248, 256, 272, 288, 304, 320, 336, 352, 368, 384, 400, 416, 432, 448, 464, 480, 496, 512], 'prefill_cudagraph_capture_token_sizes': [1, 2, 4, 8, 16, 24, 32, 40, 48, 56, 64, 72, 80, 88, 96, 104, 112, 120, 128, 136, 144, 152, 160, 168, 176, 184, 192, 200, 208, 216, 224, 232, 240, 248, 256, 272, 288, 304, 320, 336, 352, 368, 384, 400, 416, 432, 448, 464, 480, 496, 512], 'max_prefill_cudagraph_capture_tokens': 512, 'decode_cudagraph_capture_request_sizes': [1, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30, 32, 34, 36, 38, 40, 42, 44, 46, 48, 50, 52, 54, 56, 58, 60, 62, 64], 'max_decode_cudagraph_capture_requests': 64, 'max_decode_cudagraph_capture_tokens': None, 'cudagraph_copy_inputs': False, 'cudagraph_specialize_lora': True, 'use_inductor_graph_partition': False, 'pass_config': {'fuse_norm_quant': True, 'fuse_act_quant': True, 'fuse_attn_quant': False, 'fuse_allreduce_rms': False, 'enable_qk_norm_rope_fusion': False, 'fuse_rope_kvcache_cat_mla': False, 'fuse_act_padding': False, 'fuse_mla_dual_rms_norm': None, 'fuse_rope_kvcache': None, 'fuse_qk_norm_rope_kvcache': False}, 'max_cudagraph_capture_size': 512, 'dynamic_shapes_config': {'type': <DynamicShapesType.BACKED: 'backed'>, 'evaluate_guards': False, 'assume_32_bit_indexing': False}, 'local_cache_dir': None, 'fast_moe_cold_start': False, 'static_all_moe_layers': []}, kernel_config=KernelConfig(ir_op_priority=IrOpPriorityConfig(rms_norm=['vllm_c', 'native'], fused_add_rms_norm=['vllm_c', 'native'], gelu_and_mul_sparse=['native'], rotary_embedding=['vllm_c', 'native'], rotary_embedding_query_only=['vllm_c', 'native']), enable_flashinfer_autotune=True, enable_flashinfer_mm_encoder_autotune=False, enable_rocm_segmented_attn_autotune=False, enable_rocm_aiter_gemm_warmup=False, enable_cutedsl_warmup=True, enable_jit_warmup=True, deepep_v2_do_expand=False, deepep_v2_do_cpu_sync=False, monokernel=False, amd_kernels=AmdKernelsConfig(enabled=True, serving_transient_gib=None, disabled_routes=[], indexer_max_ctx=0, prefill_warmup=True), moe_backend='auto', step5_attention_backend='native', sparse_indexer_topk_backend='auto', flashinfer_sparse_mla_kernel='auto', linear_backend='auto', linear_backend_per_quant=None, rdna_hybrid_w4a16_prefill_dequant='disable', b12x_moe_uncompressed_scales=False), 
+(EngineCore pid=683) ERROR 12-22 11:02:43 [dump_input.py:93] Dumping scheduler output for model execution: SchedulerOutput(scheduled_new_reqs=[], scheduled_cached_reqs=CachedRequestData(req_ids=['chatcmpl-66e047f9-6269c9ff'],new_token_ids_lens=[],new_block_ids=[None],num_computed_tokens=[251],num_output_tokens=[189]), num_scheduled_tokens={chatcmpl-66e047f9-6269c9ff: 4}, total_num_scheduled_tokens=4, scheduled_spec_decode_tokens={chatcmpl-66e047f9-6269c9ff: [-1, -1, -1]}, scheduled_encoder_inputs={}, finished_req_ids=[], free_encoder_mm_hashes=[], encoder_input_updates={}, iteration_details=IterationDetails(num_prefill_requests=0, num_prefill_tokens=0, num_decode_requests=1, num_decode_tokens=4, num_encoder_inputs=0, num_encoder_output_tokens=0, scheduled_workload=null), preempted_req_ids=[], has_structured_output_requests=false, has_structured_output_spec_decode=false, pending_structured_output_tokens=false, kv_connector_metadata=null, has_sync_kv_loads=false, has_pending_kv_transfers=false, kv_checksum_scheduled=null, aux_output_connector_metadata=null, ec_connector_metadata=null, new_block_ids_to_zero=null, kv_cache_block_copies=null, mamba_prefill_checkpoints=null, kv_connector_block_state=null, kv_checksums_to_send=null, num_spec_tokens_to_schedule=3, skip_drafts=false, encoder_cache_events=null, encoder_cache_epoch=0)
+(EngineCore pid=683) ERROR 12-22 11:02:43 [dump_input.py:95] Dumping scheduler stats: SchedulerStats(num_running_reqs=1, num_waiting_reqs=0, num_skipped_waiting_reqs=0, num_preempted_reqs=0, num_kv_fetch_reqs_by_stage={'waiting_to_start': 0, 'in_progress': 0, 'completed_waiting': 0}, step_counter=0, current_wave=0, kv_cache_usage=0.05179282868525892, iteration_records=[], queued_workload=None, engine_idle=None, prefix_cache_stats=PrefixCacheStats(reset=False, requests=0, queries=0, hits=0, preempted_requests=0, preempted_queries=0, preempted_hits=0, hits_by_source={}), connector_prefix_cache_stats=None, kv_cache_eviction_events=[], spec_decoding_stats=None, kv_connector_stats=None, ec_connector_stats=None, waiting_lora_adapters={}, running_lora_adapters={}, cudagraph_stats=None, perf_stats=None)
+(EngineCore pid=683) ERROR 12-22 11:02:43 [core.py:1813] EngineCore encountered a fatal error.
+(EngineCore pid=683) ERROR 12-22 11:02:43 [core.py:1813] Traceback (most recent call last):
+(EngineCore pid=683) ERROR 12-22 11:02:43 [core.py:1813]   File "/opt/venv/lib/python3.14/site-packages/vllm/v1/executor/multiproc_executor.py", line 568, in get_response
+(EngineCore pid=683) ERROR 12-22 11:02:43 [core.py:1813]     resp_call_id, status, result = mq.dequeue(
+(EngineCore pid=683) ERROR 12-22 11:02:43 [core.py:1813]                                    ~~~~~~~~~~^
+(EngineCore pid=683) ERROR 12-22 11:02:43 [core.py:1813]         timeout=dequeue_timeout
+(EngineCore pid=683) ERROR 12-22 11:02:43 [core.py:1813]         ^^^^^^^^^^^^^^^^^^^^^^^
+(EngineCore pid=683) ERROR 12-22 11:02:43 [core.py:1813]     )
+(EngineCore pid=683) ERROR 12-22 11:02:43 [core.py:1813]     ^
+(EngineCore pid=683) ERROR 12-22 11:02:43 [core.py:1813]   File "/opt/venv/lib/python3.14/site-packages/vllm/distributed/device_communicators/shm_broadcast.py", line 1036, in dequeue
+(EngineCore pid=683) ERROR 12-22 11:02:43 [core.py:1813]     with self.acquire_read(timeout, indefinite) as buf:
+(EngineCore pid=683) ERROR 12-22 11:02:43 [core.py:1813]          ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^
+(EngineCore pid=683) ERROR 12-22 11:02:43 [core.py:1813]   File "/usr/lib/python3.14/contextlib.py", line 141, in __enter__
+(EngineCore pid=683) ERROR 12-22 11:02:43 [core.py:1813]     return next(self.gen)
+(EngineCore pid=683) ERROR 12-22 11:02:43 [core.py:1813]   File "/opt/venv/lib/python3.14/site-packages/vllm/distributed/device_communicators/shm_broadcast.py", line 938, in acquire_read
+(EngineCore pid=683) ERROR 12-22 11:02:43 [core.py:1813]     if not self._wait_until_readable(metadata_buffer, read_timeout):
+(EngineCore pid=683) ERROR 12-22 11:02:43 [core.py:1813]            ~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+(EngineCore pid=683) ERROR 12-22 11:02:43 [core.py:1813]   File "/opt/venv/lib/python3.14/site-packages/vllm/distributed/device_communicators/shm_broadcast.py", line 873, in _wait_until_readable
+(EngineCore pid=683) ERROR 12-22 11:02:43 [core.py:1813]     self._spin_condition.wait(timeout_ms=read_timeout.timeout_ms())
+(EngineCore pid=683) ERROR 12-22 11:02:43 [core.py:1813]                                          ~~~~~~~~~~~~~~~~~~~~~~~^^
+(EngineCore pid=683) ERROR 12-22 11:02:43 [core.py:1813]   File "/opt/venv/lib/python3.14/site-packages/vllm/distributed/device_communicators/shm_broadcast.py", line 833, in timeout_ms
+(EngineCore pid=683) ERROR 12-22 11:02:43 [core.py:1813]     raise TimeoutError
+(EngineCore pid=683) ERROR 12-22 11:02:43 [core.py:1813] TimeoutError
+(EngineCore pid=683) ERROR 12-22 11:02:43 [core.py:1813] 
+(EngineCore pid=683) ERROR 12-22 11:02:43 [core.py:1813] The above exception was the direct cause of the following exception:
+(EngineCore pid=683) ERROR 12-22 11:02:43 [core.py:1813] 
+(EngineCore pid=683) ERROR 12-22 11:02:43 [core.py:1813] Traceback (most recent call last):
+(EngineCore pid=683) ERROR 12-22 11:02:43 [core.py:1813]   File "/opt/venv/lib/python3.14/site-packages/vllm/v1/engine/core.py", line 1797, in run_engine_core
+(EngineCore pid=683) ERROR 12-22 11:02:43 [core.py:1813]     engine_core.run_busy_loop()
+(EngineCore pid=683) ERROR 12-22 11:02:43 [core.py:1813]     ~~~~~~~~~~~~~~~~~~~~~~~~~^^
+(EngineCore pid=683) ERROR 12-22 11:02:43 [core.py:1813]   File "/opt/venv/lib/python3.14/site-packages/vllm/v1/fault_tolerance/engine_core_sentinel.py", line 608, in run_with_fault_tolerance
+(EngineCore pid=683) ERROR 12-22 11:02:43 [core.py:1813]     busy_loop_func(self)
+(EngineCore pid=683) ERROR 12-22 11:02:43 [core.py:1813]     ~~~~~~~~~~~~~~^^^^^^
+(EngineCore pid=683) ERROR 12-22 11:02:43 [core.py:1813]   File "/opt/venv/lib/python3.14/site-packages/vllm/v1/engine/core.py", line 1871, in run_busy_loop
+(EngineCore pid=683) ERROR 12-22 11:02:43 [core.py:1813]     self._process_engine_step()
+(EngineCore pid=683) ERROR 12-22 11:02:43 [core.py:1813]     ~~~~~~~~~~~~~~~~~~~~~~~~~^^
+(EngineCore pid=683) ERROR 12-22 11:02:43 [core.py:1813]   File "/opt/venv/lib/python3.14/site-packages/vllm/v1/engine/core.py", line 1953, in _process_engine_step
+(EngineCore pid=683) ERROR 12-22 11:02:43 [core.py:1813]     outputs, model_executed = self.step_fn()
+(EngineCore pid=683) ERROR 12-22 11:02:43 [core.py:1813]                               ~~~~~~~~~~~~^^
+(EngineCore pid=683) ERROR 12-22 11:02:43 [core.py:1813]   File "/opt/venv/lib/python3.14/site-packages/vllm/v1/engine/core.py", line 845, in step_with_batch_queue
+(EngineCore pid=683) ERROR 12-22 11:02:43 [core.py:1813]     model_output = self._wait_for_output(future)
+(EngineCore pid=683) ERROR 12-22 11:02:43 [core.py:1813]   File "/opt/venv/lib/python3.14/site-packages/vllm/v1/engine/core.py", line 743, in _wait_for_output
+(EngineCore pid=683) ERROR 12-22 11:02:43 [core.py:1813]     return future.result()
+(EngineCore pid=683) ERROR 12-22 11:02:43 [core.py:1813]            ~~~~~~~~~~~~~^^
+(EngineCore pid=683) ERROR 12-22 11:02:43 [core.py:1813]   File "/opt/venv/lib/python3.14/site-packages/vllm/v1/executor/multiproc_executor.py", line 118, in result
+(EngineCore pid=683) ERROR 12-22 11:02:43 [core.py:1813]     return super().result()
+(EngineCore pid=683) ERROR 12-22 11:02:43 [core.py:1813]            ~~~~~~~~~~~~~~^^
+(EngineCore pid=683) ERROR 12-22 11:02:43 [core.py:1813]   File "/usr/lib/python3.14/concurrent/futures/_base.py", line 447, in result
+(EngineCore pid=683) ERROR 12-22 11:02:43 [core.py:1813]     return self.__get_result()
+(EngineCore pid=683) ERROR 12-22 11:02:43 [core.py:1813]            ~~~~~~~~~~~~~~~~~^^
+(EngineCore pid=683) ERROR 12-22 11:02:43 [core.py:1813]   File "/usr/lib/python3.14/concurrent/futures/_base.py", line 396, in __get_result
+(EngineCore pid=683) ERROR 12-22 11:02:43 [core.py:1813]     raise self._exception
+(EngineCore pid=683) ERROR 12-22 11:02:43 [core.py:1813]   File "/opt/venv/lib/python3.14/site-packages/vllm/v1/executor/multiproc_executor.py", line 138, in _wait_for_response
+[0;36m(RustFrontend pid=684)[0m [33mWARNING[0m [90m12-22 11:02:43[0m [90m[transport.rs:759][0m received ENGINE_CORE_DEAD sentinel from engine
+(EngineCore pid=683) ERROR 12-22 11:02:43 [core.py:1813]     response = self.aggregate(self.get_response())
+(EngineCore pid=683) ERROR 12-22 11:02:43 [core.py:1813]                               ~~~~~~~~~~~~~~~~~^^
+(EngineCore pid=683) ERROR 12-22 11:02:43 [core.py:1813]   File "/opt/venv/lib/python3.14/site-packages/vllm/v1/executor/multiproc_executor.py", line 572, in get_response
+(EngineCore pid=683) ERROR 12-22 11:02:43 [core.py:1813]     raise TimeoutError(
+(EngineCore pid=683) ERROR 12-22 11:02:43 [core.py:1813]         f"RPC call to {method} timed out."
+(EngineCore pid=683) ERROR 12-22 11:02:43 [core.py:1813]     ) from e
+(EngineCore pid=683) ERROR 12-22 11:02:43 [core.py:1813] TimeoutError: RPC call to sample_tokens timed out.
+[0;36m(RustFrontend pid=684)[0m [33mWARNING[0m [90m12-22 11:02:43[0m [90m[imp.rs:702][0m output dispatcher exiting with error [3merror[0m[2m=[0mengine core reported fatal failure
+[0;36m(RustFrontend pid=684)[0m [32mINFO[0m [90m12-22 11:02:43[0m [90m[client.rs:1304][0m shutting down engine-core client
+[0;36m(RustFrontend pid=684)[0m [32mINFO[0m [90m12-22 11:02:43[0m [90m[client.rs:1326][0m engine-core client shut down
+(EngineCore pid=683) INFO 12-22 11:02:43 [multiproc_executor.py:659] [shutdown] Executor: waiting for worker exit count=2
+(Worker_TP0 pid=953) INFO 12-22 11:02:43 [multiproc_executor.py:1023] Parent process exited, terminating worker queues
+[0;36m(RustFrontend pid=684)[0m [31mERROR[0m [90m12-22 11:02:43[0m [90m[cmd/src/main.rs:153][0m process failed with error: LLM became permanently unhealthy
+(MainProcess pid=1) ERROR 12-22 11:02:43 [utils.py:724] Exception occurred while running API servers: Process RustFrontend (PID: 684) died with exit code 1
+(MainProcess pid=1) ERROR 12-22 11:02:43 [utils.py:724] Traceback (most recent call last):
+(MainProcess pid=1) ERROR 12-22 11:02:43 [utils.py:724]   File "/opt/venv/lib/python3.14/site-packages/vllm/v1/utils.py", line 711, in wait_for_completion_or_failure
+(MainProcess pid=1) ERROR 12-22 11:02:43 [utils.py:724]     raise RuntimeError(
+(MainProcess pid=1) ERROR 12-22 11:02:43 [utils.py:724]     ...<2 lines>...
+(MainProcess pid=1) ERROR 12-22 11:02:43 [utils.py:724]     )
+(MainProcess pid=1) ERROR 12-22 11:02:43 [utils.py:724] RuntimeError: Process RustFrontend (PID: 684) died with exit code 1
+(MainProcess pid=1) INFO 12-22 11:02:43 [utils.py:753] [shutdown] Process manager: send sigterm to process EngineCore
+Traceback (most recent call last):
+  File "/opt/venv/bin/vllm", line 10, in <module>
+    sys.exit(main())
+             ~~~~^^
+  File "/opt/venv/lib/python3.14/site-packages/vllm/entrypoints/cli/main.py", line 117, in main
+    args.dispatch_function(args)
+    ~~~~~~~~~~~~~~~~~~~~~~^^^^^^
+  File "/opt/venv/lib/python3.14/site-packages/vllm/entrypoints/cli/serve.py", line 167, in cmd
+    run_multi_api_server(args)
+    ~~~~~~~~~~~~~~~~~~~~^^^^^^
+  File "/opt/venv/lib/python3.14/site-packages/vllm/entrypoints/cli/serve.py", line 428, in run_multi_api_server
+    wait_for_completion_or_failure(
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        api_server_manager=api_server_manager,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        engine_manager=local_engine_manager,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        coordinator=coordinator,
+        ^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/opt/venv/lib/python3.14/site-packages/vllm/v1/utils.py", line 711, in wait_for_completion_or_failure
+    raise RuntimeError(
+    ...<2 lines>...
+    )
+RuntimeError: Process RustFrontend (PID: 684) died with exit code 1
+== serve.log END
+rc=0
