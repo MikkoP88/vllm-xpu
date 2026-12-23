@@ -469,3 +469,10 @@ def test_uva_pool_kernel_copy_to_gpu_inflight():
         for event, snapshot, expected in pending:
             event.synchronize()
             torch.testing.assert_close(snapshot.cpu(), expected, rtol=0, atol=0)
+
+
+def test_speculator_uses_upstream_envs_module():
+    from vllm import envs
+    from vllm.v1.worker.gpu.spec_decode import speculator
+
+    assert speculator.envs is envs
