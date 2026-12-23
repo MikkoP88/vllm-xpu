@@ -17,8 +17,6 @@ a6917bc5b256b39792b8f0824bce019886b4a854436647dd9cdb59295a0c263e *./build/build.
 782475149af0dab838e1e5e6ebccad83dea9a3b4d9c59cf4776e7f0ad508a52d *./launch1/image.txt
 d06660b922cb1107aad4d9f3a8b6770f546bdfd11efdf2568cb11eba37113ad5 *./launch1/launch.txt
 c11e3f4837efde2441e23a7b9da02131f53bf59fddeb7147c4ab81afe400460f *./launch1/leg/close/completions_http_code.txt
-e4da6b9da1855d02e7049404901e348bdfc6250d055c34fed06d6679195146c8 *./launch1/leg/close/completions_request.json
-f66af12ba0f2acef04fabb4b25d5d9c6ac67d7a50172a9a6f625356534e61726 *./launch1/leg/close/completions_response.json
 6942b17860bb2419ffb9a94480421c5e9f65501cab3545577e162a986e02f7ac *./launch1/leg/close/restore.log
 9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa *./launch1/leg/close/restore_rc.txt
 fe4dea19c8296469fd6fb8881fba72d4bc51319c2dc4ac96e5fe015ab9c8bfd5 *./launch1/leg/preflight/disk.txt
@@ -50,8 +48,6 @@ dc6edae3c11761561a55e70b2a8f809afdd09b6b900f93b2a73ee9d0fec6c6bf *./launch1/runn
 ce682d4e0d0a9a702f8c7235a6c7cbc94b96d159084e17cab833fbdee5759063 *./launch2/leg/allreduce-probe/probe.log
 9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa *./launch2/leg/allreduce-probe/rc.txt
 c11e3f4837efde2441e23a7b9da02131f53bf59fddeb7147c4ab81afe400460f *./launch2/leg/close/completions_http_code.txt
-e4da6b9da1855d02e7049404901e348bdfc6250d055c34fed06d6679195146c8 *./launch2/leg/close/completions_request.json
-3e10910cd4e9bb3337f92aa9a3a7eff6d7eef0c7bd0a6e1ba4d365cde405ca05 *./launch2/leg/close/completions_response.json
 d3bb9afddb575d850238d885a5da9b123ad6fd2bb8c18ea114cd58e88ca9f987 *./launch2/leg/close/restore.log
 9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa *./launch2/leg/close/restore_rc.txt
 f2951b7951a3d6eb99612780e7b88f49874bf1099b5db396dfd545c3076cc40a *./launch2/leg/gemma-4-31b_tp2_gmu0.9/container_id.txt
@@ -107,8 +103,6 @@ bb5964f5a098397caeb4472c5b611be9b1d425fdb8d833ac81cfdee42b54b228 *./leg3/launch.
 9355f9cf8810d9938b9cdce1a90c567cc51d4d7d73f54fd7953aa2c454c6bd33 *./leg3/leg/allreduce-probe/probe.log
 9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa *./leg3/leg/allreduce-probe/rc.txt
 c11e3f4837efde2441e23a7b9da02131f53bf59fddeb7147c4ab81afe400460f *./leg3/leg/close/completions_http_code.txt
-e4da6b9da1855d02e7049404901e348bdfc6250d055c34fed06d6679195146c8 *./leg3/leg/close/completions_request.json
-969b953cd7ec3cc1809d0cdeb5ab1bcd34ccc4bd833b320bcae60e67cb9e93be *./leg3/leg/close/completions_response.json
 c7415934174451083ba910fdcbb2ef6224984c11cbf9548129671588e15fee88 *./leg3/leg/close/restore.log
 9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa *./leg3/leg/close/restore_rc.txt
 14f4be689979c1fe000eb8697fbb1b627e2edb0e6a82e45813ca6aade428a496 *./leg3/leg/gemma-4-31b_tp2_gmu0.9/container_id.txt
@@ -164,8 +158,6 @@ e5f0e74b5552124ac6a60f5827eabedef61858bb9e7ad4c08596f7d9562c72f2 *./leg4/commit.
 429cb127945e99ffe0f21af9186fad3c63393f3863bdd55c830d2afdaa13bbe9 *./leg4/leg/allreduce-probe/probe.log
 9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa *./leg4/leg/allreduce-probe/rc.txt
 c11e3f4837efde2441e23a7b9da02131f53bf59fddeb7147c4ab81afe400460f *./leg4/leg/close/completions_http_code.txt
-e4da6b9da1855d02e7049404901e348bdfc6250d055c34fed06d6679195146c8 *./leg4/leg/close/completions_request.json
-7155de753efcf3c62a70586161802dda2eba63101dea448f2ee5578eacafb451 *./leg4/leg/close/completions_response.json
 da3548d1e3ac91aca9d553ce131d322d3ccec26d806ff51e8b7aaf53d0d087f7 *./leg4/leg/close/restore.log
 9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa *./leg4/leg/close/restore_rc.txt
 e2473ce4ddc93224bacb87788ed4b357338ba09b1ce89766e37668f4d6c314c2 *./leg4/leg/gemma-4-31b_tp2_onlinefp8/boot_seconds.txt
@@ -267,8 +259,6 @@ de3feafddc3188c7e826a561ad173c4ecafddca788cfeb618558cf14f87f336e *./leg5/commit.
 95c695daeee6e8bb90380f82310b452b5fd430798815b75813af3f744ca22161 *./leg5/leg/allreduce-probe/probe.log
 9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa *./leg5/leg/allreduce-probe/rc.txt
 c11e3f4837efde2441e23a7b9da02131f53bf59fddeb7147c4ab81afe400460f *./leg5/leg/close/completions_http_code.txt
-e4da6b9da1855d02e7049404901e348bdfc6250d055c34fed06d6679195146c8 *./leg5/leg/close/completions_request.json
-f8a382c3fc5b622be97f92ba068eaf90330579a0dd2669bdd463443ae011632f *./leg5/leg/close/completions_response.json
 cbb0b3c9a785809adb6179d8dac2287e74bf7ea91deae4dc85a6831fd6fd06a8 *./leg5/leg/close/restore.log
 9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa *./leg5/leg/close/restore_rc.txt
 87574c1abffa14d93d932b1f75f4360b83c6d1ccf3e514c6ca4de4081a9fbd31 *./leg5/leg/gemma-4-31b_tp2_onlinefp8/boot_seconds.txt

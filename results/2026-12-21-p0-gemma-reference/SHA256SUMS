@@ -1,4 +1,4 @@
-7230602da8f6f9832592ea4f21f1a8d9f6575e56bc1b749d06873cbfb1052f88 *./VERDICT.md
+f64df8e07c90aa237be332a953796dce02dd6e15822d18a1482e15eb938b1bfd *./VERDICT.md
 9d9899f882a3982477a04384b773c0f7b24d3f5387ce702e29c0c5ced8166f12 *./leg6/close/restore.log
 4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865 *./leg6/close/restore_rc.txt
 8168e7369a76324b5f013872c14caa494efbdaaa49a55e0b497b66fca001466c *./leg6/commit.txt
@@ -449,7 +449,6 @@ e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 *./restore-evid
 8d890d3e7a4b961bb99f0c75ffa14f6de533eba3997f02d7f082bd22524eec0a *./restore-evidence/kernel.txt
 25bb119f0bc2e3c997a1e3f5e862dc0d94700f3d8e338a6575dcf13523dd5abd *./restore-evidence/pyspy_after_fail.txt
 e9f63dd32590f1594692eeedea895af5d4159a072fc995376705f5b0e0ab9085 *./restore-evidence/pyspy_after_fail_2.txt
-8eeecf04c0db1a608d2e48e78722abf99ddcdd90192bf4020b49a056ae8f4a3a *./restore-evidence/remedy_identity.json
 8de8a207b633b3f04fc5426381821ecc238e0f6e16db8f8414d457cd62099401 *./restore-evidence/remedy_kernel_after.txt
 4f045f74a94bf97cae1fc8b357768fb4823210e044aa7c97b9dfc0620c60ebe5 *./restore-evidence/remedy_recipe.log
 2be11e489fa1af04016259196b3a02da59be69e257d5781543ca59fb642465a6 *./restore-evidence/window.txt

@@ -244,14 +244,17 @@ guard firing at 241 s as before, the serve launched at 12:01:12Z,
 health at 12:05:45Z (273 s after the launch), a real
 generation (`Helsinki, which is also the country's`, finish length),
 `RESTORE_FINAL rc=0` at 12:05:51Z. The
-identity after it is `qwen3.8-flashnext` (max model length 32768). The
+identity read after it (the host's reference model of the time; its
+record was removed under D-27, see
+`results/2026-12-23-d27-predecessor-reference-removal/VERDICT.md`). The
 kernel log, read at 12:06Z, holds no reset line after the third
 (`results/2026-12-21-p0-gemma-reference/restore-evidence/remedy_kernel_after.txt`: the eight lines and the read's
 own anchor, which maps the third to the same second as the leg window's)
 — the boot was clean in the kernel's own record, though the recipe's
 census, `n=0` again over the same blind window, could not have told.
-The record is `results/2026-12-21-p0-gemma-reference/restore-evidence/remedy_recipe.log`, `remedy_identity.json`
-and `remedy_kernel_after.txt`. The incumbent was back before this bank
+The record is `results/2026-12-21-p0-gemma-reference/restore-evidence/remedy_recipe.log`
+and `remedy_kernel_after.txt` (the identity read's file was removed
+under D-27; its digest is in the removal record named above). The incumbent was back before this bank
 was written; the leg's own record above is as the leg left it.
 
 ## What follows
@@ -293,7 +296,7 @@ with every defect arm seen. The logs are in `twin/`.
   recipe's own census files (`kernel.txt`, `counts.txt`, `dmesg_new.txt`,
   `cleanup*.txt`, `host_view_dirs_before.txt`), the second capture
   (`pyspy_after_fail_2.txt`) — and the remedy's record (`remedy_recipe.log`,
-  `remedy_identity.json`, `remedy_kernel_after.txt`).
+  `remedy_kernel_after.txt`; the identity read's file was removed under D-27).
 - `SHA256SUMS`: every file of the bank, written last, no self-line.
 - The masks this bank's bytes passed: the redaction note beside it,
   `results/REDACTION-2026-12-21-p0-gemma-reference.md`.

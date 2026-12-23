@@ -1,7 +1,5 @@
 a6f2a0f24ce2899add6cb1b71334ce0356019a23bf4f97c485c3d10b6fc88581 *./host-manifest.md5
 c11e3f4837efde2441e23a7b9da02131f53bf59fddeb7147c4ab81afe400460f *./launch1/close/completions_http_code.txt
-e4da6b9da1855d02e7049404901e348bdfc6250d055c34fed06d6679195146c8 *./launch1/close/completions_request.json
-7a7e6aedb6912664a768147b78ac26bd5f230da9685852cbd110d694afa0f93c *./launch1/close/completions_response.json
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 *./launch1/close/kernel_events.txt
 e566f2bec5880a9e6269a626737a0f5d66d8345056a215efa284ac976983fa64 *./launch1/close/restore.log
 9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa *./launch1/close/restore_rc.txt
@@ -47,4 +45,4 @@ bacc1df4dca7865f7122c8efcce78b05eac3315b54d0e84429f7a08fa3623f52 *./launch1/time
 9363da9cb5c6aab255425f1025e163568cb92b796743ee613c8c2872bc19a30b *./twin/green1.log
 9363da9cb5c6aab255425f1025e163568cb92b796743ee613c8c2872bc19a30b *./twin/green2.log
 c9616ea1d6a15f77013ef91941dd295dfddaa74f7b2cc053749a3081e41e3634 *./twin/runner_sha256.txt
-7db0933831c8bde67a96f9d35b5113d688d04b8034501a5a91adfe003429c526 *./VERDICT.md
+1505eb3b3710de1065fdeff2e92e6937929219f54c2880b7c708678cbd70e8ad *./VERDICT.md

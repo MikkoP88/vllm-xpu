@@ -1,5 +1,5 @@
 646e3fe5e9e8e09b3c4a33b54affad7d9f755b9d976c223d9fd5311f34dc320b *./VERDICT.md
-e286da64e6b102766bbc0103d0262f97b4f38f6fe1e856cf66163f03dba80ba9 *./host-model-census.txt
+54e7fd24078280b26cdd515103c6ddd7c2b23c69d14d7ab2c5c26894f2170011 *./host-model-census.txt
 4d807de686a4b602f7a4d1c60fb1228a2090a8c38bc6bd03ca87936adccba585 *./leg1-refused/commit.txt
 ef853f039482a8150113cb9ca8e9e8ad7398ea150a48cd693ab6741a1ba61baf *./leg1-refused/preflight/bench_client_help.txt
 d381e4233ed0e6833f1b701c03eed328c734b2a743ff00bed3b9f9645ff3853e *./leg1-refused/preflight/docker_version.txt
@@ -22,8 +22,6 @@ d68da971976d43f211cabff9e02772800deb8e625d67a66a9767b677637b8e32 *./leg2-refused
 33152b32fff0dfc75e91baf997563646b7468d9f4722774a8f9b924ea0fe70a6 *./leg2-refused/runner_sha256.txt
 49d2a1101840441c14b0dc823368d4c5c7f59197a9b01950d3027a0fbd1b54ee *./leg2-refused/stdout.log
 c11e3f4837efde2441e23a7b9da02131f53bf59fddeb7147c4ab81afe400460f *./leg3/close/completions_http_code.txt
-e4da6b9da1855d02e7049404901e348bdfc6250d055c34fed06d6679195146c8 *./leg3/close/completions_request.json
-8c85204ba2fee1d2d8ec661978197422ebcbeca3b8076c79c7f89c7d11c71134 *./leg3/close/completions_response.json
 254d0dedb1c79457ffa0b8d2618a356d06bd746488b2b14e8c83ce974f94def3 *./leg3/close/restore.log
 9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa *./leg3/close/restore_rc.txt
 8961c36c7103dfe0a25128afa02a63cbdfb7722a4cd9271887895e36278f7df4 *./leg3/commit.txt
@@ -507,8 +505,6 @@ b0b688548920482b15ed1e6397ac05786805923d4b7f984fc3fefb152fb42736 *./leg3/qwen4-3
 5402230878a4ffd7563da5c036be006134517aa2ea42cf13a91050dacbcf39df *./leg3/stdout.log
 811e3e9a80bd047d22e9277ca5b4047fd39602302e11ef6fdc575c5a4847b139 *./leg3/timeline.txt
 c11e3f4837efde2441e23a7b9da02131f53bf59fddeb7147c4ab81afe400460f *./leg4/close/completions_http_code.txt
-e4da6b9da1855d02e7049404901e348bdfc6250d055c34fed06d6679195146c8 *./leg4/close/completions_request.json
-3d831cc5e01095274fba342fd0f720dcab7acc916fe78bc951dfaa09348d7939 *./leg4/close/completions_response.json
 f12bcf4a4c0311828b3022acd536814fc4e62cb4489263d5fab100f5188c55c8 *./leg4/close/restore.log
 9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa *./leg4/close/restore_rc.txt
 ca50e41441244e29e703cbf61178197c87e0a88bb9659d2d3d6db562557c2888 *./leg4/commit.txt

@@ -172,7 +172,8 @@ health at 04:45:09Z, a generation (`Helsinki, which is also the country's`,
 finish length), `RESTORE_FINAL rc=0`. The runner's own kernel window is the
 stamped one: `KERNEL_EVENTS_OK window=0 before=31 after=31 start=1524767705081 end=1525110587163 reboot=0`.
 The close's generation on the restored engine: HTTP 200, the same
-`Helsinki` completion (see `results/2026-12-23-p2-memcpy-probe/launch1/close/completions_response.json`).
+`Helsinki` completion (its response file was removed under D-27, see
+`results/2026-12-23-d27-predecessor-reference-removal/VERDICT.md`).
 
 ## What it means for the plan
 

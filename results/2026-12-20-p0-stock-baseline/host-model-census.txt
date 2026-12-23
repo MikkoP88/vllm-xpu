@@ -7,9 +7,6 @@ drwxr-xr-x 29 root root  4096 2026-12-07 20:10 ..
 drwxr-xr-x  2 root root  4096 2026-09-10 12:45 dflash2
 lrwxrwxrwx  1 root root    14 2026-08-27 17:15 drafter -> drafter-fp8-v5
 drwxr-xr-x  3 root root  4096 2026-08-20 17:59 drafter-fp8-v5
-drwxr-xr-x  3 root root 12288 2026-10-13 05:25 flash-next-fp8
-drwxr-xr-x  4 root root  4096 2026-10-18 19:30 flash-next-mxfp4-gptq
-drwxr-xr-x  4 root root  4096 2026-10-23 06:32 flash-next-mxfp4-gptq-plefix
 drwxr-xr-x  3 root root  4096 2026-11-06 12:50 gemma4-31b
 drwxr-xr-x  4 root root  4096 2026-11-27 19:15 gemma4-31b-it
 drwxr-xr-x  3 root root  4096 2026-11-06 13:54 gemma4-31b-mxfp8fp8kv
