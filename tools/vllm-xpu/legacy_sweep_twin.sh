@@ -30,6 +30,9 @@
 #                    hit alone
 #   NEG_SERIES       the name on a line added to an upstream file: exit 1
 #   NEG_COMPOUND     a compound predecessor name: exit 1
+#   NEG_D27_NAME     the predecessor's reference model as a whole name (D-27): exit 1
+#   NEG_D27_PLE      its derivative suffix as a whole name (D-27): exit 1
+#   NEG_D27_COMPOUND its hyphenated name as a compound (D-27): exit 1
 #   NEG_LEGCODE      a predecessor leg code: exit 1
 #   NO_TAG           no release tag reachable from HEAD: exit 2
 #   NO_ALLOW         the allow file missing: exit 2
@@ -63,6 +66,12 @@ HOSTIMG=w
 HOSTIMG="${HOSTIMG}14"   # another token of the list
 COMPOUND=esimd_
 COMPOUND="${COMPOUND}fa"   # a compound of the list
+D27NAME=flash
+D27NAME="${D27NAME}next"   # the reference model's name (D-27), a token of the list
+D27PLE=ple
+D27PLE="${D27PLE}fix"      # its derivative suffix, a token of the list
+D27COMPOUND=flash-
+D27COMPOUND="${D27COMPOUND}next"   # its hyphenated name, a compound of the list
 LEG=r
 LEG="${LEG}417"   # a leg-code shape
 ok=0
@@ -238,6 +247,29 @@ commit_doc "ported from $COMPOUND"
 run
 expect NEG_COMPOUND 1 \
   "docs/xpu/README.md:1: $COMPOUND" \
+  "legacy_sweep: 2 hit(s) -- rename, or record provenance in the registry; do not push."
+
+# NEG_D27_NAME / NEG_D27_PLE / NEG_D27_COMPOUND: the reference model's names
+# (D-27) hit as a token, a token, and a compound.
+mk_repo
+commit_doc "served from $D27NAME"
+run
+expect NEG_D27_NAME 1 \
+  "docs/xpu/README.md:1: $D27NAME" \
+  "legacy_sweep: 2 hit(s) -- rename, or record provenance in the registry; do not push."
+
+mk_repo
+commit_doc "the $D27PLE recipe"
+run
+expect NEG_D27_PLE 1 \
+  "docs/xpu/README.md:1: $D27PLE" \
+  "legacy_sweep: 2 hit(s) -- rename, or record provenance in the registry; do not push."
+
+mk_repo
+commit_doc "the $D27COMPOUND lane"
+run
+expect NEG_D27_COMPOUND 1 \
+  "docs/xpu/README.md:1: $D27COMPOUND" \
   "legacy_sweep: 2 hit(s) -- rename, or record provenance in the registry; do not push."
 
 mk_repo
