@@ -72,6 +72,7 @@ steps:
   source_file_dependencies:
     - tests/kernels/core/test_uva.py
     - vllm/utils/torch_utils.py
+    - vllm/v1/worker/gpu/buffer_utils.py
   commands:
     - >-
       bash .buildkite/scripts/hardware_ci/run-intel-test.sh

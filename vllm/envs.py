@@ -362,6 +362,7 @@ if TYPE_CHECKING:
     VLLM_XPU_SUPPORT_FP8_QUERY: bool | None = None
     VLLM_XPU_USE_SAMPLER_KERNEL: bool = True
     VLLM_XPU_INC_WNA16_BACKEND: Literal["auto", "ark", "w4a16", "w4a8"] = "auto"
+    VLLM_XPU_UVA_KERNEL_COPY: bool = False
     VLLM_LORA_ENABLE_DUAL_STREAM: bool = False
     VLLM_GPU_NIC_PCIE_MAPPING: str = ""
     VLLM_NIC_SELECTION_VARS: str = ""
@@ -2492,6 +2493,15 @@ environment_variables: dict[str, Callable[[], Any]] = {
     # Which one is fastest is device-dependent, so this is left as an opt-in.
     "VLLM_XPU_INC_WNA16_BACKEND": env_with_choices(
         "VLLM_XPU_INC_WNA16_BACKEND", "auto", ["auto", "ark", "w4a16", "w4a8"]
+    ),
+    # Issue the per-step host-to-device input copies (the idx mapping,
+    # cu_num_logits and query_start_loc of prepare_inputs, and the draft
+    # temperature and seeds) as kernel launches over UVA views instead of
+    # copy commands. On XPU a copy command that touches host memory drains
+    # the device queue before it returns, so the step waits for the work
+    # already queued; a kernel launch over the same memory returns at once.
+    "VLLM_XPU_UVA_KERNEL_COPY": lambda: bool(
+        int(os.getenv("VLLM_XPU_UVA_KERNEL_COPY", "0"))
     ),
     # Enable simple KV offload.
     "VLLM_USE_SIMPLE_KV_OFFLOAD": lambda: bool(
