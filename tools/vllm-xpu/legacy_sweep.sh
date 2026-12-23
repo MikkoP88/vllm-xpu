@@ -24,8 +24,10 @@ set -uo pipefail
 cd "$(git rev-parse --show-toplevel)" || exit 2
 
 ALLOW=tools/vllm-xpu/legacy_sweep.allow
-TOKENS="arc gaudi iexp iexperimental radiance tccl tcclaviger w14 lmcint"
-COMPOUNDS="vllm-arc vllm_gaudi esimd_fa iexp_host_view"
+# D-27 (2026-12-23): the predecessor's reference model and its derivative
+# suffix are tokens; its hyphenated name is a compound.
+TOKENS="arc gaudi iexp iexperimental radiance tccl tcclaviger w14 lmcint flashnext plefix"
+COMPOUNDS="vllm-arc vllm_gaudi esimd_fa iexp_host_view flash-next"
 FORK_PATHS=(docs/xpu tools/vllm-xpu results patches)
 RECORDING=(docs/xpu/registry docs/xpu/naming.md docs/xpu/directives.md tools/vllm-xpu/legacy_sweep.sh)
 
