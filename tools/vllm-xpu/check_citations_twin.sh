@@ -41,6 +41,8 @@
 #   NEG_ALLOW_OTHER  the allow file is per token
 #   POS_TAGLINE      a line that fits only at a release tag named on the line
 #   NEG_TAGLINE      the same when the named tag does not hold it either
+#   NEG_TAGLINE_NOTAG  the same when the version named on the line is not a
+#                    repository tag: the line error stands, never "did not run"
 #   POS_PREDCOL      a provenance column is not scanned
 #   NEG_PREDCOL      the same cell under another header is scanned
 #   POS_ABSENT       an allowed absence holds
@@ -308,6 +310,17 @@ EOF
 run --tag "$T"
 expect NEG_TAGLINE 1 \
   "ERROR docs/xpu/doc.md:3: lines: vllm/config/cache.py:250 is beyond the end (120 lines) at v0.0.1"
+
+# NEG_TAGLINE_NOTAG: a version token that is not a repository tag beside a
+# line beyond the end; the finding is the line, never a git failure.
+mk_repo
+doc <<'EOF'
+`vllm/config/cache.py:150` at `v0.9.9` (the kernels package).
+EOF
+run --tag "$T"
+expect NEG_TAGLINE_NOTAG 1 \
+  "ERROR docs/xpu/doc.md:3: lines: vllm/config/cache.py:150 is beyond the end (120 lines) at v0.0.1" \
+  "!a git command failed"
 
 # POS_PREDCOL: the second column sits under a header naming the predecessor.
 mk_repo
