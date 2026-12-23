@@ -1,0 +1,1 @@
+r1 code=200 prompt_tokens=32768 completion_tokens=1 seconds=14.108

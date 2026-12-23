@@ -41,3 +41,8 @@ results/.*/graph-probe/xpu_graph_replay_probe\.json	Intel\(R\) [A]rc\(TM\) Pro	t
 # All 20 decompressed traces were censused for the known predecessor names
 # and contain none; only those expressions are allowed on those files.
 results/2026-12-22-p2-serving-trace/launch2/.*/traces/.*\.pt\.trace\.json\.gz	[Aa][Rr][Cc]|[Ww]14|[RrPp][0-9][0-9][0-9]?[A-Za-z]?	gzip trace bytes; a binary-fragment false positive, not a predecessor name
+# The P2.2 launch-3 bank carries the same gzip-compressed profiler traces
+# under launch3/: its own decompressed census (all 20 traces) found only the
+# device name in torch's deviceProperties census and no leg-code shape;
+# the same two expressions are allowed on those files, scoped to launch3/.
+results/2026-12-22-p2-serving-trace/launch3/.*/traces/.*\.pt\.trace\.json\.gz	[Aa][Rr][Cc]|[Ww]14|[RrPp][0-9][0-9][0-9]?[A-Za-z]?	gzip trace bytes; a binary-fragment false positive, not a predecessor name

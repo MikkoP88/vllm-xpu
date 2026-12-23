@@ -1,0 +1,1 @@
+b26b45647a346ff08f1fd48a78255113dae8db112f7a6a65b49d24ecf758a2ea  /root/vllm-xpu/tools/vllm-xpu/run_serving_trace.sh
