@@ -1,7 +1,5 @@
 164aa6635ea78476703723e66e5ebe00b4f8c50a4079d741b3dc49b1eb577d4f *./VERDICT.md
 c11e3f4837efde2441e23a7b9da02131f53bf59fddeb7147c4ab81afe400460f *./leg5/close/completions_http_code.txt
-e4da6b9da1855d02e7049404901e348bdfc6250d055c34fed06d6679195146c8 *./leg5/close/completions_request.json
-0ff9f0f93f59aa1860277b9219a7e73283e59dc50fb2981433d3cc2bf756884c *./leg5/close/completions_response.json
 7f0059de622aa93c52ae9deef76fd8477992e6a8702220823b4f134910eb4bef *./leg5/close/restore.log
 9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa *./leg5/close/restore_rc.txt
 d4a3c2d4681b921e314f06b853322ee7125a56b014e2f5407b3d90d5af4275bc *./leg5/commit.txt
