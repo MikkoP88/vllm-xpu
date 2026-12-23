@@ -1,0 +1,30 @@
+GPU_COUNT_OK n=2
+REFERENCE_IDENTITY_OK
+PREFLIGHT_OK
+REFERENCE_STOP_OK
+QUIESCE_MEMCPY_PROBE_OK
+MEMCPY_PROBE_OK env=default rc=0 cells=77
+MEMCPY_PROBE_RECORD_OK env=default keys=412
+MEMCPY_PROBE_LINES_OK env=default cells=77
+XPU_MEMCPY_CLASS env=default h2d_64B=blocks h2d_64K=blocks h2d_64K8=returns h2d_1M=returns pageable_64B=blocks sync_64B=blocks to_64B=blocks uva_64B=blocks uva_64K=blocks dev_64B=returns kernel_uva_64B=returns kernel_uva_64K=returns kernel_dev_64B=returns noncontig_uva_64B=returns noncontig_h2d_64B=blocks eager_64B=inconclusive graph_drain_us=20464.1 graph_launch_us=54.3 eager_drain_us=15139.3 eager_launch_us=8769.8
+XPU_MEMCPY_CENSUS env=default 2.15.0+xpu git=d0f2af8b66b2 driver=1.17.39395+16 kernels=0.1.18 sycl_rt=2026.1.2 ur=2026.1.2 icc=unset copy_engine=unset
+MEMCPY_PROBE_OK env=icc0 rc=0 cells=77
+MEMCPY_PROBE_RECORD_OK env=icc0 keys=412
+MEMCPY_PROBE_LINES_OK env=icc0 cells=77
+XPU_MEMCPY_CLASS env=icc0 h2d_64B=blocks h2d_64K=blocks h2d_64K8=returns h2d_1M=returns pageable_64B=blocks sync_64B=blocks to_64B=blocks uva_64B=blocks uva_64K=blocks dev_64B=returns kernel_uva_64B=returns kernel_uva_64K=returns kernel_dev_64B=returns noncontig_uva_64B=returns noncontig_h2d_64B=blocks eager_64B=inconclusive graph_drain_us=20420.0 graph_launch_us=33.7 eager_drain_us=15023.6 eager_launch_us=7276.2
+XPU_MEMCPY_CENSUS env=icc0 2.15.0+xpu git=d0f2af8b66b2 driver=1.17.39395+16 kernels=0.1.18 sycl_rt=2026.1.2 ur=2026.1.2 icc=0 copy_engine=unset
+MEMCPY_PROBE_OK env=ce1 rc=0 cells=77
+MEMCPY_PROBE_RECORD_OK env=ce1 keys=412
+MEMCPY_PROBE_LINES_OK env=ce1 cells=77
+XPU_MEMCPY_CLASS env=ce1 h2d_64B=blocks h2d_64K=blocks h2d_64K8=returns h2d_1M=returns pageable_64B=blocks sync_64B=blocks to_64B=blocks uva_64B=blocks uva_64K=blocks dev_64B=returns kernel_uva_64B=returns kernel_uva_64K=returns kernel_dev_64B=returns noncontig_uva_64B=returns noncontig_h2d_64B=blocks eager_64B=inconclusive graph_drain_us=19512.1 graph_launch_us=29.7 eager_drain_us=15012.6 eager_launch_us=8749.9
+XPU_MEMCPY_CENSUS env=ce1 2.15.0+xpu git=d0f2af8b66b2 driver=1.17.39395+16 kernels=0.1.18 sycl_rt=2026.1.2 ur=2026.1.2 icc=unset copy_engine=1
+MEMCPY_PROBE_OK env=ce0 rc=0 cells=77
+MEMCPY_PROBE_RECORD_OK env=ce0 keys=412
+MEMCPY_PROBE_LINES_OK env=ce0 cells=77
+XPU_MEMCPY_CLASS env=ce0 h2d_64B=blocks h2d_64K=blocks h2d_64K8=returns h2d_1M=returns pageable_64B=blocks sync_64B=blocks to_64B=blocks uva_64B=blocks uva_64K=blocks dev_64B=returns kernel_uva_64B=returns kernel_uva_64K=returns kernel_dev_64B=returns noncontig_uva_64B=returns noncontig_h2d_64B=blocks eager_64B=inconclusive graph_drain_us=20431.3 graph_launch_us=29.9 eager_drain_us=15010.8 eager_launch_us=7265.8
+XPU_MEMCPY_CENSUS env=ce0 2.15.0+xpu git=d0f2af8b66b2 driver=1.17.39395+16 kernels=0.1.18 sycl_rt=2026.1.2 ur=2026.1.2 icc=unset copy_engine=0
+KERNEL_EVENTS_OK window=0 before=31 after=31 start=1524767705081 end=1525110587163 reboot=0
+QUIESCE_CLOSE_OK
+REFERENCE_RESTORED_OK
+REFERENCE_GENERATION_OK n_ok=1
+RUNNER_SUMMARY ok=21 fail=0
