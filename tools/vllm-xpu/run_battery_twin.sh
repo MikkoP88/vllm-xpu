@@ -29,6 +29,9 @@
 #                      censused, and stops; the rate lanes are green; the
 #                      reference engine is restored: the exact bytes
 #   POS_DETERMINISTIC  a second POS_GREEN run prints the same bytes
+#   POS_ENGINE_ENV     the on/off knob's extra engine environment reaches
+#                      every boot's container line and the posture record,
+#                      after the posture's own entries, in the order given
 #   POS_GREEN_STATE    the close leaves no fork container, the reference up
 #   POS_GREEN_MOUNT    every engine's container line mounts the model root
 #   POS_GREEN_ARGS     every posture is served with the arguments its name
@@ -119,6 +122,14 @@
 #   NEG_RESTORE_ID     the restore returns 0 but the identity is absent
 #   NEG_REF_GEN_EMPTY  the restored reference answers an empty generation
 #   CHAIN_CONTINUE     the chain leaves the last posture's boot b up
+#   POS_NOREF          the no-reference posture (D-27): the three inputs
+#                      absent, the port free, the close stops the engine
+#   NEG_NOREF_PORT     no reference named, but an engine answers the port
+#   NEG_REF_PARTIAL    one of the three reference inputs alone
+#   NEG_CHAIN_RESTORE_NOREF  CHAIN=restore without a reference engine
+#   NEG_CHAIN_STOP_REF       CHAIN=stop with a reference engine
+#   DEFECT_NOREF_GATE  a runner without the free-port refusal passes the
+#                      preflight beside an unnamed engine (seen)
 #   DEFECT_BATTERY     a copy of the runner with the three answer gates'
 #                      checks deleted passes the empty answer
 #   DEFECT_BENCH       a copy of the runner that rates a run the client did
@@ -168,6 +179,8 @@
 #   DEFECT_KERNEL_COUNT a copy of the runner whose window is the count's
 #                      delta: the wrapped buffer's new reset passes as none
 #                      the tag
+#   DEFECT_ENGINE_ENV  a runner that drops the extra engine environment is
+#                      seen: the knob's census goes red, the run stays green
 # Exit 0 = every arm as expected; exit 1 = an arm deviated. The output of
 # a green run is deterministic, so two runs are compared byte for byte
 # before the runner or this twin is committed (L19).
@@ -642,7 +655,7 @@ canned_log() {  # canned_log <boot name> <model> <enforce_eager> <cudagraph_mode
 }
 
 mk_state() {  # a fresh state: the reference engine up, the canned log of every boot in place, every knob cleared
-  NO_IMAGE='' LEG_FILE='' POSTURES=''
+  NO_IMAGE='' LEG_FILE='' POSTURES='' NOREF=''
   BENCH_TIMEOUT=1800 RUNS=2 CHAIN=restore EXTRA_ENV=()
   rm -rf "$ST"
   mkdir -p "$ST"
@@ -689,6 +702,19 @@ run() {  # run [name of a fresh leg directory]: the runner's output in $OUT, its
     VLLM_TEST_XPU_POSTURES="${POSTURES:-}"
     VLLM_TEST_XPU_CHAIN="${CHAIN:-restore}")
   [ "${NO_IMAGE:-}" = 1 ] || env+=(VLLM_TEST_XPU_IMAGE=twin-image:stub)
+  if [ "${NOREF:-}" = 1 ]; then
+    # the no-reference posture (D-27): none of the three inputs reach the
+    # runner; CHAIN only when the arm names it
+    local stripped=() e
+    for e in "${env[@]}"; do
+      case "$e" in
+        VLLM_TEST_XPU_REFERENCE_* | VLLM_TEST_XPU_RESTORE=*) ;;
+        VLLM_TEST_XPU_CHAIN=*) [ -n "${NOREF_CHAIN:-}" ] && stripped+=("VLLM_TEST_XPU_CHAIN=$NOREF_CHAIN") ;;
+        *) stripped+=("$e") ;;
+      esac
+    done
+    env=("${stripped[@]}")
+  fi
   env+=("${EXTRA_ENV[@]}" "$SCRIPT")
   OUT=$("${env[@]}" 2>&1)
   RC=$?
@@ -1256,6 +1282,36 @@ echo "== POS_DETERMINISTIC: a second run, the same bytes"
 mk_state reference-model
 run green_again
 expect_exact POS_DETERMINISTIC 0 "$GREEN_EXPECTED"
+
+echo "== POS_ENGINE_ENV: the extra engine environment reaches every boot and the record"
+# The on/off pair's ON leg: two extra entries reach every boot's container
+# line (--env, after the posture's own) and the posture's own record, in the
+# order given. One posture, so the census reads three boot lines and one
+# record. The runner itself stays green: the knob is data to --env.
+engine_env_census() {  # engine_env_census <leg directory> <posture>: 0 when the three boots and the record carry both entries
+  local LEG=$1 name=$2 b tail expected
+  for b in a b c; do
+    grep -qF -- '--env VLLM_XPU_UVA_KERNEL_COPY=1' "$LEG/$name/$b/docker_run.txt" || return 1
+    grep -qF -- '--env VLLM_TEST_XPU_ENGINE_ENV_PROBE=7' "$LEG/$name/$b/docker_run.txt" || return 1
+  done
+  tail=$(sed -n '/^env:$/,$p' "$LEG/$name/posture.txt" | tail -n +2)
+  expected=$(printf 'VLLM_USE_RUST_FRONTEND=1\nVLLM_XPU_UVA_KERNEL_COPY=1\nVLLM_TEST_XPU_ENGINE_ENV_PROBE=7')
+  [ "$tail" = "$expected" ]
+}
+mk_state reference-model
+POSTURES=$Q38T
+EXTRA_ENV=("VLLM_TEST_XPU_ENGINE_ENV=VLLM_XPU_UVA_KERNEL_COPY=1 VLLM_TEST_XPU_ENGINE_ENV_PROBE=7")
+run engine_env
+POSTURES=
+EXTRA_ENV=()
+if engine_env_census "$LEG" "$Q38T"; then
+  echo "POS_ENGINE_ENV_CENSUS: _OK"
+  ok=$((ok + 1))
+else
+  echo "POS_ENGINE_ENV_CENSUS: FAIL -- a boot line or the posture record lacks the extra entries, in order"
+  bad=$((bad + 1))
+fi
+expect POS_ENGINE_ENV 0 'PREFLIGHT_OK' 'RUNNER_SUMMARY'
 echo "== NEG_IMAGE_UNSET: a required input missing"
 mk_state reference-model
 NO_IMAGE=1
@@ -1676,6 +1732,95 @@ mk_state reference-model
 echo "$Q4P-a" >"$ST/gen_reasoning"
 run reasoning_field
 expect POS_REASONING_FIELD 0 "OUTPUT_BATTERY_${Q4P}-a_OK n_ok=17" "NONTEXT_${Q4P}-a_OK n_ok=2 loop=0,0 same=0" 'RUNNER_SUMMARY ok=121 fail=0'
+echo "== POS_NOREF: the no-reference posture (D-27): no incumbent, the port free, the close stops the engine"
+# The same single posture in both postures: the no-reference leg's green
+# count is the reference leg's minus four (the identity, the stop, the
+# restore, the generation) plus two (NO_REFERENCE, CHAIN_STOPPED).
+mk_state reference-model
+POSTURES=$Q38P
+run ref_single
+POSTURES=
+ok_ref=$(grep -o -E 'RUNNER_SUMMARY ok=[0-9]+' <<<"$OUT" | grep -o -E '[0-9]+$')
+mk_state reference-model
+rm -f "$ST/reference_up"
+NOREF=1
+POSTURES=$Q38P
+run noref_stop
+NOREF='' POSTURES=''
+ok_noref=$(grep -o -E 'RUNNER_SUMMARY ok=[0-9]+' <<<"$OUT" | grep -o -E '[0-9]+$')
+if [ -n "$ok_ref" ] && [ -n "$ok_noref" ] && [ "$ok_noref" -eq $((ok_ref - 2)) ]; then
+  echo "POS_NOREF_COUNT: _OK ref=$ok_ref noref=$ok_noref"
+  ok=$((ok + 1))
+else
+  echo "POS_NOREF_COUNT: FAIL -- reference ok=$ok_ref, no-reference ok=$ok_noref, expected reference minus 2"
+  bad=$((bad + 1))
+fi
+expect POS_NOREF 0 'NO_REFERENCE_OK port=free' '!REFERENCE_IDENTITY' '!REFERENCE_STOP' '!REFERENCE_RESTORED' \
+  'CHAIN_STOPPED_OK device=free' "RUNNER_SUMMARY ok=$ok_noref fail=0" "@!container.$Q38P-b" '@!reference_up'
+
+echo "== NEG_NOREF_PORT: no reference named, but an engine answers the port"
+mk_state reference-model
+NOREF=1
+POSTURES=$Q38P
+run noref_port_held
+NOREF='' POSTURES=''
+expect NEG_NOREF_PORT 3 'PREFLIGHT: FAIL port_held_by_reference-model' 'RUNNER_SUMMARY ok=3 fail=1' '!PREFLIGHT_OK' \
+  '@reference_up' "@!container.$Q38P-a" '!NO_REFERENCE'
+
+echo "== NEG_REF_PARTIAL: one of the three reference inputs alone"
+mk_state reference-model
+EXTRA_ENV=(VLLM_TEST_XPU_REFERENCE_CONTAINER=reference-stub)
+NOREF=1
+run noref_partial
+EXTRA_ENV=() NOREF=''
+expect NEG_REF_PARTIAL 3 'PREFLIGHT: FAIL reference_contract_partial_1' 'RUNNER_SUMMARY ok=0 fail=1' '!PREFLIGHT_OK' \
+  '@reference_up' "@!container.$Q38P-a"
+
+echo "== NEG_CHAIN_RESTORE_NOREF: CHAIN=restore without a reference engine"
+mk_state reference-model
+rm -f "$ST/reference_up"
+NOREF=1 NOREF_CHAIN=restore
+run noref_chain_restore
+NOREF='' NOREF_CHAIN=''
+expect NEG_CHAIN_RESTORE_NOREF 3 'PREFLIGHT: FAIL CHAIN_restore_needs_reference' 'RUNNER_SUMMARY ok=0 fail=1' '!PREFLIGHT_OK' \
+  "@!container.$Q38P-a"
+
+echo "== NEG_CHAIN_STOP_REF: CHAIN=stop with a reference engine"
+mk_state reference-model
+CHAIN=stop
+run ref_chain_stop
+CHAIN=restore
+expect NEG_CHAIN_STOP_REF 3 'PREFLIGHT: FAIL CHAIN_stop_with_reference' 'RUNNER_SUMMARY ok=0 fail=1' '!PREFLIGHT_OK' \
+  '@reference_up' "@!container.$Q38P-a"
+
+echo "== DEFECT_NOREF_GATE: a runner without the free-port refusal passes the preflight beside an unnamed engine"
+# The copy drops the free-port refusal; the count assertion pins the deletion
+# to exactly that line. Over the stubs the copy then passes the preflight
+# dishonestly (NO_REFERENCE port=free while the unnamed engine answers) and
+# stops at the pre-boot device wait: the stub xpu-smi reports the device
+# held while that engine stands, and nothing stops it. No posture boots; the
+# close stops nothing and reports the device free. The arm expects exactly
+# that shape -- the refusal absent, the leg past the preflight -- which the
+# gated runner never shows (it refuses at the preflight: rc=3, ok=3 fail=1).
+# shellcheck disable=SC2016
+grep -v -F -x -- '    [ -z "$id" ] || refuse "port_held_by_${id}"' "$REPO_RUNNER" >"$WORK/no_port_gate.sh"
+n_port=$(( $(grep -c '' "$REPO_RUNNER") - $(grep -c '' "$WORK/no_port_gate.sh") ))
+if cmp -s "$REPO_RUNNER" "$WORK/no_port_gate.sh" || [ "$n_port" -ne 1 ]; then
+  echo "DEFECT_NOREF_GATE: FAIL -- the copy differs by $n_port lines, expected 1"
+  bad=$((bad + 1))
+else
+  SCRIPT="$WORK/no_port_gate.sh"
+  mk_state reference-model
+  NOREF=1
+  POSTURES=$Q38P
+  run noref_port_gate_defect
+  NOREF='' POSTURES=''
+  SCRIPT=$REPO_RUNNER
+  expect DEFECT_NOREF_GATE_CENSUS 1 'NO_REFERENCE_OK port=free' 'PREFLIGHT_OK' \
+    "QUIESCE_${Q38P}-a: FAIL timeout" 'QUIESCE_CLOSE: FAIL timeout' 'CHAIN_STOPPED_OK device=free' \
+    'RUNNER_SUMMARY ok=8 fail=2' '!port_held_by' "@!container.${Q38P}-a" '@reference_up'
+fi
+
 echo "== POS_REFERENCE: the three gemma postures in one leg; the -it posture's answers are descriptions"
 # The posture outside the table runs only when it is named. Its two answers
 # are no loop and not one text, so its lane is green with their shape on the
@@ -2413,6 +2558,40 @@ else
   run kernel_counting
   SCRIPT=$REPO_RUNNER
   expect DEFECT_KERNEL_COUNT 0 'KERNEL_EVENTS_OK window=0 before=1 after=1 start=3000000 end=10000000 reboot=0' 'RUNNER_SUMMARY ok=121 fail=0' 'REFERENCE_RESTORED_OK'
+fi
+
+
+echo "== DEFECT_ENGINE_ENV: a runner that drops the extra engine environment is seen"
+# The copy deletes the posture_spec append block (eight lines); the line
+# count must drop by exactly eight, or the proof is about other bytes. The
+# input parse stays: the knob is accepted and silently does nothing, which
+# is the defect class -- an input that changes no byte of a boot. The same
+# census as POS_ENGINE_ENV goes red; the runner itself stays green.
+# shellcheck disable=SC2016
+sed -e '/^  # The on\/off knob (VLLM_TEST_XPU_ENGINE_ENV)/,/^  fi$/d' "$REPO_RUNNER" >"$WORK/no_engine_env.sh"
+n_engine_env=$(( $(wc -l <"$REPO_RUNNER") - $(wc -l <"$WORK/no_engine_env.sh") ))
+# shellcheck disable=SC2016
+n_parse=$(grep -cF 'ENGINE_ENV=${VLLM_TEST_XPU_ENGINE_ENV:-}' "$WORK/no_engine_env.sh")
+if cmp -s "$REPO_RUNNER" "$WORK/no_engine_env.sh" || [ "$n_engine_env" -ne 8 ] || [ "$n_parse" -ne 1 ]; then
+  echo "DEFECT_ENGINE_ENV: FAIL -- the copy dropped $n_engine_env lines (expected 8), the input parse kept $n_parse times (expected 1)"
+  bad=$((bad + 1))
+else
+  mk_state reference-model
+  POSTURES=$Q38T
+  EXTRA_ENV=("VLLM_TEST_XPU_ENGINE_ENV=VLLM_XPU_UVA_KERNEL_COPY=1 VLLM_TEST_XPU_ENGINE_ENV_PROBE=7")
+  SCRIPT="$WORK/no_engine_env.sh"
+  run no_engine_env
+  SCRIPT=$REPO_RUNNER
+  POSTURES=
+  EXTRA_ENV=()
+  if engine_env_census "$LEG" "$Q38T"; then
+    echo "DEFECT_ENGINE_ENV: FAIL -- the copy without the append passes the knob's census"
+    bad=$((bad + 1))
+  else
+    echo "DEFECT_ENGINE_ENV_CENSUS: _OK"
+    ok=$((ok + 1))
+  fi
+  expect DEFECT_ENGINE_ENV 0 'PREFLIGHT_OK' 'RUNNER_SUMMARY'
 fi
 
 echo "TWIN: $ok ok, $bad failed"
