@@ -125,7 +125,7 @@ from vllm.v1.worker.gpu.attn_utils import (
     warn_if_kv_cache_dtype_recipe_unused,
 )
 from vllm.v1.worker.gpu.block_table import BlockTables
-from vllm.v1.worker.gpu.buffer_utils import set_default_max_concurrency
+from vllm.v1.worker.gpu.buffer_utils import UvaBufferPool, set_default_max_concurrency
 from vllm.v1.worker.gpu.cp_utils import prepare_dcp_local_seq_lens
 from vllm.v1.worker.gpu.cudagraph_utils import (
     BatchExecutionDescriptor,
@@ -357,6 +357,8 @@ class GPUModelRunner(LoRAModelRunnerMixin):
             max_num_tokens=self.max_num_tokens,
             device=self.device,
         )
+        # One UVA buffer pool per per-step input that _async_h2d copies.
+        self._h2d_pools: dict[str, UvaBufferPool] = {}
         self.fast_prefill: FastPrefillHelper | None = None
         if self.use_pp:
             self.pp_handler = PPHandler(
@@ -1539,6 +1541,31 @@ class GPUModelRunner(LoRAModelRunnerMixin):
             num_reqs, num_toks, max_query_len, decode_graph_eligible
         )
 
+    def _async_h2d(
+        self,
+        name: str,
+        x: np.ndarray,
+        dtype: torch.dtype | None = None,
+        out: torch.Tensor | None = None,
+    ) -> torch.Tensor:
+        """async_tensor_h2d for a per-step input, staged through UVA pool `name`.
+
+        With VLLM_XPU_UVA_KERNEL_COPY the host-to-device copy is a kernel
+        launch over the pool's UVA view, which does not drain the device
+        queue on XPU the way the copy command does (buffer_utils.kernel_copy).
+        One pool per input, so a slot is reused after as many steps as every
+        other pooled input's.
+        """
+        if not envs.VLLM_XPU_UVA_KERNEL_COPY:
+            return async_tensor_h2d(x, device=self.device, dtype=dtype, out=out)
+        t = torch.from_numpy(x)
+        pool = self._h2d_pools.get(name)
+        if pool is None:
+            pool = self._h2d_pools[name] = UvaBufferPool(self.max_num_reqs + 1, t.dtype)
+        if out is None:
+            out = torch.empty(t.shape, dtype=dtype or t.dtype, device=self.device)
+        return pool.kernel_copy_to_gpu(x, out)
+
     def prepare_inputs(
         self,
         scheduler_output: SchedulerOutput,
@@ -1557,9 +1584,7 @@ class GPUModelRunner(LoRAModelRunnerMixin):
         req_ids = batch_req_state.req_ids
         num_scheduled_tokens_np = batch_req_state.num_scheduled_tokens
         idx_mapping_np = batch_req_state.idx_mapping_np
-        idx_mapping = async_tensor_h2d(
-            idx_mapping_np, device=self.device, dtype=torch.int64
-        )
+        idx_mapping = self._async_h2d("idx_mapping", idx_mapping_np, dtype=torch.int64)
         num_reqs = len(req_ids)
 
         # Get the number of draft tokens for each request.
@@ -1592,7 +1617,7 @@ class GPUModelRunner(LoRAModelRunnerMixin):
             cu_num_logits_np = np.empty(num_reqs + 1, dtype=np.int32)
             cu_num_logits_np[0] = 0
             np.cumsum(num_logits, out=cu_num_logits_np[1:])
-            cu_num_logits = async_tensor_h2d(cu_num_logits_np, device=self.device)
+            cu_num_logits = self._async_h2d("cu_num_logits", cu_num_logits_np)
 
         # The general branch also serves a no-draft batch with k != 1, and
         # compact_batch's budget is only primed when drafts are scheduled.
@@ -1621,7 +1646,7 @@ class GPUModelRunner(LoRAModelRunnerMixin):
         # Some attention backends like FA3 require query_start_loc to be non-decreasing.
         query_start_loc_np[num_reqs + 1 :] = num_tokens
         query_start_loc = self.input_buffers.query_start_loc
-        async_tensor_h2d(query_start_loc_np, out=query_start_loc)
+        self._async_h2d("query_start_loc", query_start_loc_np, out=query_start_loc)
         if adaptive_verification is not None:
             (
                 cu_num_logits,

@@ -397,3 +397,75 @@ def test_non_contiguous_strided_view(device, pinned):
 
     # Correctness check: values match original transposed CPU tensor
     assert torch.equal(gpu_view.cpu(), cpu_view)
+
+
+@pytest.mark.skipif(not is_uva_available(), reason="UVA is not available.")
+@pytest.mark.parametrize("device", DEVICES)
+@pytest.mark.parametrize("dtype", [torch.int32, torch.int64, torch.float32])
+@pytest.mark.parametrize("length", [0, 1, 7, 1024, 1025, 5000])
+def test_kernel_copy_matches_copy_command(device, dtype, length):
+    """kernel_copy copies the same bytes as a copy command, from a UVA view
+    and from device memory."""
+    device = torch.device(device)
+    with torch.accelerator.device_index(device.index):
+        values = torch.arange(length, dtype=torch.int64).to(dtype) + 1
+        pinned = values.pin_memory()
+        view = current_platform.get_accelerator_view_from_cpu_tensor(pinned)
+        expected = torch.empty(length, dtype=dtype, device=device)
+        expected.copy_(view, non_blocking=True)
+
+        got = torch.full((length,), -1, dtype=dtype, device=device)
+        assert buffer_utils.kernel_copy(view, got) is got
+        torch.testing.assert_close(got.cpu(), values, rtol=0, atol=0)
+
+        got.fill_(-1)
+        buffer_utils.kernel_copy(expected, got)
+        torch.testing.assert_close(got.cpu(), values, rtol=0, atol=0)
+
+
+@pytest.mark.skipif(not is_uva_available(), reason="UVA is not available.")
+@pytest.mark.parametrize("use_out", [False, True])
+@pytest.mark.parametrize("input_type", ["numpy", "tensor"])
+def test_uva_pool_kernel_copy_to_gpu_preserves_shape_and_out(use_out, input_type):
+    pool = buffer_utils.UvaBufferPool((2, 3), torch.int32, max_concurrency=2)
+    for length in (2, 5, 3, 6):
+        expected = torch.arange(length * 3, dtype=torch.int32, device="cpu").reshape(
+            length, 3
+        )
+        values = expected.numpy() if input_type == "numpy" else expected
+        out = (
+            torch.empty(expected.shape, dtype=torch.int32, device=DEVICE_TYPE)
+            if use_out
+            else None
+        )
+        result = pool.kernel_copy_to_gpu(values, out=out)
+        if use_out:
+            assert result is out
+        torch.testing.assert_close(result.cpu(), expected, rtol=0, atol=0)
+
+
+@pytest.mark.skipif(not is_uva_available(), reason="UVA is not available.")
+def test_uva_pool_kernel_copy_to_gpu_inflight():
+    """Every generation is read by its kernel before the slot is staged again."""
+    device = torch.device(f"{DEVICE_TYPE}:0")
+    with torch.accelerator.device_index(device.index):
+        pool = buffer_utils.UvaBufferPool(64, torch.int64, max_concurrency=2)
+        stream = torch.Stream(device=device)
+        stream.wait_stream(torch.accelerator.current_stream())
+        pending: list[tuple[torch.Event, torch.Tensor, torch.Tensor]] = []
+        for step in range(12):
+            if len(pending) == 2:
+                event, snapshot, expected = pending.pop(0)
+                event.synchronize()
+                torch.testing.assert_close(snapshot.cpu(), expected, rtol=0, atol=0)
+            values = np.arange(64, dtype=np.int64) + step * 1000
+            with stream:
+                got = pool.kernel_copy_to_gpu(values)
+                # A GPU consumer observes this generation before the next.
+                snapshot = got.clone()
+                event = torch.Event()
+                event.record(stream)
+            pending.append((event, snapshot, torch.from_numpy(values)))
+        for event, snapshot, expected in pending:
+            event.synchronize()
+            torch.testing.assert_close(snapshot.cpu(), expected, rtol=0, atol=0)

@@ -142,6 +142,19 @@ class UvaBufferPool:
         # CPU-to-GPU copy
         return uva.clone() if out is None else out.copy_(uva, non_blocking=True)
 
+    def kernel_copy_to_gpu(
+        self,
+        x: torch.Tensor | np.ndarray,
+        out: torch.Tensor | None = None,
+    ) -> torch.Tensor:
+        """copy_to_gpu with the CPU-to-GPU copy issued as a kernel launch."""
+        if not is_uva_available():
+            return self.copy_to_gpu(x, out)
+        uva = self.copy_to_uva(x)
+        if out is None:
+            out = torch.empty(uva.shape, dtype=uva.dtype, device=uva.device)
+        return kernel_copy(uva, out)
+
 
 class UvaBackedTensor:
     def __init__(
@@ -413,3 +426,35 @@ def _load_ptr(ptr_to_ptr, elem_dtype):
     ptr = tl.load(ptr_to_ptr)
     ptr = tl.cast(ptr, tl.pointer_type(elem_dtype))
     return tl.multiple_of(ptr, 16)
+
+
+# Elements copied per program in `_copy_kernel`.
+_COPY_BLOCK_SIZE = 1024
+
+
+@triton.jit
+def _copy_kernel(src_ptr, dst_ptr, n, BLOCK_SIZE: tl.constexpr):
+    offs = tl.program_id(0) * BLOCK_SIZE + tl.arange(0, BLOCK_SIZE)
+    mask = offs < n
+    tl.store(dst_ptr + offs, tl.load(src_ptr + offs, mask=mask), mask=mask)
+
+
+def kernel_copy(src: torch.Tensor, dst: torch.Tensor) -> torch.Tensor:
+    """Copy the 1-D tensor `src` into `dst` with a kernel launch.
+
+    `torch.Tensor.copy_` from host memory (a UVA view of a pinned buffer)
+    drains the device queue before it returns on XPU, so the step that issues
+    it waits for the work already queued; a kernel launch over the same
+    memory returns at once. The kernel reads `src` asynchronously, so the
+    host memory behind it must stay valid until its readers retire, which a
+    UvaBufferPool slot guarantees.
+    """
+    n = src.numel()
+    if n == 0:
+        return dst
+    assert src.is_contiguous() and dst.is_contiguous()
+    assert dst.numel() == n
+    _copy_kernel[(triton.cdiv(n, _COPY_BLOCK_SIZE),)](
+        src, dst, n, BLOCK_SIZE=_COPY_BLOCK_SIZE
+    )
+    return dst
