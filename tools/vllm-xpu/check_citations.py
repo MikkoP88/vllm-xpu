@@ -276,8 +276,15 @@ class Resolver:
         key = f"{tag}:{path}"
         if key not in self._exists:
             out = git(self.root, "cat-file", "-e", key)
-            # a missing path under a valid revision is fatal (128), not "absent"
-            if out.returncode != 0 and "does not exist" not in out.stderr:
+            # A missing path under a valid revision is fatal (128), not
+            # "absent"; so is a revision that is not a ref at all (a package
+            # version named on a line reads as a tag by TAG_ON_LINE_RE). Both
+            # are absent here; neither is a git failure of the check.
+            if (
+                out.returncode != 0
+                and "does not exist" not in out.stderr
+                and "invalid object name" not in out.stderr
+            ):
                 self.git_failed = True
             self._exists[key] = out.returncode == 0
         return self._exists[key]
