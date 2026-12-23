@@ -7,9 +7,10 @@
 # second, on the posture's arguments and the structured-outputs
 # configuration, the guided-output lane; the third the measurement leg, the
 # decode and prefill rate lanes on an engine that served nothing before
-# them, closed by the chain decision:
-# restore the reference engine, or leave the last engine up for the next
-# leg on the same image.
+# them, closed by the chain decision: stop the engine and leave the device
+# free (no reference engine: D-27 retired the host's incumbent,
+# 2026-12-23), leave the last engine up for the next leg on the same
+# image, or, with the reference posture, restore the reference engine.
 #
 # The postures (docs/xpu/plan/phases.md, P0.3), each served from the
 # host's checkpoints by path at the two cards' tensor-parallel size.
@@ -132,6 +133,7 @@
 # directory, never inside it):
 #   VLLM_TEST_XPU_IMAGE=vllm-xpu:v0.36.0rc1-<sha8> \
 #   VLLM_TEST_XPU_OUT=/root/vllm-xpu-legs/p0-stock-baseline \
+#   [the reference posture, D-27: the next three inputs, all of them or none]
 #   VLLM_TEST_XPU_REFERENCE_CONTAINER=<container> \
 #   VLLM_TEST_XPU_REFERENCE_MODEL=<served model id> \
 #   VLLM_TEST_XPU_RESTORE='<the host's clean restore command>' \
@@ -141,13 +143,20 @@
 # Inputs (VLLM_TEST_XPU_<THING>, naming.md rule 11; no stale defaults):
 #   IMAGE                required: the image under test.
 #   OUT                  required: the leg directory; absent or empty.
-#   REFERENCE_CONTAINER  required: the reference engine's container. It
-#                        owns the port between legs and is stopped before
-#                        the first boot.
-#   REFERENCE_MODEL      required: the model id the reference engine's
-#                        /v1/models names.
-#   RESTORE              required: the host's clean restore command, run
-#                        through bash -c at close unless CHAIN=continue.
+#   REFERENCE_CONTAINER  the reference posture: all three of
+#                        REFERENCE_CONTAINER, REFERENCE_MODEL and RESTORE,
+#                        or none (D-27, 2026-12-23: the host serves no
+#                        incumbent between legs). With all three: the
+#                        reference engine's container, which owns the port
+#                        between legs and is stopped before the first boot.
+#   REFERENCE_MODEL      the model id the reference engine's /v1/models
+#                        names.
+#   RESTORE              the host's clean restore command, run through
+#                        bash -c at close when CHAIN=restore. With none of
+#                        the three: the port must be free at the preflight
+#                        (an engine that answers it refuses the leg), and
+#                        the close stops the fork engine and leaves the
+#                        device free.
 #   POSTURES             optional: a space-separated subset of the posture
 #                        table and of OPTIONAL_POSTURES; default: every
 #                        table posture, in table order; an optional
@@ -157,8 +166,10 @@
 #   MODEL_ROOT           default /models: the host directory of the
 #                        checkpoints, mounted read-only at /models in the
 #                        containers; every posture serves /models/<name>.
-#   CHAIN                default restore: restore or continue. The last
-#                        boot of a continue chain stays up.
+#   CHAIN                default restore with the reference posture, stop
+#                        without it: restore (the reference posture only),
+#                        stop (without it only), or continue. The last boot
+#                        of a continue chain stays up.
 #   RUNS                 default 2: benchmark runs per rate cell, each on
 #                        its own sample (its own seed).
 #   BOOT_TIMEOUT         default 1800: seconds to wait for the identity of
@@ -176,6 +187,12 @@
 #   BENCH_TIMEOUT        default 1800: seconds allowed to one benchmark
 #                        run of the client; a hang past it is the cell's
 #                        red, never a wait.
+#   ENGINE_ENV           optional: extra K=V engine environment entries,
+#                        appended to every posture's own environment, in the
+#                        order given; empty: the stock environment, byte for
+#                        byte. The on/off knob of an on/off pair (one leg
+#                        sets it, the other does not); recorded in every
+#                        posture.txt and every boot's container line.
 #
 # Output: verdict lines only, one per check (<CHECK>_OK or <CHECK>: FAIL),
 # the informational lines of the configuration census and the per-cell
@@ -208,7 +225,7 @@ POSTURES=${VLLM_TEST_XPU_POSTURES:-}
 PORT=${VLLM_TEST_XPU_PORT:-8000}
 MODEL_ROOT=${VLLM_TEST_XPU_MODEL_ROOT:-/models}
 MODEL_MOUNT=/models
-CHAIN=${VLLM_TEST_XPU_CHAIN:-restore}
+CHAIN=${VLLM_TEST_XPU_CHAIN:-}
 BOOT_TIMEOUT=${VLLM_TEST_XPU_BOOT_TIMEOUT:-1800}
 POLL_INTERVAL=${VLLM_TEST_XPU_POLL_INTERVAL:-5}
 QUIESCE_TIMEOUT=${VLLM_TEST_XPU_QUIESCE_TIMEOUT:-120}
@@ -218,6 +235,7 @@ SETTLE_KILL=${VLLM_TEST_XPU_SETTLE_KILL:-240}
 GEN_TIMEOUT=${VLLM_TEST_XPU_GEN_TIMEOUT:-300}
 RUNS=${VLLM_TEST_XPU_RUNS:-2}
 BENCH_TIMEOUT=${VLLM_TEST_XPU_BENCH_TIMEOUT:-1800}
+ENGINE_ENV=${VLLM_TEST_XPU_ENGINE_ENV:-}
 
 BASE_URL=http://127.0.0.1:${PORT}
 
@@ -262,6 +280,7 @@ FAIL=0
 PREFLIGHT_PASSED=0
 RESTORED=0
 RESTORE_FAILED=0
+HAVE_REFERENCE=
 ABORT=0
 KERNEL_BEFORE=na
 KERNEL_STAMP=na
@@ -439,6 +458,14 @@ posture_spec() {
       ;;
     *) return 1 ;;
   esac
+  # The on/off knob (VLLM_TEST_XPU_ENGINE_ENV): extra engine environment
+  # entries, appended to every posture's own environment in the order given.
+  # Empty: the stock environment, byte for byte.
+  if [ -n "$ENGINE_ENV" ]; then
+    local -a engine_env_extra=()
+    read -r -a engine_env_extra <<<"$ENGINE_ENV"
+    P_ENV+=("${engine_env_extra[@]}")
+  fi
   return 0
 }
 
@@ -911,13 +938,27 @@ run_bench() {  # run_bench <dir> <model> <name> <trust-remote-code>
 
 # The preflight census; a refusal exits 3 before the device is touched.
 preflight() {
-  local name s n_gpu id weights mdir
+  local name s n_gpu id weights mdir n_ref
   [ -n "$IMAGE" ] || refuse VLLM_TEST_XPU_IMAGE_unset
   [ -n "$OUT" ] || refuse VLLM_TEST_XPU_OUT_unset
-  [ -n "$REFERENCE_CONTAINER" ] || refuse VLLM_TEST_XPU_REFERENCE_CONTAINER_unset
-  [ -n "$REFERENCE_MODEL" ] || refuse VLLM_TEST_XPU_REFERENCE_MODEL_unset
-  [ -n "$RESTORE" ] || refuse VLLM_TEST_XPU_RESTORE_unset
-  case "$CHAIN" in restore | continue) ;; *) refuse "CHAIN_$CHAIN" ;; esac
+  # The reference posture is a set: all three inputs, or none (D-27).
+  n_ref=0
+  [ -n "$REFERENCE_CONTAINER" ] && n_ref=$((n_ref + 1))
+  [ -n "$REFERENCE_MODEL" ] && n_ref=$((n_ref + 1))
+  [ -n "$RESTORE" ] && n_ref=$((n_ref + 1))
+  case "$n_ref" in
+    0) HAVE_REFERENCE=0 ;;
+    3) HAVE_REFERENCE=1 ;;
+    *) refuse "reference_contract_partial_$n_ref" ;;
+  esac
+  # The chain's default follows the posture: restore with a reference
+  # engine to restore, stop without one.
+  if [ -z "$CHAIN" ]; then
+    if [ "$HAVE_REFERENCE" = 1 ]; then CHAIN=restore; else CHAIN=stop; fi
+  fi
+  case "$CHAIN" in restore | continue | stop) ;; *) refuse "CHAIN_$CHAIN" ;; esac
+  [ "$CHAIN" != restore ] || [ "$HAVE_REFERENCE" = 1 ] || refuse CHAIN_restore_needs_reference
+  [ "$CHAIN" != stop ] || [ "$HAVE_REFERENCE" = 0 ] || refuse CHAIN_stop_with_reference
   for s in "$PORT" "$BOOT_TIMEOUT" "$POLL_INTERVAL" "$QUIESCE_TIMEOUT" "$MEM_FREE_MIB" "$SETTLE" "$SETTLE_KILL" "$GEN_TIMEOUT" "$BENCH_TIMEOUT" "$RUNS"; do
     is_uint "$s" || refuse "not_a_number_$s"
   done
@@ -963,11 +1004,21 @@ preflight() {
   if [ "$n_gpu" -eq 2 ]; then pass GPU_COUNT "n=2"; else refuse "gpu_count_$n_gpu"; fi
   docker ps --filter name=vllm-xpu- --format '{{.ID}} {{.Names}} {{.Status}}' > "$OUT/preflight/fork_containers_running.txt" 2>&1
   [ -s "$OUT/preflight/fork_containers_running.txt" ] && refuse fork_container_running
-  docker inspect "$REFERENCE_CONTAINER" --format '{{.Config.Image}} {{.State.Status}} {{.State.StartedAt}}' > "$OUT/preflight/reference.txt" 2>&1 || refuse reference_container_absent
-  grep -q ' running ' "$OUT/preflight/reference.txt" || refuse reference_not_running
-  id=$(served_id)
-  [ "$id" = "$REFERENCE_MODEL" ] || refuse "reference_identity_got_${id:-none}"
-  pass REFERENCE_IDENTITY
+  if [ "$HAVE_REFERENCE" = 1 ]; then
+    docker inspect "$REFERENCE_CONTAINER" --format '{{.Config.Image}} {{.State.Status}} {{.State.StartedAt}}' > "$OUT/preflight/reference.txt" 2>&1 || refuse reference_container_absent
+    grep -q ' running ' "$OUT/preflight/reference.txt" || refuse reference_not_running
+    id=$(served_id)
+    [ "$id" = "$REFERENCE_MODEL" ] || refuse "reference_identity_got_${id:-none}"
+    pass REFERENCE_IDENTITY
+  else
+    # No reference engine (D-27): nothing may hold the port. An engine
+    # that answers it is an unnamed incumbent whose identity cannot be
+    # proven; the leg is refused before the device is touched.
+    id=$(served_id)
+    [ -z "$id" ] || refuse "port_held_by_${id}"
+    printf 'none\n' > "$OUT/preflight/reference.txt"
+    pass NO_REFERENCE "port=free"
+  fi
   if [ -n "$POSTURES" ]; then
     read -r -a SELECTED <<< "$POSTURES"
   else
@@ -1214,7 +1265,9 @@ run_posture() {  # run_posture <name>
 # The close of the leg: the fork containers go first, then the kernel
 # log's window, then the restore with its own identity and generation
 # proofs (the restore command answers from the port, so no fork engine
-# may hold it). Runs once; the exit trap calls it when the leg died.
+# may hold it) -- with the reference posture; without it the close stops
+# here and leaves the device free. Runs once; the exit trap calls it
+# when the leg died.
 close_host() {
   local name rc id reason after end start reboot window
   if [ "$RESTORED" = 1 ]; then return 0; fi
@@ -1251,6 +1304,11 @@ close_host() {
     return 0
   fi
   if quiesce close "$NEXT_SETTLE"; then pass QUIESCE_CLOSE; else red QUIESCE_CLOSE timeout; fi
+  if [ "$HAVE_REFERENCE" = 0 ]; then
+    pass CHAIN_STOPPED "device=free"
+    stamp "chain stop"
+    return 0
+  fi
   stamp "restore start"
   bash -c "$RESTORE" > "$OUT/close/restore.log" 2>&1
   rc=$?
@@ -1296,12 +1354,14 @@ trap 'exit 143' TERM
 main() {
   preflight
   local name
-  if docker stop -t 120 "$REFERENCE_CONTAINER" > "$OUT/reference_stop.log" 2>&1; then
-    pass REFERENCE_STOP
-  else
-    red REFERENCE_STOP "rc=$?"
+  if [ "$HAVE_REFERENCE" = 1 ]; then
+    if docker stop -t 120 "$REFERENCE_CONTAINER" > "$OUT/reference_stop.log" 2>&1; then
+      pass REFERENCE_STOP
+    else
+      red REFERENCE_STOP "rc=$?"
+    fi
+    stamp "reference stopped"
   fi
-  stamp "reference stopped"
   for name in "${SELECTED[@]}"; do
     if is_skipped "$name"; then
       red "OUTPUT_BATTERY_${name}-a" skipped_model_absent
