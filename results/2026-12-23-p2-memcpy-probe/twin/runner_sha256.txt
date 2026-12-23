@@ -1,0 +1,2 @@
+c4a5d1a86be7d282173a45b2828c652fdd2b6fad55d6ebc21a3227c64e5311ea tools/vllm-xpu/run_xpu_memcpy_probe.sh
+25d30b9e734069e8201a39b70f3efae1  tools/vllm-xpu/run_xpu_memcpy_probe.sh (the twin --script copy, proven equal to the committed file by md5; the sha256 above is the committed file's)
