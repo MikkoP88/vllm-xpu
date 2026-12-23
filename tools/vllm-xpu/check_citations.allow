@@ -60,3 +60,7 @@ multiprocessing/spawn.py
 threading.py
 torch/utils/_contextlib.py
 tqdm/_monitor.py
+
+# torch-xpu-ops's ATen copy source, cited from the law-14 first-lookup
+# read (intel/torch-xpu-ops main 1466d0b3, not a repository path)
+Copy.cpp
