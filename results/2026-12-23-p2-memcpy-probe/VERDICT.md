@@ -104,7 +104,7 @@ that decide the class (the other three settings read the same class):
 
 The full per-setting payload, identical in all four:
 
-```
+```text
 h2d_64B=blocks h2d_64K=blocks h2d_64K8=returns h2d_1M=returns
 pageable_64B=blocks sync_64B=blocks to_64B=blocks uva_64B=blocks
 uva_64K=blocks dev_64B=returns kernel_uva_64B=returns
