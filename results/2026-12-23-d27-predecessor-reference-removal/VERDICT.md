@@ -36,7 +36,7 @@ The historical commits keep the removed bytes (no history rewrite; the
 against `git show <commit>:<path>` at the commit preceding this bank.
 
 | Bank | Pins dropped | Pins re-pinned |
-|---|---|---|
+| --- | --- | --- |
 | `2026-12-19-p0-build-spike/` | 10 | 0 |
 | `2026-12-20-p0-stock-baseline/` | 4 | 1 |
 | `2026-12-21-p0-gemma-reference/` | 1 | 1 |
