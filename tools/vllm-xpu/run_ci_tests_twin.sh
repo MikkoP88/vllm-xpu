@@ -57,6 +57,12 @@ tail_ok() {  # tail_ok <suite>: the stub log holds that exact tail
 n_calls() {  # the number of suite calls the stub recorded
   grep -c 'run-intel-ci-test.sh' "$ST/docker.log"
 }
+n_deselect() {  # the suite calls that carried the deselect in PYTEST_ADDOPTS
+  grep -c -F "$(printf -- '-e\tPYTEST_ADDOPTS=%s' "$DESELECT")" "$ST/docker.log"
+}
+# The deselect the runner carries, read from its own bytes (never retyped),
+# and the same node id in upstream's engine job at the base tag.
+DESELECT=$(grep -o -E -- '--deselect=[^ "]+' "$REPO_RUNNER" | head -1)
 
 echo "== POS_ARGV: the suite reaches the runtime as its own argument"
 run twin-image:stub example v1
@@ -66,6 +72,25 @@ if [ "$RC" -eq 0 ] && grep -qF 'run_ci_tests.sh: all suites passed' <<<"$OUT" \
   ok=$((ok + 1))
 else
   echo "POS_ARGV: FAIL -- rc=$RC calls=$(n_calls); the output:"
+  while IFS= read -r l; do echo "    | $l"; done <<<"$OUT"
+  bad=$((bad + 1))
+fi
+
+echo "== POS_DESELECT: upstream's engine-job deselect reaches every suite's runtime"
+TAG=$(git describe --tags --abbrev=0 2>/dev/null)
+n_yaml=0
+if [ -n "$DESELECT" ] && [ -n "$TAG" ]; then
+  n_yaml=$( { MSYS2_ARG_CONV_EXCL='*' git show "$TAG:.buildkite/intel_jobs/engine_intel.yaml"; } 2>/dev/null \
+    | grep -c -F -- "${DESELECT#--deselect=}")
+fi
+run twin-image:stub example v1
+n_des=$(n_deselect)
+if [ "$RC" -eq 0 ] && [ -n "$DESELECT" ] && [ "$n_yaml" -eq 1 ] \
+    && [ "$n_des" -eq 2 ] && [ "$(n_calls)" -eq 2 ]; then
+  echo "POS_DESELECT: _OK tag=$TAG yaml=1"
+  ok=$((ok + 1))
+else
+  echo "POS_DESELECT: FAIL -- rc=$RC deselect=${DESELECT:-none} yaml=$n_yaml deselect_calls=$n_des calls=$(n_calls); the output:"
   while IFS= read -r l; do echo "    | $l"; done <<<"$OUT"
   bad=$((bad + 1))
 fi
@@ -142,6 +167,31 @@ else
     ok=$((ok + 1))
   else
     echo "DEFECT_SINGLE_ARG_CENSUS: FAIL -- rc=$RC calls=$(n_calls); the census did not see the folded argument"
+    bad=$((bad + 1))
+  fi
+fi
+
+echo "== DEFECT_NO_DESELECT: a runner without the passthrough is seen"
+# The copy drops the explicit PYTEST_ADDOPTS argument; the count assertion
+# pins the deletion to exactly that line. The tool still exits 0 over the
+# stubs -- the argument census alone sees the defect.
+# shellcheck disable=SC2016
+passthrough='    -e "PYTEST_ADDOPTS=$PYTEST_ADDOPTS"'
+grep -v -F -x -- "$passthrough \\" "$REPO_RUNNER" >"$WORK/no_deselect.sh"
+n_dropped=$(( $(grep -c '' "$REPO_RUNNER") - $(grep -c '' "$WORK/no_deselect.sh") ))
+if cmp -s "$REPO_RUNNER" "$WORK/no_deselect.sh" || [ "$n_dropped" -ne 1 ]; then
+  echo "DEFECT_NO_DESELECT: FAIL -- the copy differs by $n_dropped lines, expected 1"
+  bad=$((bad + 1))
+else
+  SCRIPT="$WORK/no_deselect.sh"
+  run twin-image:stub example v1
+  SCRIPT=$REPO_RUNNER
+  n_des=$(n_deselect)
+  if [ "$RC" -eq 0 ] && [ "$(n_calls)" -eq 2 ] && [ "$n_des" -eq 0 ]; then
+    echo "DEFECT_NO_DESELECT_CENSUS: _OK"
+    ok=$((ok + 1))
+  else
+    echo "DEFECT_NO_DESELECT_CENSUS: FAIL -- rc=$RC calls=$(n_calls) deselect_calls=$n_des; the census did not see the missing passthrough"
     bad=$((bad + 1))
   fi
 fi

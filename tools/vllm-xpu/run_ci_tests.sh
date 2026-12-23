@@ -37,6 +37,16 @@ if [ "${WORKTREE:-0}" = 1 ]; then
   echo "run_ci_tests.sh: testing the working tree at $REPO_ROOT"
 fi
 
+# Upstream's own Intel CI deselects test_engine_core_tp in its engine job
+# (.buildkite/intel_jobs/engine_intel.yaml at v0.36.0rc1, line 71): the test
+# asserts cache_config.num_cpu_blocks is set per worker, but upstream #36521
+# removed the only setter and left the assertion, so it fails wherever it is
+# collected with two or more GPUs. The v1 suite (run-intel-ci-test.sh) still
+# collects it, so the deselect is adopted here. Every pytest in every suite
+# sees it; a deselect that matches nothing in a suite's paths deselects
+# nothing there.
+export PYTEST_ADDOPTS="${PYTEST_ADDOPTS:+$PYTEST_ADDOPTS }--deselect=tests/v1/engine/test_engine_core.py::test_engine_core_tp"
+
 NAME="vllm-xpu-ci-$$"
 trap 'docker rm -f "$NAME" >/dev/null 2>&1 || true' EXIT
 
@@ -54,6 +64,7 @@ for SUITE in "$@"; do
     --entrypoint='' \
     -e HF_TOKEN \
     -e ZE_AFFINITY_MASK \
+    -e "PYTEST_ADDOPTS=$PYTEST_ADDOPTS" \
     "${ENV[@]}" \
     "$IMAGE" \
     bash .buildkite/scripts/hardware_ci/run-intel-ci-test.sh "$SUITE" || rc=1
