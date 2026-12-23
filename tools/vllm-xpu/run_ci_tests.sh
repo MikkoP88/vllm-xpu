@@ -56,7 +56,7 @@ for SUITE in "$@"; do
     -e ZE_AFFINITY_MASK \
     "${ENV[@]}" \
     "$IMAGE" \
-    bash ".buildkite/scripts/hardware_ci/run-intel-ci-test.sh $SUITE" || rc=1
+    bash .buildkite/scripts/hardware_ci/run-intel-ci-test.sh "$SUITE" || rc=1
 done
 if [ "$rc" -ne 0 ]; then
   echo "run_ci_tests.sh: at least one suite FAILED" >&2
