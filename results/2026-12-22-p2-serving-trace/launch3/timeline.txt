@@ -1,0 +1,49 @@
+2026-12-22T22:49:32Z preflight done
+2026-12-22T22:51:34Z reference stopped
+2026-12-22T22:52:37Z qwen3.8-27b-fp8_tp2_target-boot docker_run
+2026-12-22T22:56:19Z qwen3.8-27b-fp8_tp2_target-boot booted
+2026-12-22T22:56:20Z qwen3.8-27b-fp8_tp2_target-boot generation
+2026-12-22T22:56:21Z dec1_ref reference start
+2026-12-22T22:56:28Z dec1_ref reference done
+2026-12-22T22:56:28Z dec1 start
+2026-12-22T22:56:42Z dec1 done
+2026-12-22T22:56:42Z dec8_ref reference start
+2026-12-22T22:56:53Z dec8_ref reference done
+2026-12-22T22:56:53Z dec8 start
+2026-12-22T22:57:07Z dec8 done
+2026-12-22T22:57:07Z dec1s start
+2026-12-22T22:57:29Z dec1s done
+2026-12-22T22:57:29Z prefill8192_ref reference start
+2026-12-22T22:57:33Z prefill8192_ref reference done
+2026-12-22T22:57:33Z prefill8192 start
+2026-12-22T22:57:51Z prefill8192 done
+2026-12-22T22:57:51Z prefill32768_ref reference start
+2026-12-22T22:58:05Z prefill32768_ref reference done
+2026-12-22T22:58:05Z prefill32768 start
+2026-12-22T22:58:34Z prefill32768 done
+2026-12-22T22:58:45Z qwen3.8-27b-fp8_tp2_target-boot stopped
+2026-12-22T22:59:47Z qwen3.8-27b-fp8_tp2_target_nospec-boot docker_run
+2026-12-22T23:02:29Z qwen3.8-27b-fp8_tp2_target_nospec-boot booted
+2026-12-22T23:02:30Z qwen3.8-27b-fp8_tp2_target_nospec-boot generation
+2026-12-22T23:02:32Z dec1_ref reference start
+2026-12-22T23:02:51Z dec1_ref reference done
+2026-12-22T23:02:51Z dec1 start
+2026-12-22T23:03:12Z dec1 done
+2026-12-22T23:03:12Z dec8_ref reference start
+2026-12-22T23:03:34Z dec8_ref reference done
+2026-12-22T23:03:34Z dec8 start
+2026-12-22T23:03:58Z dec8 done
+2026-12-22T23:03:58Z dec1s start
+2026-12-22T23:06:28Z dec1s done
+2026-12-22T23:06:28Z prefill8192_ref reference start
+2026-12-22T23:06:32Z prefill8192_ref reference done
+2026-12-22T23:06:32Z prefill8192 start
+2026-12-22T23:06:49Z prefill8192 done
+2026-12-22T23:06:49Z prefill32768_ref reference start
+2026-12-22T23:07:03Z prefill32768_ref reference done
+2026-12-22T23:07:03Z prefill32768 start
+2026-12-22T23:07:42Z prefill32768 done
+2026-12-22T23:07:52Z qwen3.8-27b-fp8_tp2_target_nospec-boot stopped
+2026-12-22T23:08:55Z restore start
+2026-12-22T23:17:27Z restore rc=0
+2026-12-22T23:17:28Z close done

@@ -48,3 +48,15 @@ VLLM_XPU_ENABLE_XPU_GRAPH
 # Cited as absent
 !tests/platform/
 !_typos.toml
+# Torch profiler labels in the banked P2.2 trace summaries
+# (results/2026-12-22-p2-serving-trace/launch3/**/dec1s/*.summary.md): the
+# summarizer writes every name cell as a code span (xpu_trace_summary.py, the
+# MD037 rule), and the profiler prints standard-library and third-party
+# modules by their path under the image's python root -- not repository
+# paths. Every vllm/ label in the same tables resolves at the tag.
+multiprocessing/connection.py
+multiprocessing/process.py
+multiprocessing/spawn.py
+threading.py
+torch/utils/_contextlib.py
+tqdm/_monitor.py

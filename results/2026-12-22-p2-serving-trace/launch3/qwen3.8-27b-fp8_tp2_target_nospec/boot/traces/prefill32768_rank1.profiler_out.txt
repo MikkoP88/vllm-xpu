@@ -1,0 +1,56 @@
+-------------------------------------------------------  ------------  ------------  ------------  ------------  ------------  ------------  
+                                                   Name    Self CPU %      Self CPU   CPU total %     CPU total  CPU time avg    # of Calls  
+-------------------------------------------------------  ------------  ------------  ------------  ------------  ------------  ------------  
+                execute_context_1(1600)_generation_0(0)        34.54%     381.704ms        99.70%        1.102s     183.627ms             6  
+                                     record_param_comms        12.96%     143.170ms        12.96%     143.170ms     133.305us          1074  
+                                 _xpu_C::fp8_gemm_w8a16        10.16%     112.242ms        11.12%     122.925ms      60.975us          2016  
+                               vllm::fla_rms_norm_gated         5.29%      58.441ms         5.65%      62.446ms     216.826us           288  
+                                   vllm::reduce_scatter         3.86%      42.672ms        13.95%     154.174ms     200.748us           768  
+                                            aten::copy_         2.97%      32.768ms         2.99%      33.004ms      15.539us          2124  
+                                            aten::fill_         2.88%      31.792ms         2.88%      31.792ms      12.024us          2644  
+                                  _xpu_C::gdn_attention         2.86%      31.617ms         6.68%      73.798ms     256.243us           288  
+                                            aten::empty         2.41%      26.596ms         2.41%      26.596ms       2.777us          9578  
+                                               aten::mm         2.39%      26.390ms         2.43%      26.880ms      91.428us           294  
+                           vllm::gdn_attention_core_xpu         1.75%      19.394ms         8.53%      94.265ms     327.308us           288  
+                                       vllm::all_gather         1.72%      19.053ms         7.87%      86.990ms     289.968us           300  
+                           _C::fused_add_gemma_rms_norm         1.71%      18.846ms         1.71%      18.846ms      24.539us           768  
+                            c10d::_reduce_scatter_base_         1.50%      16.613ms         9.13%     100.855ms     131.322us           768  
+                    vllm::unified_attention_with_output         1.09%      12.011ms         2.29%      25.359ms     264.151us            96  
+                                       aten::as_strided         0.97%      10.751ms         0.97%      10.751ms       0.858us         12537  
+                                    aten::empty_strided         0.97%      10.719ms         0.97%      10.719ms       3.668us          2922  
+                                                aten::t         0.95%      10.446ms         1.76%      19.488ms       4.505us          4326  
+                     vllm::xpu_fused_add_gemma_rms_norm         0.77%       8.457ms         2.47%      27.303ms      35.551us           768  
+                                       _C::silu_and_mul         0.64%       7.058ms         0.64%       7.058ms      18.380us           384  
+                                            aten::slice         0.59%       6.512ms         0.93%      10.284ms       2.081us          4942  
+                                 c10d::_allgather_base_         0.56%       6.148ms         5.75%      63.575ms     211.915us           300  
+                                        aten::transpose         0.52%       5.757ms         0.90%       9.978ms       2.208us          4518  
+                                             aten::view         0.52%       5.692ms         0.52%       5.692ms       1.171us          4860  
+                                          aten::movedim         0.43%       4.757ms         0.87%       9.580ms       5.218us          1836  
+                                           aten::narrow         0.42%       4.618ms         0.98%      10.832ms       3.102us          3492  
+                                            aten::zeros         0.41%       4.562ms         4.04%      44.645ms      17.092us          2612  
+                                _vllm_fa2_C::varlen_fwd         0.39%       4.365ms         0.95%      10.488ms     109.246us            96  
+                          vllm::unified_kv_cache_update         0.37%       4.098ms         0.75%       8.307ms      86.529us            96  
+                                              aten::sub         0.34%       3.708ms         0.34%       3.752ms      25.012us           150  
+                                          aten::permute         0.28%       3.078ms         0.44%       4.824ms       2.627us          1836  
+                                            aten::zero_         0.23%       2.518ms         3.05%      33.692ms      12.870us          2618  
+                                        aten::new_empty         0.22%       2.433ms         0.91%      10.097ms       4.714us          2142  
+                                           aten::select         0.22%       2.410ms         0.28%       3.091ms       4.526us           683  
+                                            aten::split         0.22%       2.404ms         0.90%       9.957ms       8.643us          1152  
+                  _C_cache_ops::reshape_and_cache_flash         0.21%       2.371ms         0.21%       2.371ms      24.694us            96  
+                                               aten::gt         0.21%       2.300ms         0.22%       2.388ms      22.108us           108  
+                                          aten::sigmoid         0.16%       1.823ms         0.16%       1.823ms      18.988us            96  
+                                            aten::chunk         0.16%       1.761ms         0.89%       9.888ms      10.300us           960  
+                                          aten::reshape         0.13%       1.474ms         0.28%       3.062ms       2.066us          1482  
+                                              aten::mul         0.12%       1.358ms         0.12%       1.358ms      14.149us            96  
+                                       aten::empty_like         0.11%       1.211ms         0.36%       3.985ms       5.148us           774  
+                                               aten::to         0.08%     917.377us         0.22%       2.444ms       1.989us          1229  
+                                            aten::index         0.07%     795.826us         0.08%     854.744us      47.486us            18  
+                                           aten::linear         0.07%     742.887us         2.66%      29.390ms      99.965us           294  
+                             Torch-Compiled Region: 0/0         0.05%     562.279us         0.13%       1.479ms     246.524us             6  
+                                           aten::matmul         0.04%     435.900us         2.47%      27.316ms      92.910us           294  
+                                           aten::expand         0.04%     413.583us         0.05%     546.712us       2.603us           210  
+triton_poi_fused_add_bitwise_and_bitwise_not_bitwise...         0.04%     399.466us         0.04%     399.466us      66.578us             6  
+## Call CompiledFxGraph fiezjegmwvcy7pbz2w6pwgmcizkd...         0.04%     386.970us         0.07%     786.436us     131.073us             6  
+-------------------------------------------------------  ------------  ------------  ------------  ------------  ------------  ------------  
+Self CPU time total: 1.105s
+

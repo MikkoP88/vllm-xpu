@@ -1,0 +1,56 @@
+-------------------------------------------------------  ------------  ------------  ------------  ------------  ------------  ------------  
+                                                   Name    Self CPU %      Self CPU   CPU total %     CPU total  CPU time avg    # of Calls  
+-------------------------------------------------------  ------------  ------------  ------------  ------------  ------------  ------------  
+                                            aten::copy_        89.39%        1.048s        89.39%        1.048s       1.456ms           720  
+                   execute_context_0(0)_generation_1(1)         6.04%      70.780ms        98.23%        1.152s      28.798ms            40  
+                                     record_param_comms         0.55%       6.437ms         0.55%       6.437ms      80.457us            80  
+                                            aten::index         0.39%       4.537ms         0.42%       4.910ms      40.915us           120  
+                                            aten::slice         0.36%       4.274ms         0.50%       5.869ms       3.334us          1760  
+                                               aten::mm         0.35%       4.093ms         0.36%       4.179ms     104.477us            40  
+                                            aten::fill_         0.23%       2.664ms         0.23%       2.726ms       8.517us           320  
+                             Torch-Compiled Region: 0/1         0.22%       2.633ms         0.72%       8.459ms     211.473us            40  
+                                       vllm::all_gather         0.22%       2.562ms         0.62%       7.238ms     180.959us            40  
+                                            aten::empty         0.22%       2.551ms         0.22%       2.551ms       4.251us           600  
+## Call CompiledFxGraph fupctrv5xbkrie45of27tbwlhfwc...         0.21%       2.464ms         0.47%       5.546ms     138.661us            40  
+                                       aten::as_strided         0.21%       2.422ms         0.21%       2.422ms       0.904us          2680  
+triton_poi_fused_add_bitwise_and_bitwise_or_ge_lt_mu...         0.17%       1.975ms         0.17%       1.975ms      49.386us            40  
+                                       vllm::all_reduce         0.15%       1.748ms         0.58%       6.778ms     169.442us            40  
+                                           aten::select         0.10%       1.175ms         0.14%       1.608ms       2.513us           640  
+triton_poi_fused_bitwise_and_bitwise_not_bitwise_or_...         0.09%       1.107ms         0.09%       1.107ms      27.685us            40  
+                                           aten::arange         0.09%     997.114us         0.19%       2.182ms      27.279us            80  
+                                     aten::index_select         0.08%     991.954us         0.10%       1.220ms      30.502us            40  
+                                    aten::empty_strided         0.08%     922.326us         0.08%     922.326us       3.294us           280  
+                                       c10d::allreduce_         0.08%     902.849us         0.34%       4.030ms     100.758us            40  
+                                     aten::masked_fill_         0.07%     856.433us         0.09%       1.012ms      25.309us            40  
+                                 c10d::_allgather_base_         0.07%     842.756us         0.35%       4.152ms     103.795us            40  
+                                         aten::_to_copy         0.05%     641.746us        89.01%        1.044s       5.219ms           200  
+                               TorchDynamo Cache Lookup         0.05%     607.574us         0.05%     607.574us      15.189us            40  
+                                               aten::gt         0.04%     452.938us         0.10%       1.137ms      14.210us            80  
+                                               aten::to         0.04%     448.594us        89.05%        1.044s       2.611ms           400  
+                                             aten::view         0.03%     364.973us         0.03%     364.973us       1.141us           320  
+                                           aten::unbind         0.03%     353.883us         0.08%     894.095us      22.352us            40  
+                                              aten::sub         0.03%     351.470us         0.03%     351.470us       4.393us            80  
+                                            aten::zeros         0.03%     297.839us         0.13%       1.509ms      12.575us           120  
+                                          aten::resize_         0.02%     276.962us         0.02%     276.962us       2.308us           120  
+                                        aten::is_pinned         0.02%     270.993us         0.02%     270.993us       3.387us            80  
+                                              aten::max         0.02%     262.332us         0.04%     414.429us      10.361us            40  
+                                        aten::new_empty         0.02%     256.674us         0.08%     895.637us       5.598us           160  
+                 AOTDispatcher Runtime Wrapper Prologue         0.02%     209.533us         0.02%     209.533us       5.238us            40  
+                                             aten::diff         0.02%     195.583us         0.05%     633.160us      15.829us            40  
+                                            aten::zero_         0.01%     155.640us         0.06%     750.293us       6.252us           120  
+                                          aten::reshape         0.01%     135.944us         0.03%     306.422us       1.532us           200  
+                                           aten::detach         0.01%     128.003us         0.01%     128.003us       1.067us           120  
+                                           aten::expand         0.01%     127.845us         0.01%     155.940us       3.898us            40  
+                                                aten::t         0.01%     127.308us         0.02%     237.401us       5.935us            40  
+                                              aten::any         0.01%     125.169us         0.02%     255.576us       6.389us            40  
+                                             aten::item         0.01%     108.938us         0.01%     156.308us       1.303us           120  
+                                           aten::linear         0.01%     108.817us         0.39%       4.590ms     114.738us            40  
+                                          aten::movedim         0.01%     100.783us         0.02%     209.503us       5.238us            40  
+                                       aten::is_nonzero         0.01%      91.769us         0.01%     128.285us       3.207us            40  
+                                            aten::clone         0.01%      89.039us         0.09%     999.461us      24.987us            40  
+                                           aten::narrow         0.01%      88.057us         0.01%     174.300us       2.179us            80  
+                                               aten::le         0.01%      85.178us         0.01%      85.178us       2.129us            40  
+                                      aten::bitwise_and         0.01%      80.845us         0.01%      80.845us       2.021us            40  
+-------------------------------------------------------  ------------  ------------  ------------  ------------  ------------  ------------  
+Self CPU time total: 1.173s
+

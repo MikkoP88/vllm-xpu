@@ -1,0 +1,894 @@
+{
+ "census": {
+  "by_cat": {
+   "Trace": {
+    "count": 1,
+    "dur_us": 2033294.3
+   },
+   "cpu_op": {
+    "count": 11640,
+    "dur_us": 3111611.6
+   },
+   "python_function": {
+    "count": 1033208,
+    "dur_us": 97064292.4
+   },
+   "user_annotation": {
+    "count": 120,
+    "dur_us": 1184821.2
+   }
+  },
+  "python_function": 1033208,
+  "top_names": [
+   {
+    "count": 5,
+    "dur_us": 10165707.9,
+    "key": [
+     "python_function",
+     "threading.py(1045): _bootstrap"
+    ]
+   },
+   {
+    "count": 5,
+    "dur_us": 10165702.3,
+    "key": [
+     "python_function",
+     "threading.py(1083): _bootstrap_inner"
+    ]
+   },
+   {
+    "count": 3,
+    "dur_us": 6099404.5,
+    "key": [
+     "python_function",
+     "threading.py(1025): run"
+    ]
+   },
+   {
+    "count": 2,
+    "dur_us": 4066288.1,
+    "key": [
+     "python_function",
+     "tqdm/_monitor.py(69): run"
+    ]
+   },
+   {
+    "count": 2,
+    "dur_us": 4066286.0,
+    "key": [
+     "python_function",
+     "threading.py(671): wait"
+    ]
+   },
+   {
+    "count": 2,
+    "dur_us": 4066279.3,
+    "key": [
+     "python_function",
+     "threading.py(376): wait"
+    ]
+   },
+   {
+    "count": 81,
+    "dur_us": 3228319.7,
+    "key": [
+     "python_function",
+     "vllm/v1/executor/multiproc_executor.py(1177): enqueue_output"
+    ]
+   },
+   {
+    "count": 40,
+    "dur_us": 3217259.1,
+    "key": [
+     "python_function",
+     "vllm/v1/worker/gpu/async_utils.py(201): get_output"
+    ]
+   },
+   {
+    "count": 40,
+    "dur_us": 3216984.7,
+    "key": [
+     "python_function",
+     "<built-in method synchronize of torch.Event object at 0x7b37c113cbf0>"
+    ]
+   },
+   {
+    "count": 201,
+    "dur_us": 2573074.0,
+    "key": [
+     "python_function",
+     "torch/utils/_contextlib.py(154): inference_mode"
+    ]
+   },
+   {
+    "count": 1,
+    "dur_us": 2033294.3,
+    "key": [
+     "Trace",
+     "PyTorch Profiler (0)"
+    ]
+   },
+   {
+    "count": 1,
+    "dur_us": 2033148.0,
+    "key": [
+     "python_function",
+     "vllm/v1/executor/multiproc_executor.py(1021): death_pipe_monitor"
+    ]
+   },
+   {
+    "count": 1,
+    "dur_us": 2033145.3,
+    "key": [
+     "python_function",
+     "multiprocessing/connection.py(261): recv"
+    ]
+   },
+   {
+    "count": 1,
+    "dur_us": 2033144.0,
+    "key": [
+     "python_function",
+     "multiprocessing/connection.py(452): _recv_bytes"
+    ]
+   },
+   {
+    "count": 1,
+    "dur_us": 2033142.7,
+    "key": [
+     "python_function",
+     "multiprocessing/connection.py(417): _recv"
+    ]
+   },
+   {
+    "count": 1,
+    "dur_us": 2033136.0,
+    "key": [
+     "python_function",
+     "vllm/v1/executor/multiproc_executor.py(1234): async_output_busy_loop"
+    ]
+   },
+   {
+    "count": 1,
+    "dur_us": 2033116.7,
+    "key": [
+     "python_function",
+     "vllm/usage/usage_lib.py(173): _report_usage_worker"
+    ]
+   },
+   {
+    "count": 1,
+    "dur_us": 2033113.0,
+    "key": [
+     "python_function",
+     "vllm/usage/usage_lib.py(255): _report_continuous_usage"
+    ]
+   },
+   {
+    "count": 1,
+    "dur_us": 2033106.8,
+    "key": [
+     "python_function",
+     "<string>(1): <module>"
+    ]
+   },
+   {
+    "count": 1,
+    "dur_us": 2033104.4,
+    "key": [
+     "python_function",
+     "multiprocessing/spawn.py(122): spawn_main"
+    ]
+   }
+  ]
+ },
+ "device": {
+  "by_cat_only": 0,
+  "by_metadata": 0,
+  "cats": {}
+ },
+ "events": {
+  "complete": 1044969,
+  "total": 1044981
+ },
+ "sample_annotations": 0,
+ "step_table": [
+  {
+   "ctx_req": 0,
+   "ctx_tok": 0,
+   "device_busy_us": 0.0,
+   "device_dur_us": 0,
+   "device_events": 0,
+   "dur_us": 13051.9,
+   "gap_us": 5245.7,
+   "gen_req": 1,
+   "gen_tok": 1,
+   "i": 1,
+   "ts": 7123615537114.921
+  },
+  {
+   "ctx_req": 0,
+   "ctx_tok": 0,
+   "device_busy_us": 0.0,
+   "device_dur_us": 0,
+   "device_events": 0,
+   "dur_us": 29900.5,
+   "gap_us": 2903.3,
+   "gen_req": 1,
+   "gen_tok": 1,
+   "i": 2,
+   "ts": 7123615555412.581
+  },
+  {
+   "ctx_req": 0,
+   "ctx_tok": 0,
+   "device_busy_us": 0.0,
+   "device_dur_us": 0,
+   "device_events": 0,
+   "dur_us": 29945.4,
+   "gap_us": 2680.6,
+   "gen_req": 1,
+   "gen_tok": 1,
+   "i": 3,
+   "ts": 7123615588216.375
+  },
+  {
+   "ctx_req": 0,
+   "ctx_tok": 0,
+   "device_busy_us": 0.0,
+   "device_dur_us": 0,
+   "device_events": 0,
+   "dur_us": 29769.3,
+   "gap_us": 2554.7,
+   "gen_req": 1,
+   "gen_tok": 1,
+   "i": 4,
+   "ts": 7123615620842.436
+  },
+  {
+   "ctx_req": 0,
+   "ctx_tok": 0,
+   "device_busy_us": 0.0,
+   "device_dur_us": 0,
+   "device_events": 0,
+   "dur_us": 29896.8,
+   "gap_us": 2532.7,
+   "gen_req": 1,
+   "gen_tok": 1,
+   "i": 5,
+   "ts": 7123615653166.432
+  },
+  {
+   "ctx_req": 0,
+   "ctx_tok": 0,
+   "device_busy_us": 0.0,
+   "device_dur_us": 0,
+   "device_events": 0,
+   "dur_us": 29863.7,
+   "gap_us": 2532.4,
+   "gen_req": 1,
+   "gen_tok": 1,
+   "i": 6,
+   "ts": 7123615685595.919
+  },
+  {
+   "ctx_req": 0,
+   "ctx_tok": 0,
+   "device_busy_us": 0.0,
+   "device_dur_us": 0,
+   "device_events": 0,
+   "dur_us": 29863.3,
+   "gap_us": 2554.4,
+   "gen_req": 1,
+   "gen_tok": 1,
+   "i": 7,
+   "ts": 7123615717991.96
+  },
+  {
+   "ctx_req": 0,
+   "ctx_tok": 0,
+   "device_busy_us": 0.0,
+   "device_dur_us": 0,
+   "device_events": 0,
+   "dur_us": 29888.8,
+   "gap_us": 2538.9,
+   "gen_req": 1,
+   "gen_tok": 1,
+   "i": 8,
+   "ts": 7123615750409.618
+  },
+  {
+   "ctx_req": 0,
+   "ctx_tok": 0,
+   "device_busy_us": 0.0,
+   "device_dur_us": 0,
+   "device_events": 0,
+   "dur_us": 29882.3,
+   "gap_us": 2510.5,
+   "gen_req": 1,
+   "gen_tok": 1,
+   "i": 9,
+   "ts": 7123615782837.27
+  },
+  {
+   "ctx_req": 0,
+   "ctx_tok": 0,
+   "device_busy_us": 0.0,
+   "device_dur_us": 0,
+   "device_events": 0,
+   "dur_us": 29906.8,
+   "gap_us": 2497.6,
+   "gen_req": 1,
+   "gen_tok": 1,
+   "i": 10,
+   "ts": 7123615815230.048
+  },
+  {
+   "ctx_req": 0,
+   "ctx_tok": 0,
+   "device_busy_us": 0.0,
+   "device_dur_us": 0,
+   "device_events": 0,
+   "dur_us": 29907.8,
+   "gap_us": 2514.0,
+   "gen_req": 1,
+   "gen_tok": 1,
+   "i": 11,
+   "ts": 7123615847634.367
+  },
+  {
+   "ctx_req": 0,
+   "ctx_tok": 0,
+   "device_busy_us": 0.0,
+   "device_dur_us": 0,
+   "device_events": 0,
+   "dur_us": 29846.7,
+   "gap_us": 2509.8,
+   "gen_req": 1,
+   "gen_tok": 1,
+   "i": 12,
+   "ts": 7123615880056.194
+  },
+  {
+   "ctx_req": 0,
+   "ctx_tok": 0,
+   "device_busy_us": 0.0,
+   "device_dur_us": 0,
+   "device_events": 0,
+   "dur_us": 29971.9,
+   "gap_us": 2500.6,
+   "gen_req": 1,
+   "gen_tok": 1,
+   "i": 13,
+   "ts": 7123615912412.72
+  },
+  {
+   "ctx_req": 0,
+   "ctx_tok": 0,
+   "device_busy_us": 0.0,
+   "device_dur_us": 0,
+   "device_events": 0,
+   "dur_us": 29903.3,
+   "gap_us": 2564.9,
+   "gen_req": 1,
+   "gen_tok": 1,
+   "i": 14,
+   "ts": 7123615944885.169
+  },
+  {
+   "ctx_req": 0,
+   "ctx_tok": 0,
+   "device_busy_us": 0.0,
+   "device_dur_us": 0,
+   "device_events": 0,
+   "dur_us": 29900.2,
+   "gap_us": 2509.2,
+   "gen_req": 1,
+   "gen_tok": 1,
+   "i": 15,
+   "ts": 7123615977353.365
+  },
+  {
+   "ctx_req": 0,
+   "ctx_tok": 0,
+   "device_busy_us": 0.0,
+   "device_dur_us": 0,
+   "device_events": 0,
+   "dur_us": 29873.5,
+   "gap_us": 2513.9,
+   "gen_req": 1,
+   "gen_tok": 1,
+   "i": 16,
+   "ts": 7123616009762.784
+  },
+  {
+   "ctx_req": 0,
+   "ctx_tok": 0,
+   "device_busy_us": 0.0,
+   "device_dur_us": 0,
+   "device_events": 0,
+   "dur_us": 29860.4,
+   "gap_us": 2516.5,
+   "gen_req": 1,
+   "gen_tok": 1,
+   "i": 17,
+   "ts": 7123616042150.179
+  },
+  {
+   "ctx_req": 0,
+   "ctx_tok": 0,
+   "device_busy_us": 0.0,
+   "device_dur_us": 0,
+   "device_events": 0,
+   "dur_us": 29902.6,
+   "gap_us": 2523.0,
+   "gen_req": 1,
+   "gen_tok": 1,
+   "i": 18,
+   "ts": 7123616074527.101
+  },
+  {
+   "ctx_req": 0,
+   "ctx_tok": 0,
+   "device_busy_us": 0.0,
+   "device_dur_us": 0,
+   "device_events": 0,
+   "dur_us": 29847.3,
+   "gap_us": 2464.4,
+   "gen_req": 1,
+   "gen_tok": 1,
+   "i": 19,
+   "ts": 7123616106952.624
+  },
+  {
+   "ctx_req": 0,
+   "ctx_tok": 0,
+   "device_busy_us": 0.0,
+   "device_dur_us": 0,
+   "device_events": 0,
+   "dur_us": 29955.6,
+   "gap_us": 2502.7,
+   "gen_req": 1,
+   "gen_tok": 1,
+   "i": 20,
+   "ts": 7123616139264.295
+  },
+  {
+   "ctx_req": 0,
+   "ctx_tok": 0,
+   "device_busy_us": 0.0,
+   "device_dur_us": 0,
+   "device_events": 0,
+   "dur_us": 29896.4,
+   "gap_us": 2552.9,
+   "gen_req": 1,
+   "gen_tok": 1,
+   "i": 21,
+   "ts": 7123616171722.615
+  },
+  {
+   "ctx_req": 0,
+   "ctx_tok": 0,
+   "device_busy_us": 0.0,
+   "device_dur_us": 0,
+   "device_events": 0,
+   "dur_us": 29831.7,
+   "gap_us": 2511.2,
+   "gen_req": 1,
+   "gen_tok": 1,
+   "i": 22,
+   "ts": 7123616204171.887
+  },
+  {
+   "ctx_req": 0,
+   "ctx_tok": 0,
+   "device_busy_us": 0.0,
+   "device_dur_us": 0,
+   "device_events": 0,
+   "dur_us": 29908.0,
+   "gap_us": 2492.6,
+   "gen_req": 1,
+   "gen_tok": 1,
+   "i": 23,
+   "ts": 7123616236514.814
+  },
+  {
+   "ctx_req": 0,
+   "ctx_tok": 0,
+   "device_busy_us": 0.0,
+   "device_dur_us": 0,
+   "device_events": 0,
+   "dur_us": 29884.6,
+   "gap_us": 2517.0,
+   "gen_req": 1,
+   "gen_tok": 1,
+   "i": 24,
+   "ts": 7123616268915.43
+  },
+  {
+   "ctx_req": 0,
+   "ctx_tok": 0,
+   "device_busy_us": 0.0,
+   "device_dur_us": 0,
+   "device_events": 0,
+   "dur_us": 29897.4,
+   "gap_us": 2518.7,
+   "gen_req": 1,
+   "gen_tok": 1,
+   "i": 25,
+   "ts": 7123616301317.058
+  },
+  {
+   "ctx_req": 0,
+   "ctx_tok": 0,
+   "device_busy_us": 0.0,
+   "device_dur_us": 0,
+   "device_events": 0,
+   "dur_us": 29896.2,
+   "gap_us": 2520.9,
+   "gen_req": 1,
+   "gen_tok": 1,
+   "i": 26,
+   "ts": 7123616333733.197
+  },
+  {
+   "ctx_req": 0,
+   "ctx_tok": 0,
+   "device_busy_us": 0.0,
+   "device_dur_us": 0,
+   "device_events": 0,
+   "dur_us": 29886.5,
+   "gap_us": 2518.7,
+   "gen_req": 1,
+   "gen_tok": 1,
+   "i": 27,
+   "ts": 7123616366150.234
+  },
+  {
+   "ctx_req": 0,
+   "ctx_tok": 0,
+   "device_busy_us": 0.0,
+   "device_dur_us": 0,
+   "device_events": 0,
+   "dur_us": 29904.5,
+   "gap_us": 2541.8,
+   "gen_req": 1,
+   "gen_tok": 1,
+   "i": 28,
+   "ts": 7123616398555.408
+  },
+  {
+   "ctx_req": 0,
+   "ctx_tok": 0,
+   "device_busy_us": 0.0,
+   "device_dur_us": 0,
+   "device_events": 0,
+   "dur_us": 29841.7,
+   "gap_us": 2511.9,
+   "gen_req": 1,
+   "gen_tok": 1,
+   "i": 29,
+   "ts": 7123616431001.709
+  },
+  {
+   "ctx_req": 0,
+   "ctx_tok": 0,
+   "device_busy_us": 0.0,
+   "device_dur_us": 0,
+   "device_events": 0,
+   "dur_us": 29938.3,
+   "gap_us": 2508.0,
+   "gen_req": 1,
+   "gen_tok": 1,
+   "i": 30,
+   "ts": 7123616463355.26
+  },
+  {
+   "ctx_req": 0,
+   "ctx_tok": 0,
+   "device_busy_us": 0.0,
+   "device_dur_us": 0,
+   "device_events": 0,
+   "dur_us": 29919.9,
+   "gap_us": 2523.7,
+   "gen_req": 1,
+   "gen_tok": 1,
+   "i": 31,
+   "ts": 7123616495801.492
+  },
+  {
+   "ctx_req": 0,
+   "ctx_tok": 0,
+   "device_busy_us": 0.0,
+   "device_dur_us": 0,
+   "device_events": 0,
+   "dur_us": 29929.8,
+   "gap_us": 2509.1,
+   "gen_req": 1,
+   "gen_tok": 1,
+   "i": 32,
+   "ts": 7123616528245.179
+  },
+  {
+   "ctx_req": 0,
+   "ctx_tok": 0,
+   "device_busy_us": 0.0,
+   "device_dur_us": 0,
+   "device_events": 0,
+   "dur_us": 29918.1,
+   "gap_us": 2507.2,
+   "gen_req": 1,
+   "gen_tok": 1,
+   "i": 33,
+   "ts": 7123616560684.05
+  },
+  {
+   "ctx_req": 0,
+   "ctx_tok": 0,
+   "device_busy_us": 0.0,
+   "device_dur_us": 0,
+   "device_events": 0,
+   "dur_us": 29880.6,
+   "gap_us": 2497.5,
+   "gen_req": 1,
+   "gen_tok": 1,
+   "i": 34,
+   "ts": 7123616593109.414
+  },
+  {
+   "ctx_req": 0,
+   "ctx_tok": 0,
+   "device_busy_us": 0.0,
+   "device_dur_us": 0,
+   "device_events": 0,
+   "dur_us": 29867.3,
+   "gap_us": 2539.1,
+   "gen_req": 1,
+   "gen_tok": 1,
+   "i": 35,
+   "ts": 7123616625487.534
+  },
+  {
+   "ctx_req": 0,
+   "ctx_tok": 0,
+   "device_busy_us": 0.0,
+   "device_dur_us": 0,
+   "device_events": 0,
+   "dur_us": 29915.7,
+   "gap_us": 2507.2,
+   "gen_req": 1,
+   "gen_tok": 1,
+   "i": 36,
+   "ts": 7123616657893.921
+  },
+  {
+   "ctx_req": 0,
+   "ctx_tok": 0,
+   "device_busy_us": 0.0,
+   "device_dur_us": 0,
+   "device_events": 0,
+   "dur_us": 29877.0,
+   "gap_us": 2526.3,
+   "gen_req": 1,
+   "gen_tok": 1,
+   "i": 37,
+   "ts": 7123616690316.777
+  },
+  {
+   "ctx_req": 0,
+   "ctx_tok": 0,
+   "device_busy_us": 0.0,
+   "device_dur_us": 0,
+   "device_events": 0,
+   "dur_us": 29854.3,
+   "gap_us": 2535.4,
+   "gen_req": 1,
+   "gen_tok": 1,
+   "i": 38,
+   "ts": 7123616722720.06
+  },
+  {
+   "ctx_req": 0,
+   "ctx_tok": 0,
+   "device_busy_us": 0.0,
+   "device_dur_us": 0,
+   "device_events": 0,
+   "dur_us": 29919.1,
+   "gap_us": 2569.1,
+   "gen_req": 1,
+   "gen_tok": 1,
+   "i": 39,
+   "ts": 7123616755109.81
+  },
+  {
+   "ctx_req": 0,
+   "ctx_tok": 0,
+   "device_busy_us": 0.0,
+   "device_dur_us": 0,
+   "device_events": 0,
+   "dur_us": 29811.0,
+   "gap_us": null,
+   "gen_req": 1,
+   "gen_tok": 1,
+   "i": 40,
+   "ts": 7123616787597.925
+  }
+ ],
+ "steps": 40,
+ "top_device": [],
+ "top_host": [
+  {
+   "count": 5,
+   "dur_us": 10165707.9,
+   "key": [
+    "python_function",
+    "threading.py(1045): _bootstrap"
+   ]
+  },
+  {
+   "count": 5,
+   "dur_us": 10165702.3,
+   "key": [
+    "python_function",
+    "threading.py(1083): _bootstrap_inner"
+   ]
+  },
+  {
+   "count": 3,
+   "dur_us": 6099404.5,
+   "key": [
+    "python_function",
+    "threading.py(1025): run"
+   ]
+  },
+  {
+   "count": 2,
+   "dur_us": 4066288.1,
+   "key": [
+    "python_function",
+    "tqdm/_monitor.py(69): run"
+   ]
+  },
+  {
+   "count": 2,
+   "dur_us": 4066286.0,
+   "key": [
+    "python_function",
+    "threading.py(671): wait"
+   ]
+  },
+  {
+   "count": 2,
+   "dur_us": 4066279.3,
+   "key": [
+    "python_function",
+    "threading.py(376): wait"
+   ]
+  },
+  {
+   "count": 81,
+   "dur_us": 3228319.7,
+   "key": [
+    "python_function",
+    "vllm/v1/executor/multiproc_executor.py(1177): enqueue_output"
+   ]
+  },
+  {
+   "count": 40,
+   "dur_us": 3217259.1,
+   "key": [
+    "python_function",
+    "vllm/v1/worker/gpu/async_utils.py(201): get_output"
+   ]
+  },
+  {
+   "count": 40,
+   "dur_us": 3216984.7,
+   "key": [
+    "python_function",
+    "<built-in method synchronize of torch.Event object at 0x7b37c113cbf0>"
+   ]
+  },
+  {
+   "count": 201,
+   "dur_us": 2573074.0,
+   "key": [
+    "python_function",
+    "torch/utils/_contextlib.py(154): inference_mode"
+   ]
+  },
+  {
+   "count": 1,
+   "dur_us": 2033294.3,
+   "key": [
+    "Trace",
+    "PyTorch Profiler (0)"
+   ]
+  },
+  {
+   "count": 1,
+   "dur_us": 2033148.0,
+   "key": [
+    "python_function",
+    "vllm/v1/executor/multiproc_executor.py(1021): death_pipe_monitor"
+   ]
+  },
+  {
+   "count": 1,
+   "dur_us": 2033145.3,
+   "key": [
+    "python_function",
+    "multiprocessing/connection.py(261): recv"
+   ]
+  },
+  {
+   "count": 1,
+   "dur_us": 2033144.0,
+   "key": [
+    "python_function",
+    "multiprocessing/connection.py(452): _recv_bytes"
+   ]
+  },
+  {
+   "count": 1,
+   "dur_us": 2033142.7,
+   "key": [
+    "python_function",
+    "multiprocessing/connection.py(417): _recv"
+   ]
+  },
+  {
+   "count": 1,
+   "dur_us": 2033136.0,
+   "key": [
+    "python_function",
+    "vllm/v1/executor/multiproc_executor.py(1234): async_output_busy_loop"
+   ]
+  },
+  {
+   "count": 1,
+   "dur_us": 2033116.7,
+   "key": [
+    "python_function",
+    "vllm/usage/usage_lib.py(173): _report_usage_worker"
+   ]
+  },
+  {
+   "count": 1,
+   "dur_us": 2033113.0,
+   "key": [
+    "python_function",
+    "vllm/usage/usage_lib.py(255): _report_continuous_usage"
+   ]
+  },
+  {
+   "count": 1,
+   "dur_us": 2033106.8,
+   "key": [
+    "python_function",
+    "<string>(1): <module>"
+   ]
+  },
+  {
+   "count": 1,
+   "dur_us": 2033104.4,
+   "key": [
+    "python_function",
+    "multiprocessing/spawn.py(122): spawn_main"
+   ]
+  }
+ ],
+ "totals": {
+  "busy_fraction_of_period": 0.0,
+  "device_events_per_step": 0.0,
+  "max_gap_us": 5245.7,
+  "max_period_us": 32803.8,
+  "mean_device_busy_us": 0.0,
+  "mean_gap_us": 2604.6,
+  "mean_period_us": 32063.7,
+  "mean_span_us": 29467.9,
+  "median_period_us": 32416.1,
+  "min_period_us": 18297.7
+ },
+ "trace": "dec1s_rank0.1797980648140718108.pt.trace.json.gz"
+}
