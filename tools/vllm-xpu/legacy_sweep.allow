@@ -46,3 +46,7 @@ results/2026-12-22-p2-serving-trace/launch2/.*/traces/.*\.pt\.trace\.json\.gz	[A
 # device name in torch's deviceProperties census and no leg-code shape;
 # the same two expressions are allowed on those files, scoped to launch3/.
 results/2026-12-22-p2-serving-trace/launch3/.*/traces/.*\.pt\.trace\.json\.gz	[Aa][Rr][Cc]|[Ww]14|[RrPp][0-9][0-9][0-9]?[A-Za-z]?	gzip trace bytes; a binary-fragment false positive, not a predecessor name
+# The memcpy probe's record: the same registered-mark device name in
+# torch's own census of the card (the str() of its device properties; the
+# P2 measurement bank) -- a second emitter the phrase does not cover either
+results/.*/memcpy-probe/.*/xpu_memcpy_probe\.json	Intel\(R\) [A]rc\(TM\) Pro	the device's own name as torch's device census prints it
