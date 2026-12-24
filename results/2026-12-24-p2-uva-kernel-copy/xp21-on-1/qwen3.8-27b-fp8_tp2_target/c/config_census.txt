@@ -1,0 +1,8 @@
+version=v0.36.0rc2.dev46+g776a76718
+enforce_eager=False
+cudagraph_mode=FULL_AND_PIECEWISE
+use_breakable_cudagraph=True
+kv_cache_dtype=fp8
+speculative=mtp:3
+structured_outputs_backend=xgrammar
+disable_any_whitespace=True

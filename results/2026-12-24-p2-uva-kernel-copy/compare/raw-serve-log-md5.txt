@@ -1,0 +1,9 @@
+2575d855a2f29ea86c624f597ec25c5c *xp21-off-1/qwen3.8-27b-fp8_tp2_target/a/serve.log
+bc9a7db787a11dc88db0f845c1273309 *xp21-off-1/qwen3.8-27b-fp8_tp2_target/b/serve.log
+894c5de97f72630aa3dd719ad3e604fb *xp21-off-1/qwen3.8-27b-fp8_tp2_target/c/serve.log
+04e5e73d9f093923db01627fce1f9b27 *xp21-on-1/qwen3.8-27b-fp8_tp2_target/a/serve.log
+9ed528c1da4d38f4067386862bbae688 *xp21-on-1/qwen3.8-27b-fp8_tp2_target/b/serve.log
+34953e5ddecc1ae58328d85d6a06bf05 *xp21-on-1/qwen3.8-27b-fp8_tp2_target/c/serve.log
+2b00b27aa0e30fb30f352420b4550631 *xp21-off-2/qwen3.8-27b-fp8_tp2_target/a/serve.log
+97a9e7acc62ab410c947d80dc601ec45 *xp21-off-2/qwen3.8-27b-fp8_tp2_target/b/serve.log
+e0535006fceff79eb42364a8504f8c0f *xp21-off-2/qwen3.8-27b-fp8_tp2_target/c/serve.log
