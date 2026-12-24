@@ -1,0 +1,1 @@
+[0;36m(RustFrontend pid=684)[0m [32mINFO[0m [90m12-24 18:40:24[0m [90m[log_stats.rs:353][0m SpecDecoding metrics: Mean acceptance length: 3.48, Accepted throughput: 86.41 tokens/s, Drafted throughput: 104.71 tokens/s, Accepted: 864 tokens, Drafted: 1047 tokens, Verified: 1047 tokens, Per-position acceptance rate: 0.923, 0.828, 0.725, Avg Draft acceptance rate: 82.5%

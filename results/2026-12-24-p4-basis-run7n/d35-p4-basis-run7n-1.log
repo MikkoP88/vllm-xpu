@@ -1,0 +1,12 @@
+GPU_COUNT_OK n=2
+PREFLIGHT_OK image=vllm-xpu:v0.36.0rc1-776a7671 served_id=qwen3.8-27b-fp8
+QUIESCE_OK
+BOOT_OK identity=qwen3.8-27b-fp8
+RUN7N_OK done=1 solo=2 agg=2 call_fail=0
+SERVE_LOG_OK lines=198
+ACCEPTANCE_OK lines=1
+KERNEL_EVENTS_OK window=0 before=36 after=36 start=1654728628871 end=1662204526201 reboot=0
+KERNEL_RINGS dropped reason=clean
+QUIESCE_CLOSE_OK
+CHAIN_STOPPED_OK device=free
+RUNNER_SUMMARY ok=10 fail=0

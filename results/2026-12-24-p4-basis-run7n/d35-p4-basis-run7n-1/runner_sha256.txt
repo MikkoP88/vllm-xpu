@@ -1,0 +1,1 @@
+1b34f732b3da34733c6c833afe47628a189d77b5d3e73681f7b688a7120e509e  tools/vllm-xpu/run_p4_basis.sh
