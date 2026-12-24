@@ -43,7 +43,8 @@
 #   POS_GREEN_FILES    the leg directory holds the battery's responses and
 #                      checksums, the guided lane's, the client's results,
 #                      the rate lines, the per-boot censuses; the asset
-#                      leads every non-text request
+#                      leads every non-text request; a clean leg keeps no
+#                      whole kernel ring
 #   POS_GREEN_SO_FLAG  the structured-outputs flag on every guided boot's
 #                      line and no other's
 #   POS_GREEN_RECIPE   the sampled face's requests at each card's own
@@ -181,6 +182,26 @@
 #                      the tag
 #   DEFECT_ENGINE_ENV  a runner that drops the extra engine environment is
 #                      seen: the knob's census goes red, the run stays green
+#   POS_FACES_BENCH    VLLM_TEST_XPU_FACES=bench runs every posture's rate
+#                      boot alone: the exact bytes, reduced from the green
+#                      leg; no boot a or c left
+#   POS_FACES_BATTERY  FACES=battery,nontext,census runs boot a alone
+#   POS_REPEAT_FILES   the repeats' files, their salts, the content hashes
+#                      from the stubs' own answers
+#   POS_FACES_GUIDED   FACES=guided runs boot c alone
+#   POS_FACES_CENSUS   FACES=census boots a, asks nothing, reads the config
+#   POS_FACES_ORDER    FACES=bench,guided runs in the table's order
+#   NEG_FACES_UNKNOWN  a face outside the five: refused
+#   NEG_FACES_EMPTY    an empty name between the commas: refused
+#   NEG_FACES_MODEL_ABSENT a skipped model reds the selected faces alone
+#   NEG_REPEAT_DRIFT   a greedy repeat answered differently: the battery red
+#   NEG_REPEAT_THINKING the thinking repeat alone differs: red, the stem named
+#   POS_NONTEXT_REPEAT a non-text repeat that differs is a record, never a red
+#   DEFECT_NO_REPEAT_GATE a runner that gates the battery on its first pass
+#                      alone stays green under a drifted repeat (seen)
+#   DEFECT_NO_SALT     a runner whose repeat carries no cache salt is green
+#                      over the stubs; the request census alone sees it
+#   NEG_KERNEL_RINGS   a leg that is not clean keeps its whole kernel rings
 # Exit 0 = every arm as expected; exit 1 = an arm deviated. The output of
 # a green run is deterministic, so two runs are compared byte for byte
 # before the runner or this twin is committed (L19).
@@ -532,7 +553,8 @@ case "$url" in
     # two answers that are one text -- and the loop a base posture's
     # text-only control answers (the fourth host leg's shape, in ASCII)
     elif [[ "$body" == *'"image_url"'* ]]; then
-      if knob nontext_fail_image; then code=400; body='{"error":{"message":"The chat template is not set on this tokenizer; the server needs --chat-template.","type":"BadRequestError","param":null,"code":400}}'
+      if [[ "$body" == *'"cache_salt"'* ]] && knob nontext_repeat_drift; then body='{"choices":[{"message":{"content":"A chart of a pipeline.","reasoning_content":""}}],"usage":{"completion_tokens":7}}'
+      elif knob nontext_fail_image; then code=400; body='{"error":{"message":"The chat template is not set on this tokenizer; the server needs --chat-template.","type":"BadRequestError","param":null,"code":400}}'
       elif knob nontext_loop; then body='{"choices":[{"message":{"content":"thought Xthought Xthought Xthought Xthought Xthought Xthought Xthought Xthought Xthought Xthought Xthought Xthought Xthought Xthought Xthought Xthought Xthought Xthought Xthought Xthought Xthought Xthought Xthought Xthought Xthought Xthought Xthought Xthought Xthought Xthought Xthought Xthought Xthought Xthought Xthought Xthought Xthought Xthought Xthought Xthought Xthought Xthought X","reasoning_content":""},"finish_reason":"length"}],"usage":{"completion_tokens":128}}'
       else body='{"choices":[{"message":{"content":"A diagram of an attention block.","reasoning_content":""}}],"usage":{"completion_tokens":8}}'; fi
     elif [[ "$body" == *'"video_url"'* ]]; then
@@ -558,6 +580,13 @@ case "$url" in
       else body='{"choices":[{"message":{"content":"{ \"verdict\": \"yes\", \"tone\": \"formal\" }"},"finish_reason":"stop"}],"usage":{"completion_tokens":12}}'; fi
     elif knob gen_reasoning; then
       body='{"choices":[{"message":{"content":null,"reasoning":"2, 3, 5 done."}}],"usage":{"completion_tokens":8}}'
+    # the in-boot repeats of the D-35 runner, answered differently by face: a
+    # salted greedy answer (the battery's gate reddens), a salted thinking
+    # answer (the same gate, the stem named)
+    elif [[ "$body" == *'"cache_salt"'* ]] && knob repeat_drift_thinking && [[ "$body" == *'"enable_thinking":true'* ]]; then
+      body='{"choices":[{"message":{"content":"The third one is three.","reasoning":"the sequence, again"}}],"usage":{"completion_tokens":12}}'
+    elif [[ "$body" == *'"cache_salt"'* ]] && knob repeat_drift; then
+      body='{"choices":[{"message":{"content":"2, 3, 5 done, once more.","reasoning_content":""}}],"usage":{"completion_tokens":9}}'
     elif [[ "$body" == *'"seed"'* ]]; then
       if knob sampled_fail; then code=400; body='{"error":{"message":"seed is not supported on this engine","type":"BadRequestError","param":"seed","code":400}}'
       else body='{"choices":[{"message":{"content":"2, 3, 5 done.","reasoning_content":""}}],"usage":{"completion_tokens":8}}'; fi
@@ -573,6 +602,8 @@ case "$url" in
       body='{"choices":[{"text":""}],"usage":{"completion_tokens":0}}'
     elif [[ "$body" == *'"seed"'* ]] && knob sampled_fail; then
       code=400; body='{"error":{"message":"seed is not supported on this engine","type":"BadRequestError","param":"seed","code":400}}'
+    elif [[ "$body" == *'"cache_salt"'* ]] && knob repeat_drift; then
+      body='{"choices":[{"text":" Helsinki, again."}],"usage":{"completion_tokens":4}}'
     else body='{"choices":[{"text":" Helsinki."}],"usage":{"completion_tokens":3}}'; fi
     ;;
   *) fail=1 ;;
@@ -655,7 +686,7 @@ canned_log() {  # canned_log <boot name> <model> <enforce_eager> <cudagraph_mode
 }
 
 mk_state() {  # a fresh state: the reference engine up, the canned log of every boot in place, every knob cleared
-  NO_IMAGE='' LEG_FILE='' POSTURES='' NOREF=''
+  NO_IMAGE='' LEG_FILE='' POSTURES='' FACES='' NOREF=''
   BENCH_TIMEOUT=1800 RUNS=2 CHAIN=restore EXTRA_ENV=()
   rm -rf "$ST"
   mkdir -p "$ST"
@@ -700,6 +731,7 @@ run() {  # run [name of a fresh leg directory]: the runner's output in $OUT, its
     VLLM_TEST_XPU_BENCH_TIMEOUT="${BENCH_TIMEOUT:-1800}"
     VLLM_TEST_XPU_RUNS="${RUNS:-2}"
     VLLM_TEST_XPU_POSTURES="${POSTURES:-}"
+    VLLM_TEST_XPU_FACES="${FACES:-}"
     VLLM_TEST_XPU_CHAIN="${CHAIN:-restore}")
   [ "${NO_IMAGE:-}" = 1 ] || env+=(VLLM_TEST_XPU_IMAGE=twin-image:stub)
   if [ "${NOREF:-}" = 1 ]; then
@@ -716,6 +748,12 @@ run() {  # run [name of a fresh leg directory]: the runner's output in $OUT, its
     env=("${stripped[@]}")
   fi
   env+=("${EXTRA_ENV[@]}" "$SCRIPT")
+  # a copy written by redirection is executable on the MSYS substrate (a new
+  # NTFS file maps to 755) and not on Linux (umask 022 -> 644: env: ...
+  # Permission denied, exit 126); the twin sets the bit on its own copy here,
+  # as the head does for its stubs -- the repo runner is 755 already, so this
+  # never touches it
+  [ -x "$SCRIPT" ] || chmod +x "$SCRIPT"
   OUT=$("${env[@]}" 2>&1)
   RC=$?
 }
@@ -796,6 +834,7 @@ BENCH_CLIENT_OK
 NONTEXT_ASSETS_OK
 GPU_COUNT_OK n=2
 REFERENCE_IDENTITY_OK
+FACES battery nontext census guided bench
 MODEL_qwen3.8-27b-fp8_OK
 MODEL_qwen4-35b-a3b-fp8_OK
 MODEL_gemma4-31b_OK
@@ -803,8 +842,10 @@ PREFLIGHT_OK
 REFERENCE_STOP_OK
 QUIESCE_${Q38P}-a_OK
 BOOT_${Q38P}-a_OK
+BATTERY_REPEAT_${Q38P}-a greedy_same=9/9 differs=-
 OUTPUT_BATTERY_${Q38P}-a_OK n_ok=17
 NONTEXT_${Q38P}-a_OK n_ok=2 loop=0,0 same=0
+NONTEXT_REPEAT_${Q38P}-a image_same=1 video_same=1
 POSTURE_FLAGS_${Q38P}-a_OK
 ENGINE_CONFIG_${Q38P}-a version=v0.36.0rc1 enforce_eager=True cudagraph_mode=${NONE} use_breakable_cudagraph=None kv_cache_dtype=auto speculative=mtp:3
 STRUCTURED_OUTPUTS_${Q38P}-a backend=auto disable_any_whitespace=False
@@ -829,8 +870,10 @@ RATE_${Q38P}_prefill32k mean_tok_s=1000 runs=2
 STOP_${Q38P}-b_OK
 QUIESCE_${Q38T}-a_OK
 BOOT_${Q38T}-a_OK
+BATTERY_REPEAT_${Q38T}-a greedy_same=9/9 differs=-
 OUTPUT_BATTERY_${Q38T}-a_OK n_ok=17
 NONTEXT_${Q38T}-a_OK n_ok=2 loop=0,0 same=0
+NONTEXT_REPEAT_${Q38T}-a image_same=1 video_same=1
 POSTURE_FLAGS_${Q38T}-a_OK
 ENGINE_CONFIG_${Q38T}-a version=v0.36.0rc1 enforce_eager=False cudagraph_mode=${PIECEWISE} use_breakable_cudagraph=None kv_cache_dtype=fp8 speculative=mtp:3
 STRUCTURED_OUTPUTS_${Q38T}-a backend=auto disable_any_whitespace=False
@@ -855,8 +898,10 @@ RATE_${Q38T}_prefill32k mean_tok_s=1000 runs=2
 STOP_${Q38T}-b_OK
 QUIESCE_${Q4P}-a_OK
 BOOT_${Q4P}-a_OK
+BATTERY_REPEAT_${Q4P}-a greedy_same=9/9 differs=-
 OUTPUT_BATTERY_${Q4P}-a_OK n_ok=17
 NONTEXT_${Q4P}-a_OK n_ok=2 loop=0,0 same=0
+NONTEXT_REPEAT_${Q4P}-a image_same=1 video_same=1
 POSTURE_FLAGS_${Q4P}-a_OK
 ENGINE_CONFIG_${Q4P}-a version=v0.36.0rc1 enforce_eager=False cudagraph_mode=${PIECEWISE} use_breakable_cudagraph=None kv_cache_dtype=auto speculative=none
 STRUCTURED_OUTPUTS_${Q4P}-a backend=auto disable_any_whitespace=False
@@ -881,8 +926,10 @@ RATE_${Q4P}_prefill32k mean_tok_s=1000 runs=2
 STOP_${Q4P}-b_OK
 QUIESCE_${Q4T}-a_OK
 BOOT_${Q4T}-a_OK
+BATTERY_REPEAT_${Q4T}-a greedy_same=9/9 differs=-
 OUTPUT_BATTERY_${Q4T}-a_OK n_ok=17
 NONTEXT_${Q4T}-a_OK n_ok=2 loop=0,0 same=0
+NONTEXT_REPEAT_${Q4T}-a image_same=1 video_same=1
 POSTURE_FLAGS_${Q4T}-a_OK
 ENGINE_CONFIG_${Q4T}-a version=v0.36.0rc1 enforce_eager=False cudagraph_mode=${PIECEWISE} use_breakable_cudagraph=None kv_cache_dtype=fp8 speculative=mtp:3
 STRUCTURED_OUTPUTS_${Q4T}-a backend=auto disable_any_whitespace=False
@@ -907,8 +954,10 @@ RATE_${Q4T}_prefill32k mean_tok_s=1000 runs=2
 STOP_${Q4T}-b_OK
 QUIESCE_${GMP}-a_OK
 BOOT_${GMP}-a_OK
+BATTERY_REPEAT_${GMP}-a greedy_same=8/8 differs=-
 OUTPUT_BATTERY_${GMP}-a_OK n_ok=16
 NONTEXT_${GMP}-a_OK n_ok=2 loop=0,0 same=0
+NONTEXT_REPEAT_${GMP}-a image_same=1 video_same=1
 POSTURE_FLAGS_${GMP}-a_OK
 ENGINE_CONFIG_${GMP}-a version=v0.36.0rc1 enforce_eager=True cudagraph_mode=${NONE} use_breakable_cudagraph=None kv_cache_dtype=auto speculative=none
 STRUCTURED_OUTPUTS_${GMP}-a backend=auto disable_any_whitespace=False
@@ -933,8 +982,10 @@ RATE_${GMP}_prefill32k mean_tok_s=1000 runs=2
 STOP_${GMP}-b_OK
 QUIESCE_${GMT}-a_OK
 BOOT_${GMT}-a_OK
+BATTERY_REPEAT_${GMT}-a greedy_same=8/8 differs=-
 OUTPUT_BATTERY_${GMT}-a_OK n_ok=16
 NONTEXT_${GMT}-a_OK n_ok=2 loop=0,0 same=0
+NONTEXT_REPEAT_${GMT}-a image_same=1 video_same=1
 POSTURE_FLAGS_${GMT}-a_OK
 ENGINE_CONFIG_${GMT}-a version=v0.36.0rc1 enforce_eager=True cudagraph_mode=${NONE} use_breakable_cudagraph=None kv_cache_dtype=fp8 speculative=none
 STRUCTURED_OUTPUTS_${GMT}-a backend=auto disable_any_whitespace=False
@@ -958,6 +1009,7 @@ RATE_${GMT}_prefill8k mean_tok_s=1000 runs=2
 RATE_${GMT}_prefill32k mean_tok_s=1000 runs=2
 STOP_${GMT}-b_OK
 KERNEL_EVENTS_OK window=0 before=0 after=0 start=1000000 end=1000000 reboot=0
+KERNEL_RINGS dropped reason=clean
 QUIESCE_CLOSE_OK
 REFERENCE_RESTORED_OK
 REFERENCE_GENERATION_OK n_ok=1
@@ -983,12 +1035,17 @@ var_census() {  # var_census <runner>: the uppercase names it assigns but never 
   # redirect opened the empty string. A name that is assigned and never
   # read under that spelling is that defect, whatever the spelling. A
   # NAME=value word in a P_ENV array is the engine's environment, carried
-  # as data to --env: not a read of the shell's own. Comments are dropped
-  # first: a mention in a comment is not a read.
+  # as data to --env: not a read of the shell's own. IFS is set aside with
+  # the reason: the shell reads it itself, in every word split and every
+  # read, with no $IFS anywhere to count -- the D-35 face selector's
+  # `IFS=, read -r -a` is both the assignment and the read -- so the
+  # census cannot see such a read. Comments are dropped first: a mention
+  # in a comment is not a read.
   local text name total assigned envonly
   text=$(sed -E 's/#.*$//' "$1")
   for name in $(printf '%s\n' "$text" | grep -o -E '(^|[^A-Za-z0-9_])[A-Z][A-Z0-9_]*=' \
       | sed -E 's/^[^A-Z]*//' | tr -d '=' | sort -u); do
+    case "$name" in IFS) continue ;; esac
     total=$(printf '%s\n' "$text" | grep -o -w -- "$name" | wc -l)
     assigned=$(printf '%s\n' "$text" | grep -o -E "(^|[^A-Za-z0-9_])${name}=" | wc -l)
     envonly=$(printf '%s\n' "$text" | grep -E '^[[:space:]]*P_ENV=\(' | grep -o -E "(^|[^A-Za-z0-9_])${name}=" | wc -l)
@@ -1176,6 +1233,29 @@ check_n "qwen4 target client results" 8 "$(find "$LEG/$Q4T/b/bench" -maxdepth 1 
 check_n "qwen4 target green rate lines" 8 "$(grep -c ' rate=' "$LEG/$Q4T/b/bench/rates.txt")"
 check_n "qwen4 target means" 4 "$(wc -l <"$LEG/$Q4T/b/bench/means.txt")"
 check_n "non-text asset checksums" 2 "$(wc -l <"$LEG/preflight/nontext_assets_sha256.txt")"
+# the D-35 in-boot repeats: salted, under their own stems, the first pass
+# untouched; the content hashes are the hash of the answer's text, finish
+# reason and completion tokens, from the stub's own answers
+check_n "qwen4 target battery content hashes" 17 "$(wc -l <"$LEG/$Q4T/a/battery/SHA256CONTENT")"
+check_n "qwen4 target repeat responses" 9 "$(find "$LEG/$Q4T/a/battery_repeat" -maxdepth 1 -name '*_response.json' 2>/dev/null | wc -l)"
+check_n "qwen4 target repeat content hashes" 9 "$(wc -l <"$LEG/$Q4T/a/battery_repeat/SHA256CONTENT")"
+check_n "qwen4 target repeat requests carrying the salt" 9 "$(grep -l -F -- '"cache_salt":"vllm-test-xpu-repeat-2"' "$LEG/$Q4T/a/battery_repeat/"*_request.json 2>/dev/null | wc -l)"
+check_n "qwen4 target first-pass requests carrying a salt" 0 "$(grep -l -F -- 'cache_salt' "$LEG/$Q4T/a/battery/"*_request.json 2>/dev/null | wc -l)"
+check_n "qwen4 target repeat without a sampled face" 0 "$(find "$LEG/$Q4T/a/battery_repeat" -maxdepth 1 -name '*_sampled_*' 2>/dev/null | wc -l)"
+check_n "qwen4 target non-text repeat responses" 2 "$(find "$LEG/$Q4T/a/nontext_repeat" -maxdepth 1 -name '*_response.json' 2>/dev/null | wc -l)"
+check_n "qwen4 target non-text repeat requests carrying the salt" 2 "$(grep -l -F -- 'cache_salt' "$LEG/$Q4T/a/nontext_repeat/"*_request.json 2>/dev/null | wc -l)"
+check_n "qwen4 target non-text first-pass requests carrying a salt" 0 "$(grep -l -F -- 'cache_salt' "$LEG/$Q4T/a/nontext/"*_request.json 2>/dev/null | wc -l)"
+check_n "gemma published repeat responses" 8 "$(find "$LEG/$GMP/a/battery_repeat" -maxdepth 1 -name '*_response.json' 2>/dev/null | wc -l)"
+content_h=$(printf '2, 3, 5 done.\nnone\n8\n' | sha256sum | cut -d' ' -f1)
+grep -qxF "$content_h  ./prompt00_greedy_response.json" "$LEG/$Q4T/a/battery/SHA256CONTENT" || { echo "POS_GREEN_FILES: FAIL -- the greedy answer's content hash is not the hash of its text, finish reason and tokens"; files_ok=0; }
+grep -qxF "$content_h  ./prompt00_greedy_response.json" "$LEG/$Q4T/a/battery_repeat/SHA256CONTENT" || { echo "POS_GREEN_FILES: FAIL -- the repeat's greedy content hash differs from the first pass's"; files_ok=0; }
+content_h=$(printf 'The third one is 3.the sequence\nnone\n12\n' | sha256sum | cut -d' ' -f1)
+grep -qxF "$content_h  ./prompt03_thinking_response.json" "$LEG/$Q4T/a/battery/SHA256CONTENT" || { echo "POS_GREEN_FILES: FAIL -- the chat filter does not read content, reasoning and reasoning_content in that order"; files_ok=0; }
+content_h=$(printf ' Helsinki.\nnone\n3\n' | sha256sum | cut -d' ' -f1)
+grep -qxF "$content_h  ./prompt00_greedy_response.json" "$LEG/$GMP/a/battery/SHA256CONTENT" || { echo "POS_GREEN_FILES: FAIL -- the completions filter does not read text"; files_ok=0; }
+content_h=$(printf 'A diagram of an attention block.\nnone\n8\n' | sha256sum | cut -d' ' -f1)
+grep -qxF "$content_h  ./image_url_response.json" "$LEG/$Q4T/a/nontext/SHA256CONTENT" || { echo "POS_GREEN_FILES: FAIL -- the non-text content hash is not the hash of the description"; files_ok=0; }
+grep -qxF "$content_h  ./image_url_response.json" "$LEG/$Q4T/a/nontext_repeat/SHA256CONTENT" || { echo "POS_GREEN_FILES: FAIL -- the non-text repeat's content hash differs from the first pass's"; files_ok=0; }
 grep -q '"image_url":{"url":"data:image/png;base64,' "$LEG/$Q4T/a/nontext/image_url_request.json" || { echo "POS_GREEN_FILES: FAIL -- the image request carries no PNG data URL"; files_ok=0; }
 grep -q '"video_url":{"url":"data:video/mp4;base64,' "$LEG/$Q4T/a/nontext/video_url_request.json" || { echo "POS_GREEN_FILES: FAIL -- the video request carries no MP4 data URL"; files_ok=0; }
 # the whole asset is in each request: the data URL decodes to the asset the
@@ -1219,7 +1299,10 @@ grep -qx 'speculative=mtp:3' "$LEG/$Q4T/a/config_census.txt" || { echo "POS_GREE
 grep -qx 'kv_cache_dtype=fp8' "$LEG/$GMT/a/config_census.txt" || { echo "POS_GREEN_FILES: FAIL -- the gemma target census names no fp8"; files_ok=0; }
 grep -q '"max_model_len":262144' "$LEG/$Q4T/b/identity.json" || { echo "POS_GREEN_FILES: FAIL -- the identity carries no window"; files_ok=0; }
 grep -q -F -- '--publish 8000:8000' "$LEG/$Q4T/b/docker_run.txt" || { echo "POS_GREEN_FILES: FAIL -- the engine line publishes no port"; files_ok=0; }
-grep -qxF '[    1.000000] stub kernel: the buffer at the preflight' "$LEG/preflight/dmesg_before.txt" || { echo "POS_GREEN_FILES: FAIL -- the preflight's kernel buffer lacks the stub's line"; files_ok=0; }
+# a clean leg drops both whole kernel rings and keeps the window alone (the
+# rings' hex-named interfaces are not bankable); the kept rings of a leg
+# that is not clean are NEG_KERNEL_RINGS'
+if [ -e "$LEG/preflight/dmesg_before.txt" ] || [ -e "$LEG/close/dmesg_after.txt" ]; then echo "POS_GREEN_FILES: FAIL -- a clean leg kept a whole kernel ring"; files_ok=0; fi
 check_n "the leg's kernel window" 0 "$(grep -c '' "$LEG/close/kernel_events.txt")"
 if [ "$files_ok" = 1 ]; then
   echo "POS_GREEN_FILES: _OK"
@@ -1312,6 +1395,250 @@ else
   bad=$((bad + 1))
 fi
 expect POS_ENGINE_ENV 0 'PREFLIGHT_OK' 'RUNNER_SUMMARY'
+echo "== POS_FACES_BENCH: VLLM_TEST_XPU_FACES=bench runs every posture's rate boot alone"
+# The face selector (D-35): the expected stdout is GREEN_EXPECTED reduced to
+# the lines the selected faces print, in the runner's order, its summary
+# recounted from the lines themselves; a boot the selection leaves empty
+# leaves no directory.
+faces_expected() {  # faces_expected <ERE of the posture lines kept> <the FACES line's words>
+  local reduced
+  reduced=$(printf '%s\n' "$GREEN_EXPECTED" | grep -E "^(BENCH_CLIENT_OK|NONTEXT_ASSETS_OK|GPU_COUNT_OK|REFERENCE_IDENTITY_OK|MODEL_.*_OK|PREFLIGHT_OK|FACES |REFERENCE_STOP_OK|KERNEL_EVENTS_OK|KERNEL_RINGS |QUIESCE_CLOSE_OK|REFERENCE_RESTORED_OK|REFERENCE_GENERATION_OK|$1)" | sed "s/^FACES .*/FACES $2/")
+  printf '%s\nRUNNER_SUMMARY ok=%d fail=0\n' "$reduced" "$(printf '%s\n' "$reduced" | grep -c -E '_OK( |$)')"
+}
+faces_dirs_absent() {  # faces_dirs_absent <boot>...: 0 when no posture of the last leg holds these boots
+  local name b
+  for name in $Q38P $Q38T $Q4P $Q4T $GMP $GMT; do
+    for b in "$@"; do
+      if [ -e "$LEG/$name/$b" ]; then
+        echo "POS_FACES_DIRS: FAIL -- $name kept its boot $b"
+        return 1
+      fi
+    done
+  done
+  return 0
+}
+mk_state reference-model
+FACES=bench run faces_bench
+expect_exact POS_FACES_BENCH 0 "$(faces_expected 'QUIESCE_.*-b_OK|BOOT_.*-b_OK|RATES_|RATE_|STOP_.*-b_OK' bench)"
+if faces_dirs_absent a c; then
+  echo "POS_FACES_BENCH_DIRS: _OK"
+  ok=$((ok + 1))
+else
+  bad=$((bad + 1))
+fi
+
+echo "== POS_FACES_BATTERY: FACES=battery,nontext,census runs boot a alone, the repeats riding it"
+mk_state reference-model
+FACES=battery,nontext,census run faces_battery
+expect_exact POS_FACES_BATTERY 0 "$(faces_expected 'QUIESCE_.*-a_OK|BOOT_.*-a_OK|BATTERY_REPEAT_|OUTPUT_BATTERY_|NONTEXT_.*-a_OK|NONTEXT_REPEAT_|POSTURE_FLAGS_.*-a_OK|ENGINE_CONFIG_.*-a |STRUCTURED_OUTPUTS_.*-a |STOP_.*-a_OK' 'battery nontext census')"
+if faces_dirs_absent b c; then
+  echo "POS_FACES_BATTERY_DIRS: _OK"
+  ok=$((ok + 1))
+else
+  bad=$((bad + 1))
+fi
+
+echo "== POS_REPEAT_FILES: the repeats' files, their salts, the content hashes of the stubs' own answers"
+# over the POS_FACES_BATTERY leg, still on disk: both passes under their own
+# directories, the salt on the repeat's requests alone, the first pass's
+# requests untouched
+files_ok=1
+repeat_n() {  # repeat_n <label> <want> <count>
+  if [ "$3" -ne "$2" ]; then
+    echo "POS_REPEAT_FILES: FAIL -- $1: $3, expected $2"
+    files_ok=0
+  fi
+}
+repeat_n "qwen3.8 target repeat responses" 9 "$(find "$LEG/$Q38T/a/battery_repeat" -maxdepth 1 -name '*_response.json' 2>/dev/null | wc -l)"
+repeat_n "qwen3.8 target repeat requests carrying the salt" 9 "$(grep -l -F -- 'cache_salt' "$LEG/$Q38T/a/battery_repeat/"*_request.json 2>/dev/null | wc -l)"
+repeat_n "gemma target repeat requests carrying the salt" 8 "$(grep -l -F -- 'cache_salt' "$LEG/$GMT/a/battery_repeat/"*_request.json 2>/dev/null | wc -l)"
+repeat_n "gemma published repeat content hashes equal to the first pass's" 8 "$(comm -12 <(sort "$LEG/$GMP/a/battery/SHA256CONTENT") <(sort "$LEG/$GMP/a/battery_repeat/SHA256CONTENT") | wc -l)"
+repeat_n "qwen4 target non-text repeat without a control" 0 "$(find "$LEG/$Q4T/a/nontext_repeat" -maxdepth 1 -name 'control*' 2>/dev/null | wc -l)"
+repeat_n "gemma published non-text repeat without a control" 0 "$(find "$LEG/$GMP/a/nontext_repeat" -maxdepth 1 -name 'control*' 2>/dev/null | wc -l)"
+repeat_n "qwen4 target non-text repeat content hashes" 2 "$(wc -l <"$LEG/$Q4T/a/nontext_repeat/SHA256CONTENT")"
+# the repeat is the first pass's request plus the salt alone (the subset
+# smoke's catch of 2026-12-24: jq -n over a body on stdin left the salt
+# alone, and a stub keyed on the salt answered it) -- every request compared
+# whole, keys sorted, the salt removed
+repeat_whole() {  # repeat_whole <label> <want> <repeat dir> <first-pass dir>
+  local n=0 f a b
+  for f in "$3"/*_request.json; do
+    [ -e "$f" ] || continue
+    a=$(jq -S 'del(.cache_salt)' "$f" 2>/dev/null | tr -d '\\r')
+    b=$(jq -S . "$4/${f##*/}" 2>/dev/null | tr -d '\\r')
+    if [ -n "$a" ] && [ "$a" = "$b" ]; then n=$((n + 1)); fi
+  done
+  repeat_n "$1" "$2" "$n"
+}
+repeat_whole "qwen3.8 target repeat requests equal to the first pass's plus the salt" 9 "$LEG/$Q38T/a/battery_repeat" "$LEG/$Q38T/a/battery"
+repeat_whole "gemma target repeat requests equal to the first pass's plus the salt" 8 "$LEG/$GMT/a/battery_repeat" "$LEG/$GMT/a/battery"
+repeat_whole "qwen4 target non-text repeat requests equal to the first pass's plus the salt" 2 "$LEG/$Q4T/a/nontext_repeat" "$LEG/$Q4T/a/nontext"
+repeat_n "qwen3.8 target thinking repeat keeping its face" 1 "$(grep -l -F -- '"enable_thinking":true' "$LEG/$Q38T/a/battery_repeat/prompt03_thinking_request.json" 2>/dev/null | wc -l)"
+if [ "$files_ok" = 1 ]; then
+  echo "POS_REPEAT_FILES: _OK"
+  ok=$((ok + 1))
+else
+  bad=$((bad + 1))
+fi
+
+echo "== POS_FACES_GUIDED: FACES=guided runs boot c alone"
+mk_state reference-model
+FACES=guided run faces_guided
+expect_exact POS_FACES_GUIDED 0 "$(faces_expected 'QUIESCE_.*-c_OK|BOOT_.*-c_OK|GUIDED_.*_OK|POSTURE_FLAGS_.*-c_OK|ENGINE_CONFIG_.*-c |STRUCTURED_OUTPUTS_.*-c |STOP_.*-c_OK' guided)"
+if faces_dirs_absent a b; then
+  echo "POS_FACES_GUIDED_DIRS: _OK"
+  ok=$((ok + 1))
+else
+  bad=$((bad + 1))
+fi
+
+echo "== POS_FACES_CENSUS: FACES=census boots a, asks nothing, reads the configuration"
+mk_state reference-model
+FACES=census run faces_census
+expect_exact POS_FACES_CENSUS 0 "$(faces_expected 'QUIESCE_.*-a_OK|BOOT_.*-a_OK|POSTURE_FLAGS_.*-a_OK|ENGINE_CONFIG_.*-a |STRUCTURED_OUTPUTS_.*-a |STOP_.*-a_OK' census)"
+if [ ! -e "$LEG/$Q4T/a/battery" ] && [ ! -e "$LEG/$Q4T/a/nontext" ] && [ -s "$LEG/$Q4T/a/serve.log" ] \
+  && [ -s "$LEG/$Q4T/a/config_census.txt" ] && faces_dirs_absent b c; then
+  echo "POS_FACES_CENSUS_DIRS: _OK"
+  ok=$((ok + 1))
+else
+  echo "POS_FACES_CENSUS_DIRS: FAIL -- the census face asked a request or left a boot"
+  bad=$((bad + 1))
+fi
+
+echo "== POS_FACES_ORDER: FACES=bench,guided runs the faces in the table's order, whatever the order given"
+mk_state reference-model
+FACES=bench,guided run faces_order
+expect_exact POS_FACES_ORDER 0 "$(faces_expected 'QUIESCE_.*-c_OK|BOOT_.*-c_OK|GUIDED_.*_OK|POSTURE_FLAGS_.*-c_OK|ENGINE_CONFIG_.*-c |STRUCTURED_OUTPUTS_.*-c |STOP_.*-c_OK|QUIESCE_.*-b_OK|BOOT_.*-b_OK|RATES_|RATE_|STOP_.*-b_OK' 'guided bench')"
+if faces_dirs_absent a; then
+  echo "POS_FACES_ORDER_DIRS: _OK"
+  ok=$((ok + 1))
+else
+  bad=$((bad + 1))
+fi
+
+echo "== NEG_FACES_UNKNOWN: a face outside the five"
+mk_state reference-model
+FACES=bench,bogus run faces_unknown
+expect NEG_FACES_UNKNOWN 3 'PREFLIGHT: FAIL unknown_face_bogus' 'RUNNER_SUMMARY ok=4 fail=1' '!PREFLIGHT_OK' '@reference_up' "@!container.$Q38P-a" '!FACES '
+
+echo "== NEG_FACES_EMPTY: an empty name between the commas"
+mk_state reference-model
+FACES=bench,,guided run faces_empty
+expect NEG_FACES_EMPTY 3 'PREFLIGHT: FAIL unknown_face_empty' 'RUNNER_SUMMARY ok=4 fail=1' '!PREFLIGHT_OK' '@reference_up' '!FACES '
+
+echo "== NEG_FACES_MODEL_ABSENT: a skipped model reds the selected faces alone"
+mk_state reference-model
+rm -f "$MODELS/qwen4-35b-a3b-fp8/config.json"
+FACES=bench run faces_model_absent
+expect NEG_FACES_MODEL_ABSENT 1 'MODEL_qwen4-35b-a3b-fp8: FAIL config_absent' \
+  "RATES_${Q4P}-b: FAIL skipped_model_absent" "RATES_${Q4T}-b: FAIL skipped_model_absent" \
+  "RATES_${Q38P}-b_OK n_ok=8" "!OUTPUT_BATTERY_${Q38P}-a" "!OUTPUT_BATTERY_${Q4P}-a" "!GUIDED_${Q4P}-c" "!RATES_${Q38P}-b: FAIL" \
+  'RUNNER_SUMMARY ok=28 fail=3' 'REFERENCE_RESTORED_OK'
+mk_models
+
+echo "== NEG_REPEAT_DRIFT: a greedy repeat answered differently reddens the battery's gate"
+mk_state reference-model
+POSTURES=$Q38T
+echo "$Q38T-a" >"$ST/repeat_drift"
+run repeat_drift
+expect NEG_REPEAT_DRIFT 1 "OUTPUT_BATTERY_${Q38T}-a: FAIL n_ok=17 repeat=0 of 9 differs=prompt00_greedy" \
+  "BATTERY_REPEAT_${Q38T}-a greedy_same=0/9 differs=prompt00_greedy" 'RUNNER_SUMMARY ok=28 fail=1' "!OUTPUT_BATTERY_${Q38T}-a_OK"
+# the first pass is whole: its seventeen responses and both checksum files,
+# the drifted answer under the repeat's stem alone
+if [ "$(wc -l <"$LEG/$Q38T/a/battery/SHA256RESPONSES")" -eq 17 ] && [ "$(wc -l <"$LEG/$Q38T/a/battery/SHA256CONTENT")" -eq 17 ] \
+  && grep -qF 'once more' "$LEG/$Q38T/a/battery_repeat/prompt00_greedy_response.json" \
+  && ! grep -qF 'once more' "$LEG/$Q38T/a/battery/prompt00_greedy_response.json"; then
+  echo "NEG_REPEAT_DRIFT_FILES: _OK"
+  ok=$((ok + 1))
+else
+  echo "NEG_REPEAT_DRIFT_FILES: FAIL -- the first pass or the repeat's files are not as the knob made them"
+  bad=$((bad + 1))
+fi
+
+echo "== NEG_REPEAT_THINKING: the thinking repeat alone differs: red, the stem named"
+mk_state reference-model
+POSTURES=$Q38T
+echo "$Q38T-a" >"$ST/repeat_drift_thinking"
+run repeat_drift_thinking
+expect NEG_REPEAT_THINKING 1 "OUTPUT_BATTERY_${Q38T}-a: FAIL n_ok=17 repeat=8 of 9 differs=prompt03_thinking" \
+  "BATTERY_REPEAT_${Q38T}-a greedy_same=8/9 differs=prompt03_thinking" 'RUNNER_SUMMARY ok=28 fail=1'
+
+echo "== POS_NONTEXT_REPEAT: a non-text repeat that differs is a record, never a red"
+mk_state reference-model
+POSTURES=$Q4T
+echo "$Q4T-a" >"$ST/nontext_repeat_drift"
+run nontext_repeat_drift
+expect POS_NONTEXT_REPEAT 0 "NONTEXT_${Q4T}-a_OK n_ok=2 loop=0,0 same=0" \
+  "NONTEXT_REPEAT_${Q4T}-a image_same=0 video_same=1" 'RUNNER_SUMMARY ok=29 fail=0' '!image_same=1 video_same=1'
+
+echo "== DEFECT_NO_REPEAT_GATE: a runner that gates the battery on its first pass alone is seen"
+# The copy drops the repeat's term from the battery's gate (the term must be
+# in the repository's runner exactly once, or the proof is about other
+# bytes); under a drifted repeat the copy stays green, its record line still
+# naming the difference -- the gate is what the repository's runner has
+n_gate=$(grep -c -F 'BATTERY_REPEAT_SAME" = "' "$REPO_RUNNER")
+# shellcheck disable=SC2016
+sed 's/ && \[ "\$BATTERY_REPEAT_SAME" = "\$BATTERY_REPEAT_N" \]//' "$REPO_RUNNER" >"$WORK/no_repeat_gate.sh"
+if [ "$n_gate" -eq 1 ] && ! cmp -s "$REPO_RUNNER" "$WORK/no_repeat_gate.sh"; then
+  mk_state reference-model
+  POSTURES=$Q38T
+  echo "$Q38T-a" >"$ST/repeat_drift"
+  SCRIPT="$WORK/no_repeat_gate.sh"
+  run no_repeat_gate
+  SCRIPT=$REPO_RUNNER
+  expect DEFECT_NO_REPEAT_GATE 0 "OUTPUT_BATTERY_${Q38T}-a_OK n_ok=17" \
+    "BATTERY_REPEAT_${Q38T}-a greedy_same=0/9 differs=prompt00_greedy" 'RUNNER_SUMMARY ok=29 fail=0'
+else
+  echo "DEFECT_NO_REPEAT_GATE: FAIL -- the runner's battery gate carries the repeat's term $n_gate times"
+  bad=$((bad + 1))
+fi
+
+echo "== DEFECT_NO_SALT: a runner whose repeat carries no cache salt is seen"
+# The copy drops the salt from the repeat's requests (the argument must be
+# in the runner exactly once); over the stubs the copy is green -- the stubs
+# answer alike with and without a salt -- and the request census alone
+# sees it, as POS_GREEN_FILES' does for the repository's own runner
+n_salt=$(grep -c -F 'REPEAT_SALT" >/dev/null' "$REPO_RUNNER")
+# shellcheck disable=SC2016
+sed 's/"\$REPEAT_SALT" >\/dev\/null/>\/dev\/null/' "$REPO_RUNNER" >"$WORK/no_salt.sh"
+if [ "$n_salt" -eq 1 ] && ! cmp -s "$REPO_RUNNER" "$WORK/no_salt.sh"; then
+  mk_state reference-model
+  POSTURES=$Q4T
+  SCRIPT="$WORK/no_salt.sh"
+  run no_salt
+  SCRIPT=$REPO_RUNNER
+  expect DEFECT_NO_SALT 0 "OUTPUT_BATTERY_${Q4T}-a_OK n_ok=17" "BATTERY_REPEAT_${Q4T}-a greedy_same=9/9 differs=-" 'RUNNER_SUMMARY ok=29 fail=0'
+  n_salted=$(grep -l -F -- 'cache_salt' "$LEG/$Q4T/a/battery_repeat/"*_request.json 2>/dev/null | wc -l)
+  if [ "$n_salted" -eq 0 ]; then
+    echo "DEFECT_NO_SALT_CENSUS: _OK"
+    ok=$((ok + 1))
+  else
+    echo "DEFECT_NO_SALT_CENSUS: FAIL -- $n_salted of the copy's repeat requests carry a salt"
+    bad=$((bad + 1))
+  fi
+else
+  echo "DEFECT_NO_SALT: FAIL -- the runner's repeat passes the salt $n_salt times"
+  bad=$((bad + 1))
+fi
+
+echo "== NEG_KERNEL_RINGS: a leg that is not clean keeps its whole kernel rings"
+mk_state reference-model
+touch "$ST/kern_delta"
+POSTURES=$Q38T
+run kernel_rings_kept
+POSTURES=
+expect NEG_KERNEL_RINGS 1 'KERNEL_EVENTS: FAIL window=3 before=0 after=3 start=1000000 end=1000000 reboot=0' \
+  'KERNEL_RINGS kept reason=window' 'RUNNER_SUMMARY ok=28 fail=1'
+if [ -s "$LEG/preflight/dmesg_before.txt" ] && [ -s "$LEG/close/dmesg_after.txt" ] \
+  && grep -qxF '[    1.000000] stub kernel: the buffer at the preflight' "$LEG/preflight/dmesg_before.txt" \
+  && grep -qF 'Engine reset on stub card' "$LEG/close/dmesg_after.txt"; then
+  echo "NEG_KERNEL_RINGS_FILES: _OK"
+  ok=$((ok + 1))
+else
+  echo "NEG_KERNEL_RINGS_FILES: FAIL -- a ring is missing or does not hold the stub's lines"
+  bad=$((bad + 1))
+fi
+
 echo "== NEG_IMAGE_UNSET: a required input missing"
 mk_state reference-model
 NO_IMAGE=1
@@ -1522,7 +1849,7 @@ echo "== NEG_STOP_FAIL: the stop of a posture's container fails"
 mk_state reference-model
 echo "$Q4P-a" >"$ST/stop_fail"
 run stop_fail
-expect NEG_STOP_FAIL 1 "STOP_${Q4P}-a: FAIL rc=1" 'RUNNER_SUMMARY ok=120 fail=1' 'REFERENCE_RESTORED_OK' "@!container.$Q4P-a"
+expect NEG_STOP_FAIL 1 "STOP_${Q4P}-a: FAIL rc=1" 'KERNEL_RINGS kept reason=fail' 'RUNNER_SUMMARY ok=120 fail=1' 'REFERENCE_RESTORED_OK' "@!container.$Q4P-a"
 
 echo "== NEG_REF_STOP_FAIL: the reference engine does not stop"
 mk_state reference-model
@@ -1551,14 +1878,14 @@ echo "== NEG_KERNEL_DELTA: a GPU fault in the kernel log during the leg"
 mk_state reference-model
 touch "$ST/kern_delta"
 run kernel_delta
-expect NEG_KERNEL_DELTA 1 'KERNEL_EVENTS: FAIL window=18 before=0 after=18 start=1000000 end=1000000 reboot=0' 'RUNNER_SUMMARY ok=120 fail=1' \
+expect NEG_KERNEL_DELTA 1 'KERNEL_EVENTS: FAIL window=18 before=0 after=18 start=1000000 end=1000000 reboot=0' 'KERNEL_RINGS kept reason=window' 'RUNNER_SUMMARY ok=120 fail=1' \
   'REFERENCE_RESTORED_OK' 'REFERENCE_GENERATION_OK n_ok=1'
 
 echo "== NEG_DMESG_UNREADABLE: the kernel log cannot be read"
 mk_state reference-model
 touch "$ST/dmesg_unreadable"
 run dmesg_unreadable
-expect NEG_DMESG_UNREADABLE 1 'KERNEL_EVENTS: FAIL unreadable' 'RUNNER_SUMMARY ok=120 fail=1' 'REFERENCE_RESTORED_OK'
+expect NEG_DMESG_UNREADABLE 1 'KERNEL_EVENTS: FAIL unreadable' 'KERNEL_RINGS kept reason=unreadable' 'RUNNER_SUMMARY ok=120 fail=1' 'REFERENCE_RESTORED_OK'
 
 echo "== NEG_KERNEL_EMPTY: the buffer is empty at the preflight; the window is the whole buffer"
 # the stubs hold no line before the leg; the hook's unstamped events are the
@@ -1834,14 +2161,17 @@ BENCH_CLIENT_OK
 NONTEXT_ASSETS_OK
 GPU_COUNT_OK n=2
 REFERENCE_IDENTITY_OK
+FACES battery nontext census guided bench
 MODEL_gemma4-31b_OK
 MODEL_gemma4-31b-it_OK
 PREFLIGHT_OK
 REFERENCE_STOP_OK
 QUIESCE_${GMP}-a_OK
 BOOT_${GMP}-a_OK
+BATTERY_REPEAT_${GMP}-a greedy_same=8/8 differs=-
 OUTPUT_BATTERY_${GMP}-a_OK n_ok=16
 NONTEXT_${GMP}-a_OK n_ok=2 loop=0,0 same=0
+NONTEXT_REPEAT_${GMP}-a image_same=1 video_same=1
 POSTURE_FLAGS_${GMP}-a_OK
 ENGINE_CONFIG_${GMP}-a version=v0.36.0rc1 enforce_eager=True cudagraph_mode=${NONE} use_breakable_cudagraph=None kv_cache_dtype=auto speculative=none
 STRUCTURED_OUTPUTS_${GMP}-a backend=auto disable_any_whitespace=False
@@ -1866,8 +2196,10 @@ RATE_${GMP}_prefill32k mean_tok_s=1000 runs=2
 STOP_${GMP}-b_OK
 QUIESCE_${GMT}-a_OK
 BOOT_${GMT}-a_OK
+BATTERY_REPEAT_${GMT}-a greedy_same=8/8 differs=-
 OUTPUT_BATTERY_${GMT}-a_OK n_ok=16
 NONTEXT_${GMT}-a_OK n_ok=2 loop=0,0 same=0
+NONTEXT_REPEAT_${GMT}-a image_same=1 video_same=1
 POSTURE_FLAGS_${GMT}-a_OK
 ENGINE_CONFIG_${GMT}-a version=v0.36.0rc1 enforce_eager=True cudagraph_mode=${NONE} use_breakable_cudagraph=None kv_cache_dtype=fp8 speculative=none
 STRUCTURED_OUTPUTS_${GMT}-a backend=auto disable_any_whitespace=False
@@ -1892,8 +2224,10 @@ RATE_${GMT}_prefill32k mean_tok_s=1000 runs=2
 STOP_${GMT}-b_OK
 QUIESCE_${GMI}-a_OK
 BOOT_${GMI}-a_OK
+BATTERY_REPEAT_${GMI}-a greedy_same=9/9 differs=-
 OUTPUT_BATTERY_${GMI}-a_OK n_ok=17
 NONTEXT_${GMI}-a_OK n_ok=2 loop=0,0 same=0
+NONTEXT_REPEAT_${GMI}-a image_same=1 video_same=1
 POSTURE_FLAGS_${GMI}-a_OK
 ENGINE_CONFIG_${GMI}-a version=v0.36.0rc1 enforce_eager=True cudagraph_mode=${NONE} use_breakable_cudagraph=None kv_cache_dtype=auto speculative=none
 STRUCTURED_OUTPUTS_${GMI}-a backend=auto disable_any_whitespace=False
@@ -1917,6 +2251,7 @@ RATE_${GMI}_prefill8k mean_tok_s=1000 runs=2
 RATE_${GMI}_prefill32k mean_tok_s=1000 runs=2
 STOP_${GMI}-b_OK
 KERNEL_EVENTS_OK window=0 before=0 after=0 start=1000000 end=1000000 reboot=0
+KERNEL_RINGS dropped reason=clean
 QUIESCE_CLOSE_OK
 REFERENCE_RESTORED_OK
 REFERENCE_GENERATION_OK n_ok=1
@@ -2325,17 +2660,23 @@ else
     "NONTEXT_$GMP-a: FAIL n_ok=1 of 2 video=http_400 loop=0,0 same=0" \
     "NONTEXT_$GMT-a: FAIL n_ok=1 of 2 video=http_400 loop=0,0 same=0"
   n_e2big=$(printf '%s\n' "$OUT" | grep -c 'Argument list too long')
+  # every non-text request of a posture refuses once: the lane's first pass
+  # and its D-35 in-boot repeat build the body at the same jq site, and
+  # the repeat is a record, never a lane -- the summary counts the six
+  # lanes alone; the multiplier is the copy's own request sites
+  n_nt=$(grep -c -E '^[[:space:]]*run_nontext ' "$WORK/argasset.sh")
   read -r g_ok g_fail < <(printf '%s\n' "$GREEN_EXPECTED" | sed -n 's/^RUNNER_SUMMARY ok=\([0-9]*\) fail=\([0-9]*\)$/\1 \2/p')
-  # the copy's video request is the write site's newline alone -- one byte,
-  # the third host leg's own size, never an empty file
-  if [ "$n_e2big" -eq 6 ] && printf '%s\n' "$OUT" | grep -qxF "RUNNER_SUMMARY ok=$((g_ok - 6)) fail=$((g_fail + 6))" \
+  # each video request of the copy is the write site's newline alone -- one
+  # byte, the third host leg's own size, never an empty file
+  if [ "$n_e2big" -eq $((6 * n_nt)) ] && printf '%s\n' "$OUT" | grep -qxF "RUNNER_SUMMARY ok=$((g_ok - 6)) fail=$((g_fail + 6))" \
     && [ "$(wc -c <"$LEG/$Q4T/a/nontext/video_url_request.json")" -eq 1 ] \
+    && [ "$(wc -c <"$LEG/$Q4T/a/nontext_repeat/video_url_request.json")" -eq 1 ] \
     && asset_whole "$LEG/$Q4T/a/nontext/image_url_request.json" 'data:image/png;base64,' "$LEG/preflight/nontext_image.png" \
     && ! asset_whole "$LEG/$Q4T/a/nontext/video_url_request.json" 'data:video/mp4;base64,' "$LEG/preflight/nontext_video.mp4"; then
     echo "DEFECT_ARG_ASSET_CLASS: _OK"
     ok=$((ok + 1))
   else
-    echo "DEFECT_ARG_ASSET_CLASS: FAIL -- jq's refusals $n_e2big of 6; the summary [$(printf '%s\n' "$OUT" | grep '^RUNNER_SUMMARY')]; the video request $(wc -c <"$LEG/$Q4T/a/nontext/video_url_request.json" 2>/dev/null) bytes"
+    echo "DEFECT_ARG_ASSET_CLASS: FAIL -- jq's refusals $n_e2big of $((6 * n_nt)); the summary [$(printf '%s\n' "$OUT" | grep '^RUNNER_SUMMARY')]; the video requests $(wc -c <"$LEG/$Q4T/a/nontext/video_url_request.json" 2>/dev/null) and $(wc -c <"$LEG/$Q4T/a/nontext_repeat/video_url_request.json" 2>/dev/null) bytes"
     bad=$((bad + 1))
   fi
 fi

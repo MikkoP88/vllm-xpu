@@ -11,6 +11,9 @@
 # free (no reference engine: D-27 retired the host's incumbent,
 # 2026-12-23), leave the last engine up for the next leg on the same
 # image, or, with the reference posture, restore the reference engine.
+# The faces a leg runs are chosen by VLLM_TEST_XPU_FACES (D-35, D-36): a
+# question about rates takes boot b alone, one about output equivalence
+# boot a; the full battery runs once per image, on its off leg.
 #
 # The postures (docs/xpu/plan/phases.md, P0.3), each served from the
 # host's checkpoints by path at the two cards' tensor-parallel size.
@@ -123,11 +126,23 @@
 # per-request seed): eight fixed prompts in a greedy and a sampled face
 # (per-prompt seeds, at the checkpoint card's non-thinking sampling recipe),
 # and a thinking face on the chat kinds; every whole response is kept and
-# hashed. The non-text lane sends one image -- a
+# hashed. The greedy faces repeat in-boot (n=2, D-35): each is sent again
+# under its own stem into battery_repeat, with a cache salt -- the form of
+# upstream's own salted warmup (vllm/benchmarks/serve.py at the tag; the
+# first block's hash takes the salt, vllm/v1/core/kv_cache_utils.py), so the
+# prefix cache serves the repeat as cold as a fresh boot would. Both
+# directories write SHA256CONTENT, the hash of each answer's text, finish
+# reason and completion tokens: the bytes a compare of answers reads, where
+# SHA256RESPONSES hashes whole files whose id and stamps differ per request.
+# The battery's gate is red when a repeat's content differs from its first
+# answer. The non-text lane sends one image -- a
 # committed PNG of this repository, read out of the image under test --
 # and one video -- upstream's own synthetic sample from the benchmark
 # client's random-mm generator -- through the chat endpoint's content
-# parts, in the client's form.
+# parts, in the client's form. The lane repeats in-boot the same salted way
+# into nontext_repeat, a record (NONTEXT_REPEAT) and never a gate: the
+# vision answers vary across boots on identical engine bytes (the XP-21
+# bank).
 #
 # Usage (on the hardware host, detached; the log goes BESIDE the leg
 # directory, never inside it):
@@ -161,6 +176,13 @@
 #                        table and of OPTIONAL_POSTURES; default: every
 #                        table posture, in table order; an optional
 #                        posture runs only when named.
+#   FACES                optional: a comma-separated subset of the five
+#                        faces battery,nontext,census,guided,bench;
+#                        default: all five, in this order. The faces
+#                        choose the boots: a carries battery, nontext and
+#                        census; c, guided; b, bench; a boot the selection
+#                        leaves empty is not made, and a skipped model reds
+#                        the selected faces alone (D-35, D-36).
 #   PORT                 default 8000: the host port the fork engine
 #                        publishes; the reference engine uses the same.
 #   MODEL_ROOT           default /models: the host directory of the
@@ -195,21 +217,27 @@
 #                        posture.txt and every boot's container line.
 #
 # Output: verdict lines only, one per check (<CHECK>_OK or <CHECK>: FAIL),
-# the informational lines of the configuration census and the per-cell
-# means (named without _OK), and a final RUNNER_SUMMARY line; timings,
+# the informational lines of the face selection, the configuration census,
+# the in-boot repeats and the kernel rings, and the per-cell means (named
+# without _OK), and a final RUNNER_SUMMARY line; timings,
 # identifiers, and logs go to the leg directory so that two runs over the
 # same stubs print the same bytes. The leg directory holds the preflight
 # census (the toolchain, the image, the checkpoints, the benchmark client,
 # the non-text assets and their checksums), one directory per posture with
-# the posture as served and three boot directories (a: the container line,
-# the identity, the serve log, the boot seconds, the config census, the
-# output battery with its checksums, the non-text lane with the shape of
-# every answer and, on the template postures, the text-only control; c:
+# the posture as served and the boot directories its faces ask for (a: the
+# container line, the identity, the serve log, the boot seconds, the config
+# census, the output battery with its checksums and its content hashes, its
+# in-boot repeat with the same, the non-text lane with the shape of every
+# answer and, on the template postures, the text-only control, the lane's
+# in-boot repeat with its content hashes; c:
 # the container line with the structured-outputs configuration, the
 # identity, the three guided requests and responses, the config census, the
 # serve log; b: the benchmark command, stdout, and detailed result of every
 # run, rates.txt and means.txt, the serve log), the quiesce log, and the
-# close.
+# close; the two whole kernel log rings of the preflight and of the close
+# stay in the leg directory only when the leg is not clean -- a window, a
+# red check, an abort, an unreadable ring -- and KERNEL_RINGS names the
+# decision: a clean leg banks the window alone.
 #
 # Exit: 0 every check green; 1 a check red; 2 the reference engine was
 # not restored at close; 3 refused before the device was touched.
@@ -236,6 +264,7 @@ GEN_TIMEOUT=${VLLM_TEST_XPU_GEN_TIMEOUT:-300}
 RUNS=${VLLM_TEST_XPU_RUNS:-2}
 BENCH_TIMEOUT=${VLLM_TEST_XPU_BENCH_TIMEOUT:-1800}
 ENGINE_ENV=${VLLM_TEST_XPU_ENGINE_ENV:-}
+FACES=${VLLM_TEST_XPU_FACES:-battery,nontext,census,guided,bench}
 
 BASE_URL=http://127.0.0.1:${PORT}
 
@@ -252,6 +281,13 @@ POSTURE_TABLE=(
 OPTIONAL_POSTURES=(
   gemma-4-31b-it_tp2_published
 )
+# The faces of a posture (D-35), the units VLLM_TEST_XPU_FACES names: the
+# output battery, the non-text lane and the config census ride boot a, the
+# guided-output lane boot c, the rate lanes boot b. The in-boot repeats ride
+# their faces.
+FACES_ALL=(battery nontext census guided bench)
+# The cache salt of the in-boot repeats.
+REPEAT_SALT=vllm-test-xpu-repeat-2
 # The kernel-log signatures of a GPU fault: a reset, a coredump, a wedge.
 KERNEL_EVENT_RE='Engine reset|GT reset|device coredump|[Ww]edged'
 # The kernel log's own clock: every line of the buffer opens with its stamp
@@ -288,12 +324,16 @@ NEXT_SETTLE=$SETTLE
 SKIPPED=
 LAST_CONTAINER=
 SELECTED=()
+SELECTED_FACES=()
 CID=
 NONTEXT_IMAGE=
 NONTEXT_VIDEO=
 BATTERY_N=0
 BATTERY_N_OK=0
 BATTERY_FIRST=
+BATTERY_REPEAT_N=0
+BATTERY_REPEAT_SAME=0
+BATTERY_REPEAT_FIRST=
 NONTEXT_N_OK=0
 NONTEXT_WHY=
 BENCH_N=0
@@ -379,6 +419,9 @@ quiesce() {
 remove_container() { docker rm -f "$1" >/dev/null 2>&1; }
 
 is_skipped() { case " $SKIPPED " in *" $1 "*) return 0 ;; *) return 1 ;; esac; }
+
+# Whether the leg runs a face (the selection VLLM_TEST_XPU_FACES made).
+has_face() { case " ${SELECTED_FACES[*]} " in *" $1 "*) return 0 ;; *) return 1 ;; esac; }
 
 posture_known() {
   local name
@@ -519,8 +562,8 @@ BATTERY_THINKING_PROMPT=3
 # switch the template's thinking off except on the thinking face. The request
 # and the whole response are written under the stem; prints "ok" or the
 # reason the answer is not a real generation.
-battery_request() {  # battery_request <dir> <stem> <model> <kind> <face> <prompt> <seed> <sample>
-  local dir=$1 stem=$2 model=$3 kind=$4 face=$5 prompt=$6 seed=$7 sample=$8
+battery_request() {  # battery_request <dir> <stem> <model> <kind> <face> <prompt> <seed> <sample> [<salt>]
+  local dir=$1 stem=$2 model=$3 kind=$4 face=$5 prompt=$6 seed=$7 sample=$8 salt=${9:-}
   local body code tokens text text_filter endpoint=$kind
   if [ "$kind" = chat ]; then
     endpoint=chat/completions
@@ -542,6 +585,15 @@ battery_request() {  # battery_request <dir> <stem> <model> <kind> <face> <promp
       *) echo "face_$face"; return 1 ;;
     esac
   fi
+  # A salted request is the in-boot repeat of its face (D-35): the first
+  # block's hash takes the salt (vllm/v1/core/kv_cache_utils.py at the tag),
+  # so the prefix cache serves the repeat as cold as a fresh boot would -- the
+  # form of upstream's own salted warmup (vllm/benchmarks/serve.py). The chat
+  # and completion protocols at the tag validate the field: non-empty, at most
+  # 128 characters, none of @, / or a backslash. The body is read from
+  # standard input, so jq runs without -n: with it the input is null and the
+  # request would be the salt alone (the subset smoke of 2026-12-24).
+  if [ -n "$salt" ]; then body=$(jq -c --arg s "$salt" '. + {cache_salt: $s}' <<<"$body"); fi
   printf '%s\n' "$body" > "$dir/${stem}_request.json"
   code=$(curl -s -m "$GEN_TIMEOUT" -o "$dir/${stem}_response.json" -w '%{http_code}' -H 'Content-Type: application/json' -d @"$dir/${stem}_request.json" "$BASE_URL/v1/$endpoint" 2>/dev/null)
   printf '%s\n' "$code" > "$dir/${stem}_http_code.txt"
@@ -579,6 +631,65 @@ run_battery() {  # run_battery <dir> <model> <kind> <sample>
     done
   done
   (cd "$dir" && sha256sum ./*_response.json) > "$dir/SHA256RESPONSES" 2>/dev/null
+  content_hashes "$dir" "$kind"
+}
+
+# The content hashes of a directory of responses (D-35): SHA256CONTENT, one
+# line per response in SHA256RESPONSES' form, the hash of the answer's text
+# -- the battery's filter of the kind -- its finish reason and its
+# completion tokens: the bytes a compare of answers reads. SHA256RESPONSES
+# hashes whole files, whose id, created and system fingerprint differ per
+# request, so it proves a file and never an answer. A carriage return is
+# dropped from the text (a native jq ends its lines with one): the hash is
+# the same on every host.
+content_hashes() {  # content_hashes <dir> <kind>
+  local dir=$1 kind=$2 f text finish tokens filter
+  if [ "$kind" = chat ]; then filter=$NONTEXT_FILTER; else filter='.choices[0].text // ""'; fi
+  : > "$dir/SHA256CONTENT"
+  for f in "$dir"/*_response.json; do
+    [ -e "$f" ] || continue
+    text=$(jq -r "$filter" "$f" 2>/dev/null | tr -d '\r')
+    finish=$(jq -r '.choices[0].finish_reason // "none"' "$f" 2>/dev/null | tr -d '\r\n')
+    tokens=$(jq -r '.usage.completion_tokens // 0' "$f" 2>/dev/null | tr -d '\r\n')
+    printf '%s  ./%s\n' "$(printf '%s\n%s\n%s\n' "$text" "$finish" "${tokens:-0}" | sha256sum | cut -d' ' -f1)" "${f##*/}"
+  done >> "$dir/SHA256CONTENT"
+}
+
+# The in-boot repeat of the battery's deterministic faces (D-35): the greedy
+# face and, on the chat kinds, the thinking face, each sent again under its
+# own stem with the cache salt, into the repeat's directory; the first pass's
+# responses, counters and checksums stay the reference bytes. Both
+# directories get their content hashes. Sets BATTERY_REPEAT_N (the faces
+# repeated), BATTERY_REPEAT_SAME (those whose content hash equals the first
+# pass's) and BATTERY_REPEAT_FIRST (the stem of the first that differs, "-"
+# when none).
+run_battery_repeat() {  # run_battery_repeat <dir> <first dir> <model> <kind> <sample>
+  local dir=$1 first=$2 model=$3 kind=$4 sample=$5 i face prompt stem
+  local faces=(greedy)
+  [ "$kind" = chat ] && faces+=(thinking)
+  mkdir -p "$dir"
+  BATTERY_REPEAT_N=0 BATTERY_REPEAT_SAME=0 BATTERY_REPEAT_FIRST=-
+  for i in "${!BATTERY_PROMPTS[@]}"; do
+    for face in "${faces[@]}"; do
+      [ "$face" = thinking ] && [ "$i" -ne "$BATTERY_THINKING_PROMPT" ] && continue
+      prompt=${BATTERY_PROMPTS[$i]}
+      stem=$(printf 'prompt%02d_%s' "$i" "$face")
+      BATTERY_REPEAT_N=$((BATTERY_REPEAT_N + 1))
+      battery_request "$dir" "$stem" "$model" "$kind" "$face" "$prompt" $((1000 + i)) "$sample" "$REPEAT_SALT" >/dev/null
+    done
+  done
+  (cd "$dir" && sha256sum ./*_response.json) > "$dir/SHA256RESPONSES" 2>/dev/null
+  content_hashes "$dir" "$kind"
+  read -r BATTERY_REPEAT_SAME BATTERY_REPEAT_FIRST < <(awk 'NR == FNR { if ($1 != "") first[$2] = $1; next }
+    { if (($2 in first) && first[$2] == $1) same++; else if (diff == "") { diff = $2; sub(/^\.\//, "", diff); sub(/_response\.json$/, "", diff) } }
+    END { printf "%d %s\n", same, (diff == "" ? "-" : diff) }' "$first/SHA256CONTENT" "$dir/SHA256CONTENT")
+}
+
+# Whether one response's content hash is equal in two SHA256CONTENT files.
+answer_same() {  # answer_same <SHA256CONTENT> <SHA256CONTENT> <response name>
+  local a b
+  a=$(awk -v n="./$3" '$2 == n { print $1 }' "$1") b=$(awk -v n="./$3" '$2 == n { print $1 }' "$2")
+  if [ -n "$a" ] && [ "$a" = "$b" ]; then echo 1; else echo 0; fi
 }
 
 # The synthetic video comes from upstream's own generator inside the image
@@ -665,8 +776,8 @@ control_request() {  # control_request <dir> <model>
   answer_shape "$dir/control_response.json" > "$dir/control.txt"
 }
 
-nontext_request() {  # nontext_request <dir> <model> <part> <mime> <asset>
-  local dir=$1 model=$2 part=$3 mime=$4 asset=$5 body code tokens text
+nontext_request() {  # nontext_request <dir> <model> <part> <mime> <asset> [<salt>]
+  local dir=$1 model=$2 part=$3 mime=$4 asset=$5 salt=${6:-} body code tokens text
   # The asset's base64 reaches jq through its input, never an argument: Linux
   # caps one argument at 128 KiB, and the synthetic video's base64 is 197756
   # bytes (the third host leg: jq's "Argument list too long", an empty
@@ -675,6 +786,8 @@ nontext_request() {  # nontext_request <dir> <model> <part> <mime> <asset>
   # by pipe.
   body=$(base64 < "$asset" | jq -Rnc --arg m "$model" --arg part "$part" --arg mime "$mime" \
     '{model: $m, messages: [{role: "user", content: [({type: $part} + {($part): {url: ("data:" + $mime + ";base64," + ([inputs] | join("")))}}), {type: "text", text: "Describe what you see in one sentence."}]}], max_tokens: 128, temperature: 0, chat_template_kwargs: {enable_thinking: false}}')
+  # the salt of the lane's in-boot repeat, as battery_request's
+  if [ -n "$salt" ]; then body=$(jq -c --arg s "$salt" '. + {cache_salt: $s}' <<<"$body"); fi
   printf '%s\n' "$body" > "$dir/${part}_request.json"
   code=$(curl -s -m "$GEN_TIMEOUT" -o "$dir/${part}_response.json" -w '%{http_code}' -H 'Content-Type: application/json' -d @"$dir/${part}_request.json" "$BASE_URL/v1/chat/completions" 2>/dev/null)
   printf '%s\n' "$code" > "$dir/${part}_http_code.txt"
@@ -697,18 +810,20 @@ loop_of() { sed -n 's/.*loop=\([01]\).*/\1/p' "$1" 2>/dev/null; }
 # answers are no description: loop or same; the verdict line of the lane
 # carries the word only when it refuses). The shape of every answer
 # is written under the lane's directory -- image_shape.txt,
-# video_shape.txt, control.txt -- and together into answers.txt.
-run_nontext() {  # run_nontext <dir> <model> <describe> <control>
-  local dir=$1 model=$2 describe=$3 control=$4 reason iloop vloop same itext vtext
+# video_shape.txt, control.txt -- and together into answers.txt; the
+# responses' content hashes into SHA256CONTENT (content_hashes). The optional
+# salt makes the lane the in-boot repeat of an earlier one (D-35).
+run_nontext() {  # run_nontext <dir> <model> <describe> <control> [<salt>]
+  local dir=$1 model=$2 describe=$3 control=$4 salt=${5:-} reason iloop vloop same itext vtext
   mkdir -p "$dir"
   NONTEXT_N_OK=0 NONTEXT_WHY='' NONTEXT_VERDICT=''
-  if reason=$(nontext_request "$dir" "$model" image_url image/png "$NONTEXT_IMAGE"); then
+  if reason=$(nontext_request "$dir" "$model" image_url image/png "$NONTEXT_IMAGE" "$salt"); then
     NONTEXT_N_OK=$((NONTEXT_N_OK + 1))
   else
     NONTEXT_WHY="image=$reason"
   fi
   answer_shape "$dir/image_url_response.json" > "$dir/image_shape.txt"
-  if reason=$(nontext_request "$dir" "$model" video_url video/mp4 "$NONTEXT_VIDEO"); then
+  if reason=$(nontext_request "$dir" "$model" video_url video/mp4 "$NONTEXT_VIDEO" "$salt"); then
     NONTEXT_N_OK=$((NONTEXT_N_OK + 1))
   else
     NONTEXT_WHY="${NONTEXT_WHY:+$NONTEXT_WHY }video=$reason"
@@ -727,6 +842,7 @@ run_nontext() {  # run_nontext <dir> <model> <describe> <control>
     control_request "$dir" "$model"
     printf 'control %s\n' "$(cat "$dir/control.txt")" >> "$dir/answers.txt"
   fi
+  content_hashes "$dir" chat
   [ "$describe" = 1 ] || return 0
   if [ "${iloop:-0}${vloop:-0}" != 00 ]; then NONTEXT_VERDICT=loop
   elif [ "$same" = 1 ]; then NONTEXT_VERDICT=same
@@ -1028,6 +1144,26 @@ preflight() {
   for name in "${SELECTED[@]}"; do
     posture_known "$name" || refuse "unknown_posture_$name"
   done
+  # The faces (D-35): a comma-separated subset of FACES_ALL in any order, a
+  # name twice once; a name outside them refuses the leg. SELECTED_FACES holds
+  # the selection in the table's order, whatever the order given.
+  local face given faces_given
+  SELECTED_FACES=()
+  IFS=, read -r -a faces_given <<< "${FACES:-}"
+  for face in "${FACES_ALL[@]}"; do
+    for given in "${faces_given[@]}"; do
+      if [ "$face" = "$given" ] && ! has_face "$face"; then SELECTED_FACES+=("$face"); fi
+    done
+  done
+  for given in "${faces_given[@]}"; do
+    case " ${FACES_ALL[*]} " in
+      *" $given "*) ;;
+      *) refuse "unknown_face_${given:-empty}" ;;
+    esac
+  done
+  [ "${#SELECTED_FACES[@]}" -gt 0 ] || refuse no_faces
+  FACES="${SELECTED_FACES[*]}"
+  echo "FACES $FACES"
   MODEL_OK=
   MODEL_SEEN=
   for name in "${SELECTED[@]}"; do
@@ -1211,7 +1347,8 @@ stop_engine() {  # stop_engine <name> <cid> <dir> <keep>
 # the posture's arguments and the structured-outputs configuration, carries
 # the guided-output lane; boot b carries the rate lanes on an engine no
 # earlier request has warmed. The last posture's boot b stays up on a
-# continue chain.
+# continue chain. The faces selected decide which boots are made (D-35; the
+# header's FACES): a boot a face does not ask for is not made.
 run_posture() {  # run_posture <name>
   local name=$1 dir=$OUT/$1 keep=0
   local a=$1-a b=$1-b c=$1-c adir bdir cdir
@@ -1228,37 +1365,61 @@ run_posture() {  # run_posture <name>
     printf 'env:\n'
     for e in "${P_ENV[@]}"; do printf '%s\n' "$e"; done
   } > "$dir/posture.txt"
-  boot_engine "$a" "$adir" "vllm-xpu-$a" || return 1
-  stamp "$a battery start"
-  run_battery "$adir/battery" "$P_MODEL" "$P_KIND" "$P_SAMPLE"
-  if [ "$BATTERY_N" -gt 0 ] && [ "$BATTERY_N_OK" -eq "$BATTERY_N" ]; then
-    pass "OUTPUT_BATTERY_$a" "n_ok=$BATTERY_N_OK"
-  else
-    red "OUTPUT_BATTERY_$a" "n_ok=$BATTERY_N_OK of $BATTERY_N first=$BATTERY_FIRST"
+  # The faces the selection made (D-35): boot a when any of its three faces is
+  # selected, boot c for guided, boot b for bench. The battery's in-boot
+  # repeat rides the battery and reddens its gate on a difference; the
+  # non-text repeat rides the lane as a record, never a gate.
+  if has_face battery || has_face nontext || has_face census; then
+    boot_engine "$a" "$adir" "vllm-xpu-$a" || return 1
   fi
-  stamp "$a battery done"
-  run_nontext "$adir/nontext" "$P_MODEL" "$P_DESCRIBE" "$P_TEMPLATE"
-  if [ "$NONTEXT_N_OK" -eq 2 ] && [ -z "$NONTEXT_VERDICT" ]; then
-    pass "NONTEXT_$a" "n_ok=2 $NONTEXT_SHAPE"
-  else
-    red "NONTEXT_$a" "n_ok=$NONTEXT_N_OK of 2${NONTEXT_WHY:+ $NONTEXT_WHY} $NONTEXT_SHAPE${NONTEXT_VERDICT:+ $NONTEXT_VERDICT}"
+  if has_face battery; then
+    stamp "$a battery start"
+    run_battery "$adir/battery" "$P_MODEL" "$P_KIND" "$P_SAMPLE"
+    run_battery_repeat "$adir/battery_repeat" "$adir/battery" "$P_MODEL" "$P_KIND" "$P_SAMPLE"
+    echo "BATTERY_REPEAT_$a greedy_same=$BATTERY_REPEAT_SAME/$BATTERY_REPEAT_N differs=$BATTERY_REPEAT_FIRST"
+    if [ "$BATTERY_N" -gt 0 ] && [ "$BATTERY_N_OK" -eq "$BATTERY_N" ] && [ "$BATTERY_REPEAT_SAME" = "$BATTERY_REPEAT_N" ]; then
+      pass "OUTPUT_BATTERY_$a" "n_ok=$BATTERY_N_OK"
+    elif [ "$BATTERY_N" -gt 0 ] && [ "$BATTERY_N_OK" -eq "$BATTERY_N" ]; then
+      red "OUTPUT_BATTERY_$a" "n_ok=$BATTERY_N_OK repeat=$BATTERY_REPEAT_SAME of $BATTERY_REPEAT_N differs=$BATTERY_REPEAT_FIRST"
+    else
+      red "OUTPUT_BATTERY_$a" "n_ok=$BATTERY_N_OK of $BATTERY_N first=$BATTERY_FIRST"
+    fi
+    stamp "$a battery done"
   fi
-  stamp "$a non-text done"
-  census_posture "$a" "$CID" "$adir"
-  stop_engine "$a" "$CID" "$adir" 0
-  guided_boot "$name" "$cdir" || return 1
-  boot_engine "$b" "$bdir" "vllm-xpu-$b" || return 1
-  stamp "$b bench start"
-  run_bench "$bdir/bench" "$P_MODEL" "$name" "$P_TRC"
-  if [ "$BENCH_N" -gt 0 ] && [ "$BENCH_N_OK" -eq "$BENCH_N" ]; then
-    pass "RATES_$b" "n_ok=$BENCH_N_OK"
-  else
-    red "RATES_$b" "n_ok=$BENCH_N_OK of $BENCH_N first=$BENCH_FIRST"
+  if has_face nontext; then
+    run_nontext "$adir/nontext" "$P_MODEL" "$P_DESCRIBE" "$P_TEMPLATE"
+    if [ "$NONTEXT_N_OK" -eq 2 ] && [ -z "$NONTEXT_VERDICT" ]; then
+      pass "NONTEXT_$a" "n_ok=2 $NONTEXT_SHAPE"
+    else
+      red "NONTEXT_$a" "n_ok=$NONTEXT_N_OK of 2${NONTEXT_WHY:+ $NONTEXT_WHY} $NONTEXT_SHAPE${NONTEXT_VERDICT:+ $NONTEXT_VERDICT}"
+    fi
+    run_nontext "$adir/nontext_repeat" "$P_MODEL" 0 0 "$REPEAT_SALT"
+    echo "NONTEXT_REPEAT_$a image_same=$(answer_same "$adir/nontext/SHA256CONTENT" "$adir/nontext_repeat/SHA256CONTENT" image_url_response.json) video_same=$(answer_same "$adir/nontext/SHA256CONTENT" "$adir/nontext_repeat/SHA256CONTENT" video_url_response.json)"
+    stamp "$a non-text done"
   fi
-  cat "$bdir/bench/means.txt"
-  stamp "$b bench done"
-  docker logs "$CID" > "$bdir/serve.log" 2>&1
-  stop_engine "$b" "$CID" "$bdir" "$keep"
+  if has_face census; then
+    census_posture "$a" "$CID" "$adir"
+  fi
+  if has_face battery || has_face nontext || has_face census; then
+    stop_engine "$a" "$CID" "$adir" 0
+  fi
+  if has_face guided; then
+    guided_boot "$name" "$cdir" || return 1
+  fi
+  if has_face bench; then
+    boot_engine "$b" "$bdir" "vllm-xpu-$b" || return 1
+    stamp "$b bench start"
+    run_bench "$bdir/bench" "$P_MODEL" "$name" "$P_TRC"
+    if [ "$BENCH_N" -gt 0 ] && [ "$BENCH_N_OK" -eq "$BENCH_N" ]; then
+      pass "RATES_$b" "n_ok=$BENCH_N_OK"
+    else
+      red "RATES_$b" "n_ok=$BENCH_N_OK of $BENCH_N first=$BENCH_FIRST"
+    fi
+    cat "$bdir/bench/means.txt"
+    stamp "$b bench done"
+    docker logs "$CID" > "$bdir/serve.log" 2>&1
+    stop_engine "$b" "$CID" "$bdir" "$keep"
+  fi
   return 0
 }
 
@@ -1269,7 +1430,7 @@ run_posture() {  # run_posture <name>
 # here and leaves the device free. Runs once; the exit trap calls it
 # when the leg died.
 close_host() {
-  local name rc id reason after end start reboot window
+  local name rc id reason after end start reboot window rings_reason
   if [ "$RESTORED" = 1 ]; then return 0; fi
   RESTORED=1
   for name in $(docker ps -a --filter name=vllm-xpu- --format '{{.Names}}' 2>/dev/null); do
@@ -1297,6 +1458,26 @@ close_host() {
     else
       red KERNEL_EVENTS "window=$window before=$KERNEL_BEFORE after=$after start=${KERNEL_STAMP:-none} end=${end:-none} reboot=$reboot"
     fi
+  fi
+  # The two whole kernel rings stay in the leg directory only when the leg is
+  # not clean -- a window, a red check so far, an abort, an unreadable ring:
+  # a clean leg banks the window alone (the rings' hex-named interfaces are
+  # not bankable under the hook set). KERNEL_RINGS names the decision.
+  rings_reason=clean
+  if [ "$KERNEL_BEFORE" = na ] || ! is_uint "${after:-}"; then
+    rings_reason=unreadable
+  elif [ "${window:-1}" -ne 0 ]; then
+    rings_reason=window
+  elif [ "$ABORT" = 1 ]; then
+    rings_reason=abort
+  elif [ "$FAIL" -gt 0 ]; then
+    rings_reason=fail
+  fi
+  if [ "$rings_reason" = clean ]; then
+    rm -f "$OUT/preflight/dmesg_before.txt" "$OUT/close/dmesg_after.txt"
+    echo "KERNEL_RINGS dropped reason=clean"
+  else
+    echo "KERNEL_RINGS kept reason=$rings_reason"
   fi
   if [ "$CHAIN" = continue ]; then
     pass CHAIN_CONTINUE "container=${LAST_CONTAINER:-none}"
@@ -1364,9 +1545,15 @@ main() {
   fi
   for name in "${SELECTED[@]}"; do
     if is_skipped "$name"; then
-      red "OUTPUT_BATTERY_${name}-a" skipped_model_absent
-      red "GUIDED_${name}-c" skipped_model_absent
-      red "RATES_${name}-b" skipped_model_absent
+      if has_face battery || has_face nontext || has_face census; then
+        red "OUTPUT_BATTERY_${name}-a" skipped_model_absent
+      fi
+      if has_face guided; then
+        red "GUIDED_${name}-c" skipped_model_absent
+      fi
+      if has_face bench; then
+        red "RATES_${name}-b" skipped_model_absent
+      fi
       continue
     fi
     run_posture "$name"
