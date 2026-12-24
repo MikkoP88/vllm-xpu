@@ -1,0 +1,8 @@
+path=/models/qwen3.8-27b-fp8
+host_path=/models/qwen3.8-27b-fp8
+config_sha256=74227dd615bf1ea975aa676bdf355a0379858c12f394b5365cd9dfa5fc2c70bc
+bytes=30890087693
+safetensors_files=66
+architecture=Qwen3_5ForConditionalGeneration
+model_type=qwen3_5
+quant_method=fp8

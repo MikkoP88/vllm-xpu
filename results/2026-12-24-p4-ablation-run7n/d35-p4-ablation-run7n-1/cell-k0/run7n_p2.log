@@ -1,0 +1,6 @@
+=== bench_run7n (cert16s4 methodology replica) temp=0.0 thinking=off sampling={'top_p': 0.95, 'top_k': 20, 'min_p': 0.0, 'presence_penalty': 0.0, 'repetition_penalty': 1.0} ===
+agg4x256#1 wall=8.73s aggregate=109.84 tok/s ok_streams=4/4 [256tok/8.7s 191tok/6.5s 256tok/8.7s 256tok/8.7s]
+agg4x256#2 wall=8.60s aggregate=119.02 tok/s ok_streams=4/4 [256tok/8.5s 256tok/8.6s 256tok/8.6s 256tok/8.6s]
+solo200 n=200 dt=6.21s tps=32.20
+solo200 n=200 dt=6.21s tps=32.19
+BENCH_RUN7N_DONE
