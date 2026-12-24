@@ -68,3 +68,7 @@ tqdm/_monitor.py
 # torch-xpu-ops's ATen copy source, cited from the law-14 first-lookup
 # read (intel/torch-xpu-ops main 1466d0b3, not a repository path)
 Copy.cpp
+
+# The read-only predecessor's Run-7n benchmark client, cited for the P4
+# basis. It is a donor artifact, not a file in this fork or the base tag.
+bench_run7n.py
