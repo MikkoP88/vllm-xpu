@@ -1,0 +1,49 @@
+file | req bytes equal s/o/o-n | whole equal s-o s-n o-n | content equal s-o s-n o-n | content sha s/o/n | completion_tokens s/o/n | finish s/o/n
+prompt00_greedy | Y | nnn | YYY | 031739412ac2/031739412ac2/031739412ac2 | 9/9/9 | stop/stop/stop
+prompt00_sampled | N | nnn | YYY | 5d426284dbec/5d426284dbec/5d426284dbec | 15/15/15 | stop/stop/stop
+prompt01_greedy | Y | nnn | YYY | abedbc53fd87/abedbc53fd87/abedbc53fd87 | 10/10/10 | stop/stop/stop
+prompt01_sampled | N | nnn | YYY | abedbc53fd87/abedbc53fd87/abedbc53fd87 | 10/10/10 | stop/stop/stop
+prompt02_greedy | Y | nnn | YYY | 11f95c8d7538/11f95c8d7538/11f95c8d7538 | 25/25/25 | stop/stop/stop
+prompt02_sampled | N | nnn | nnY | e520ad874f16/1ff11c4f612f/1ff11c4f612f | 22/22/22 | stop/stop/stop
+    stock-off: first diff at char 20 of len 111/103 :: A['The vast, deep blue ocean stretches endlessly to the'] B['The vast, deep blue sea stretches endlessly to the horizon,']
+    stock-on: first diff at char 20 of len 111/103 :: A['The vast, deep blue ocean stretches endlessly to the'] B['The vast, deep blue sea stretches endlessly to the horizon,']
+prompt03_greedy | Y | nnn | YYY | a934c244755c/a934c244755c/a934c244755c | 4/4/4 | stop/stop/stop
+prompt03_sampled | N | nnn | YYY | a934c244755c/a934c244755c/a934c244755c | 4/4/4 | stop/stop/stop
+prompt03_thinking | Y | nnn | YYY | a934c244755c/a934c244755c/a934c244755c | 54/54/54 | stop/stop/stop
+prompt04_greedy | Y | nnn | YYY | 75b63a3c3398/75b63a3c3398/75b63a3c3398 | 128/128/128 | length/length/length
+prompt04_sampled | N | nnn | nnY | f70aed0beb3b/dde2fb39fedc/dde2fb39fedc | 128/128/128 | length/length/length
+    stock-off: first diff at char 52 of len 407/387 :: A[' is a series of numbers where a number is the sum of the two'] B[' is a series of numbers where each number is the sum of the two']
+    stock-on: first diff at char 52 of len 407/387 :: A[' is a series of numbers where a number is the sum of the two'] B[' is a series of numbers where each number is the sum of the two']
+prompt05_greedy | Y | nnn | YYY | 9172e8eec99f/9172e8eec99f/9172e8eec99f | 2/2/2 | stop/stop/stop
+prompt05_sampled | N | nnn | YYY | 9172e8eec99f/9172e8eec99f/9172e8eec99f | 2/2/2 | stop/stop/stop
+prompt06_greedy | Y | nnn | YYY | 074e70d2cde7/074e70d2cde7/074e70d2cde7 | 40/40/40 | stop/stop/stop
+prompt06_sampled | N | nnn | nnY | 8fd0f684c86c/722fb0040d46/722fb0040d46 | 35/39/39 | stop/stop/stop
+    stock-off: first diff at char 82 of len 200/222 :: A['s atmosphere scatter shorter, blue wavelengths of sunlight more'] B['s atmosphere scatter shorter, higher-energy wavelengths of sunlight']
+    stock-on: first diff at char 82 of len 200/222 :: A['s atmosphere scatter shorter, blue wavelengths of sunlight more'] B['s atmosphere scatter shorter, higher-energy wavelengths of sunlight']
+prompt07_greedy | Y | nnn | YYY | fc3e63c037f5/fc3e63c037f5/fc3e63c037f5 | 91/91/91 | stop/stop/stop
+prompt07_sampled | N | nnn | nnY | 44395ddd39b2/7427434c9779/7427434c9779 | 93/92/92 | stop/stop/stop
+    stock-off: first diff at char 110 of len 214/233 :: A['ext number (powers of 2).\n\n1.  $2 \\times 2 = 4$\n2.  $4 \\times 2 ='] B['ext number (powers of 2).\n\n1. $2 \\times 2 = 4$\n2. $4 \\times 2 = 8$\n3.']
+    stock-on: first diff at char 110 of len 214/233 :: A['ext number (powers of 2).\n\n1.  $2 \\times 2 = 4$\n2.  $4 \\times 2 ='] B['ext number (powers of 2).\n\n1. $2 \\times 2 = 4$\n2. $4 \\times 2 = 8$\n3.']
+== which top-level keys differ, stock vs OFF (per file):
+  prompt00_greedy: created,id,system_fingerprint
+  prompt00_sampled: created,id,system_fingerprint
+  prompt01_greedy: created,id,system_fingerprint
+  prompt01_sampled: created,id,system_fingerprint
+  prompt02_greedy: created,id,system_fingerprint
+  prompt02_sampled: choices,created,id,system_fingerprint
+  prompt03_greedy: created,id,system_fingerprint
+  prompt03_sampled: created,id,system_fingerprint
+  prompt03_thinking: created,id,system_fingerprint
+  prompt04_greedy: created,id,system_fingerprint
+  prompt04_sampled: choices,created,id,system_fingerprint
+  prompt05_greedy: created,id,system_fingerprint
+  prompt05_sampled: created,id,system_fingerprint
+  prompt06_greedy: created,id,system_fingerprint
+  prompt06_sampled: choices,created,id,system_fingerprint,usage
+  prompt07_greedy: created,id,system_fingerprint
+  prompt07_sampled: choices,created,id,system_fingerprint,usage
+== sample per-run field values, prompt00_greedy stock/off/on:
+  stock: id=chatcmpl-f2e9d97d created=1797791823 usage_keys=['completion_tokens', 'completion_tokens_details', 'prompt_tokens', 'total_tokens']
+  off: id=chatcmpl-b589f391 created=1798061768 usage_keys=['completion_tokens', 'completion_tokens_details', 'prompt_tokens', 'total_tokens']
+  on: id=chatcmpl-1d1880d6 created=1798063535 usage_keys=['completion_tokens', 'completion_tokens_details', 'prompt_tokens', 'total_tokens']
+== SUMMARY req_equal=9/17 whole_equal s-o/s-n/o-n=[0, 0, 0] content_equal s-o/s-n/o-n=[13, 13, 17]

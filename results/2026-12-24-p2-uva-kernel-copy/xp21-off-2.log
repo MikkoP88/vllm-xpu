@@ -1,0 +1,36 @@
+BENCH_CLIENT_OK
+NONTEXT_ASSETS_OK
+GPU_COUNT_OK n=2
+NO_REFERENCE_OK port=free
+MODEL_qwen3.8-27b-fp8_OK
+PREFLIGHT_OK
+QUIESCE_qwen3.8-27b-fp8_tp2_target-a_OK
+BOOT_qwen3.8-27b-fp8_tp2_target-a_OK
+OUTPUT_BATTERY_qwen3.8-27b-fp8_tp2_target-a_OK n_ok=17
+NONTEXT_qwen3.8-27b-fp8_tp2_target-a_OK n_ok=2 loop=0,0 same=0
+POSTURE_FLAGS_qwen3.8-27b-fp8_tp2_target-a_OK
+ENGINE_CONFIG_qwen3.8-27b-fp8_tp2_target-a version=v0.36.0rc2.dev46+g776a76718 enforce_eager=False cudagraph_mode=FULL_AND_PIECEWISE use_breakable_cudagraph=True kv_cache_dtype=fp8 speculative=mtp:3
+STRUCTURED_OUTPUTS_qwen3.8-27b-fp8_tp2_target-a backend=auto disable_any_whitespace=False
+STOP_qwen3.8-27b-fp8_tp2_target-a_OK
+QUIESCE_qwen3.8-27b-fp8_tp2_target-c_OK
+BOOT_qwen3.8-27b-fp8_tp2_target-c_OK
+GUIDED_JSON_qwen3.8-27b-fp8_tp2_target-c_OK
+GUIDED_REGEX_qwen3.8-27b-fp8_tp2_target-c_OK
+GUIDED_CHOICE_qwen3.8-27b-fp8_tp2_target-c_OK
+GUIDED_COMPACT_qwen3.8-27b-fp8_tp2_target-c: FAIL bad_answer {"verdict": "yes", "tone": "casual"}
+POSTURE_FLAGS_qwen3.8-27b-fp8_tp2_target-c_OK
+ENGINE_CONFIG_qwen3.8-27b-fp8_tp2_target-c version=v0.36.0rc2.dev46+g776a76718 enforce_eager=False cudagraph_mode=FULL_AND_PIECEWISE use_breakable_cudagraph=True kv_cache_dtype=fp8 speculative=mtp:3
+STRUCTURED_OUTPUTS_qwen3.8-27b-fp8_tp2_target-c backend=xgrammar disable_any_whitespace=True
+STOP_qwen3.8-27b-fp8_tp2_target-c_OK
+QUIESCE_qwen3.8-27b-fp8_tp2_target-b_OK
+BOOT_qwen3.8-27b-fp8_tp2_target-b_OK
+RATES_qwen3.8-27b-fp8_tp2_target-b_OK n_ok=8
+RATE_qwen3.8-27b-fp8_tp2_target_solo mean_tok_s=83.799 runs=2
+RATE_qwen3.8-27b-fp8_tp2_target_agg mean_tok_s=221.74 runs=2
+RATE_qwen3.8-27b-fp8_tp2_target_prefill8k mean_tok_s=2161.8 runs=2
+RATE_qwen3.8-27b-fp8_tp2_target_prefill32k mean_tok_s=2310.74 runs=2
+STOP_qwen3.8-27b-fp8_tp2_target-b_OK
+KERNEL_EVENTS_OK window=0 before=36 after=36 start=1590653013362 end=1591831167646 reboot=0
+QUIESCE_CLOSE_OK
+CHAIN_STOPPED_OK device=free
+RUNNER_SUMMARY ok=26 fail=1

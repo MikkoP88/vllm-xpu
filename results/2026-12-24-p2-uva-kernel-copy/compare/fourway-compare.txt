@@ -1,0 +1,35 @@
+== TEXT BATTERY (17 files), content equality per leg against stock and against off1
+file | req s/off1/on1/off2 | content s=off1 s=on1 s=off2 off1=on1 off1=off2 on1=off2 | tokens s/off1/on1/off2 | finish s/off1/on1/off2
+prompt00_greedy | Y/Y/Y/Y | YYYYYY | 9/9/9/9 | stop/stop/stop/stop
+prompt00_sampled | n/Y/Y/Y | YYYYYY | 15/15/15/15 | stop/stop/stop/stop
+prompt01_greedy | Y/Y/Y/Y | YYYYYY | 10/10/10/10 | stop/stop/stop/stop
+prompt01_sampled | n/Y/Y/Y | YYYYYY | 10/10/10/10 | stop/stop/stop/stop
+prompt02_greedy | Y/Y/Y/Y | YYYYYY | 25/25/25/25 | stop/stop/stop/stop
+prompt02_sampled | n/Y/Y/Y | nnnYYY | 22/22/22/22 | stop/stop/stop/stop
+prompt03_greedy | Y/Y/Y/Y | YYYYYY | 4/4/4/4 | stop/stop/stop/stop
+prompt03_sampled | n/Y/Y/Y | YYYYYY | 4/4/4/4 | stop/stop/stop/stop
+prompt03_thinking | Y/Y/Y/Y | YYYYYY | 54/54/54/54 | stop/stop/stop/stop
+prompt04_greedy | Y/Y/Y/Y | YYYYYY | 128/128/128/128 | length/length/length/length
+prompt04_sampled | n/Y/Y/Y | nnnYYY | 128/128/128/128 | length/length/length/length
+prompt05_greedy | Y/Y/Y/Y | YYYYYY | 2/2/2/2 | stop/stop/stop/stop
+prompt05_sampled | n/Y/Y/Y | YYYYYY | 2/2/2/2 | stop/stop/stop/stop
+prompt06_greedy | Y/Y/Y/Y | YYYYYY | 40/40/40/40 | stop/stop/stop/stop
+prompt06_sampled | n/Y/Y/Y | nnnYYY | 35/39/39/39 | stop/stop/stop/stop
+prompt07_greedy | Y/Y/Y/Y | YYYYYY | 91/91/91/91 | stop/stop/stop/stop
+prompt07_sampled | n/Y/Y/Y | nnnYYY | 93/92/92/92 | stop/stop/stop/stop
+TEXT SUMMARY req-all-equal-vs-off1=9/17  content: stock=off1 13 stock=on1 13 stock=off2 13 off1=on1 17 off1=off2 17 on1=off2 17 (of 17)
+   of which the 9 greedy+thinking faces: stock=off1 9 stock=on1 9 stock=off2 9 off1=on1 9 off1=off2 9 on1=off2 9
+== NON-TEXT faces (not in the stock bank: its runner had no non-text lane)
+face | leg | request md5 | content sha | chars | tokens | finish
+image_url | off1 | 36e8a218 | 458eb602 | 225 | 52 | stop | '6 are highlighted in blue, indicating a range or count of seven items.'
+image_url | on1 | 36e8a218 | d27ef03f | 182 | 44 | stop | ' from 0 to 14, where the integers 0 through 6 are highlighted in blue.'
+image_url | off2 | 36e8a218 | daf7bd1d | 181 | 43 | stop | 'e from 0 to 14 where the integers 0 through 6 are highlighted in blue.'
+    off1-on1: DIFFER at char 125 of len 225/182 :: A[' number line from 0 to 14 where the integers 0 thr'] B[' number line from 0 to 14, where the integers 0 th']
+    off1-off2: DIFFER at char 180 of len 225/181 :: A['6 are highlighted in blue, indicating a range or c'] B['6 are highlighted in blue.']
+    on1-off2: DIFFER at char 125 of len 182/181 :: A[' number line from 0 to 14, where the integers 0 th'] B[' number line from 0 to 14 where the integers 0 thr']
+video_url | off1 | 1560c68a | d7ca7545 | 143 | 28 | stop | ' resembling the visual artifact of a television screen with no signal.'
+video_url | on1 | 1560c68a | d7ca7545 | 143 | 28 | stop | ' resembling the visual artifact of a television screen with no signal.'
+video_url | off2 | 1560c68a | 623b2def | 138 | 27 | stop | 'oise, resembling the visual artifact of an untuned television channel.'
+    off1-on1: EQUAL
+    off1-off2: DIFFER at char 109 of len 143/138 :: A[' the visual artifact of a television screen with n'] B[' the visual artifact of an untuned television chan']
+    on1-off2: DIFFER at char 109 of len 143/138 :: A[' the visual artifact of a television screen with n'] B[' the visual artifact of an untuned television chan']
