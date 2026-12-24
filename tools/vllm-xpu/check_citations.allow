@@ -40,6 +40,10 @@ vllm/vllm-openai-xpu
 # (registry/env-registry.md); no upstream variable carries the prefix,
 # and the runners that read it land with P0
 VLLM_TEST_XPU_HOST
+# The battery runner's face selector of the same family, named ahead of
+# the runner change that reads it; retire this line once a tool under
+# tools/vllm-xpu/ carries the name (the fork's tools resolve it alone)
+VLLM_TEST_XPU_FACES
 
 # A predecessor environment variable removed upstream; recorded as not
 # reused in naming.md and in the environment registry

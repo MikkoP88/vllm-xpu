@@ -30,12 +30,14 @@ TOKENS="arc gaudi iexp iexperimental radiance tccl tcclaviger w14 lmcint flashne
 COMPOUNDS="vllm-arc vllm_gaudi esimd_fa iexp_host_view flash-next"
 FORK_PATHS=(docs/xpu tools/vllm-xpu results patches)
 RECORDING=(docs/xpu/registry docs/xpu/naming.md docs/xpu/directives.md tools/vllm-xpu/legacy_sweep.sh)
+BINARY_READER=tools/vllm-xpu/binary_records.py
 
 BASE=$(git describe --tags --abbrev=0 --match 'v[0-9]*' 2>/dev/null) || {
   echo "legacy_sweep: no upstream release tag reachable from HEAD; fetch them first" >&2
   exit 2
 }
 [ -f "$ALLOW" ] || { echo "legacy_sweep: $ALLOW missing" >&2; exit 2; }
+[ -f "$BINARY_READER" ] || { echo "legacy_sweep: $BINARY_READER missing" >&2; exit 2; }
 
 # MODE=diff: added lines of a unified diff on stdin. MODE=file: a file on stdin,
 # its path in `name`. A line-level exception in the allow file applies to
@@ -45,6 +47,9 @@ AWK='
   function find(text, where, ln,    lc, pad, n, w, k, m) {
     lc = tolower(text)
     if (phrase != "") gsub(phrase, " ", lc)
+    # Necessary-condition prefilter: the full checks below remain authoritative.
+    if (lc !~ /arc|gaudi|iexp|radiance|tccl|w14|lmcint|flash|plefix|esimd/ &&
+        lc !~ /(^|[^a-z0-9])[rp][0-9][0-9][0-9]?[a-z]?([^a-z0-9]|$)/) return
     n = split(lc, w, /[^a-z0-9]+/)
     for (i = 1; i <= n; i++) if (w[i] in want) { print where ":" ln ": " w[i]; return }
     pad = " " lc " "
@@ -54,6 +59,20 @@ AWK='
       gsub(/^[^A-Za-z0-9]|[^A-Za-z0-9]$/, "", m)
       print where ":" ln ": leg code " m
     }
+  }
+  function decode_path(s,    out, i, c) {
+    out = ""
+    for (i = 1; i <= length(s); i++) {
+      c = substr(s, i, 1)
+      if (c == "\\") {
+        i++
+        c = substr(s, i, 1)
+        if (c == "n") c = "\n"
+        else if (c == "r") c = "\r"
+      }
+      out = out c
+    }
+    return out
   }
   BEGIN {
     nt = split(TOK, t, " "); for (i = 1; i <= nt; i++) want[t[i]] = 1
@@ -73,6 +92,28 @@ AWK='
     }
     close(ALLOWF)
   }
+  MODE == "batch" && substr($0, 1, 1) == "H" {
+    name = decode_path(substr($0, 2)); ln = 0; next
+  }
+  MODE == "batch" && substr($0, 1, 1) == "C" {
+    text = substr($0, 2)
+    separator = index(text, ":")
+    if (!separator) {
+      print "legacy_sweep: malformed batch record" > "/dev/stderr"
+      exit 2
+    }
+    ln = substr(text, 1, separator - 1) + 0
+    text = substr(text, separator + 1)
+    for (j = 1; j <= ne; j++) {
+      if (name !~ ex_path[j]) continue
+      if (text ~ ex_line[j]) {
+        print "ALLOWED " name ":" ln ": " ex_reason[j]
+        next
+      }
+    }
+    find(text, name, ln)
+    next
+  }
   MODE == "diff" && /^diff --git / { file = ""; next }
   MODE == "diff" && /^\+\+\+ / { file = $0; sub(/^\+\+\+ [ab]\//, "", file); next }
   MODE == "diff" && /^@@ / { if (match($0, /\+[0-9]+/)) ln = substr($0, RSTART + 1, RLENGTH - 1) + 0; next }
@@ -88,22 +129,40 @@ run_awk() { awk -v MODE="$1" -v name="${2:-}" -v TOK="$TOKENS" -v CMP="$COMPOUND
 
 fork_files() {  # fork_files <worktree|staged> -> NUL-separated paths under fork paths
   local mode="$1" p ok
+  # Temporary files avoid the MSYS nested-pipeline deadlock seen with the
+  # real index; every producer failure is fatal rather than a clean result.
   {
-    git ls-files -- "${FORK_PATHS[@]}"
-    [ "$mode" = staged ] || git ls-files --others --exclude-standard -- "${FORK_PATHS[@]}"
-  } | LC_ALL=C sort -u | while IFS= read -r p; do
+    git ls-files -- "${FORK_PATHS[@]}" || exit 2
+    if [ "$mode" != staged ]; then
+      git ls-files --others --exclude-standard -- "${FORK_PATHS[@]}" || exit 2
+    fi
+  } >"$TMP/file_list_unsorted" || exit 2
+  LC_ALL=C sort -u "$TMP/file_list_unsorted" >"$TMP/file_list" || exit 2
+  while IFS= read -r p; do
     ok=1
     for r in "${RECORDING[@]}"; do
       case "$p" in "$r"|"$r"/*) ok=0 ;; esac
     done
-    [ "$ok" = 1 ] && printf '%s\0' "$p"
-  done
+    if [ "$ok" = 1 ]; then
+      printf '%s\0' "$p" || exit 2
+    fi
+  done <"$TMP/file_list"
 }
 
 hits=0
 out=$(mktemp)
 TMP=$(mktemp -d)
 trap 'rm -f "$out"; rm -rf "$TMP"' EXIT
+
+batch_scan() {  # batch_scan <worktree|staged>: one reader and one awk process
+  local mode="$1"
+  if ! python "$BINARY_READER" --batch "$mode" \
+    <"$TMP/fork_files" >"$TMP/batch_stream"; then
+    echo "legacy_sweep: the $mode batch reader failed; the sweep did not run." >&2
+    exit 2
+  fi
+  LC_ALL=C run_awk batch <"$TMP/batch_stream" >"$out" || exit 2
+}
 
 # --- series scope: the lines the fork adds to upstream files -------------------
 # A failed producer is never "clean": with pipefail the pipeline's status is
@@ -126,21 +185,8 @@ fi
 # --- fork scope: the working tree, then the index --------------------------------
 for mode in worktree staged; do
   : >"$out"
-  while IFS= read -r -d '' p; do
-    if [ "$mode" = staged ]; then
-      # Every path comes from the index (fork_files reads git ls-files); a
-      # read that fails here means the sweep is broken, not the file clean.
-      if ! git show ":$p" >"$TMP/staged_one" 2>"$TMP/staged_err"; then
-        cat "$TMP/staged_err" >&2
-        echo "legacy_sweep: cannot read :$p from the index; the sweep did not run." >&2
-        exit 2
-      fi
-      run_awk file "$p" <"$TMP/staged_one"
-    else
-      # shellcheck disable=SC2094  # the second "$p" labels the output; nothing writes it
-      tr -d '\r' <"$p" | run_awk file "$p"
-    fi
-  done < <(fork_files "$mode") | tee "$out" >/dev/null
+  fork_files "$mode" >"$TMP/fork_files" || exit 2
+  batch_scan "$mode" || exit 2
   grep '^ALLOWED' "$out" || true
   n=$(grep -c '^docs/\|^tools/\|^results/\|^patches/' "$out" || true)
   if [ "$n" -gt 0 ]; then
