@@ -1,0 +1,1 @@
+d92faa3d4d798b13044f5b4a11d6146a  d35-runner-census-1/qwen3.8-27b-fp8_tp2_target/a/serve.log

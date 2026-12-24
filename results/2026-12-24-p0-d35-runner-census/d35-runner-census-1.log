@@ -1,0 +1,18 @@
+BENCH_CLIENT_OK
+NONTEXT_ASSETS_OK
+GPU_COUNT_OK n=2
+NO_REFERENCE_OK port=free
+FACES census
+MODEL_qwen3.8-27b-fp8_OK
+PREFLIGHT_OK
+QUIESCE_qwen3.8-27b-fp8_tp2_target-a_OK
+BOOT_qwen3.8-27b-fp8_tp2_target-a_OK
+POSTURE_FLAGS_qwen3.8-27b-fp8_tp2_target-a_OK
+ENGINE_CONFIG_qwen3.8-27b-fp8_tp2_target-a version=v0.36.0rc2.dev46+g776a76718 enforce_eager=False cudagraph_mode=FULL_AND_PIECEWISE use_breakable_cudagraph=True kv_cache_dtype=fp8 speculative=mtp:3
+STRUCTURED_OUTPUTS_qwen3.8-27b-fp8_tp2_target-a backend=auto disable_any_whitespace=False
+STOP_qwen3.8-27b-fp8_tp2_target-a_OK
+KERNEL_EVENTS_OK window=0 before=36 after=36 start=1654431545940 end=1654728628871 reboot=0
+KERNEL_RINGS dropped reason=clean
+QUIESCE_CLOSE_OK
+CHAIN_STOPPED_OK device=free
+RUNNER_SUMMARY ok=13 fail=0
