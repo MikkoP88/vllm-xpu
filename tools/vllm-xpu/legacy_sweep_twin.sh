@@ -24,6 +24,10 @@
 #   POS_RECORDING    a name inside a provenance site: clean
 #   POS_LINE_ALLOW   a line exception in the allow file: one ALLOWED line,
 #                    clean
+#   POS_BINARY       a clean NUL-containing binary file: clean
+#   NEG_BINARY       a predecessor name in a binary file: exit 1
+#   NEG_BINARY_BOUNDARY a name crossing a binary record boundary: exit 1
+#   NEG_LONG_RECORD  a name in a single oversized text line: exit 1
 #   NEG_FORK         a predecessor name in a tracked fork document: exit 1
 #   NEG_UNTRACKED    the name in an untracked fork file: exit 1
 #   NEG_STAGED_ONLY  the name only in the staged copy of a file: a staged
@@ -92,9 +96,11 @@ mk_repo() {  # mk_repo [notag]: a scratch repository at $WORK/repo with the copi
   [ "${1:-}" = notag ] || git -C "$R" tag "$TAG"
   cp "$SCRIPT" "$R/tools/vllm-xpu/legacy_sweep.sh"
   cp "$ALLOW" "$R/tools/vllm-xpu/legacy_sweep.allow"
+  cp tools/vllm-xpu/binary_records.py "$R/tools/vllm-xpu/binary_records.py"
   if ! cmp -s "$SCRIPT" "$R/tools/vllm-xpu/legacy_sweep.sh" ||
-    ! cmp -s "$ALLOW" "$R/tools/vllm-xpu/legacy_sweep.allow"; then
-    echo "SCRIPT: FAIL -- the copied sweep or allow file differs from the repository's"
+    ! cmp -s "$ALLOW" "$R/tools/vllm-xpu/legacy_sweep.allow" ||
+    ! cmp -s tools/vllm-xpu/binary_records.py "$R/tools/vllm-xpu/binary_records.py"; then
+    echo "SCRIPT: FAIL -- the copied sweep, allow file, or binary reader differs from the repository's"
     exit 2
   fi
 }
@@ -195,6 +201,59 @@ expect POS_LINE_ALLOW 0 \
   "legacy_sweep: fork scope clean (worktree; provenance sites excluded)" \
   "legacy_sweep: clean (series + fork worktree + fork staged; base $TAG)." \
   "!hit(s)"
+
+# POS_ALLOWED_NO_CANDIDATE: an allow exception can name a line with no token;
+# the informational ALLOWED record is still printed.
+mk_repo
+printf 'docs/xpu/README\\.md\tordinary\ttwin fixture reason\n' >>"$R/tools/vllm-xpu/legacy_sweep.allow"
+commit_doc "ordinary line"
+run
+expect POS_ALLOWED_NO_CANDIDATE 0 \
+  "ALLOWED docs/xpu/README.md:1: twin fixture reason" \
+  "legacy_sweep: clean (series + fork worktree + fork staged; base $TAG)."
+
+# POS_BINARY: a NUL-containing file without a name stays clean.
+mk_repo
+mkdir -p "$R/results/binary"
+printf 'prefix\000suffix\n' >"$R/results/binary/clean.bin"
+run
+expect POS_BINARY 0 \
+  "legacy_sweep: clean (series + fork worktree + fork staged; base $TAG)." \
+  "!results/binary/clean.bin:"
+
+# NEG_BINARY: the same name in a binary file is found in both scopes.
+mk_repo
+mkdir -p "$R/results/binary"
+printf 'prefix\000%s\000suffix\n' "$NAME" >"$R/results/binary/hit.bin"
+git -C "$R" add results/binary/hit.bin
+run
+expect NEG_BINARY 1 \
+  "results/binary/hit.bin:" \
+  "$NAME" \
+  "legacy_sweep: 2 hit(s) -- rename, or record provenance in the registry; do not push."
+
+# NEG_BINARY_BOUNDARY: the name starts four bytes before the first 4096-byte
+# record boundary; the overlap must carry all of it into the next record.
+mk_repo
+mkdir -p "$R/results/binary"
+dd if=/dev/zero of="$R/results/binary/boundary.bin" bs=4096 count=1 2>/dev/null
+printf '%s' "$NAME" | dd of="$R/results/binary/boundary.bin" bs=1 seek=4092 conv=notrunc 2>/dev/null
+run
+expect NEG_BINARY_BOUNDARY 1 \
+  "results/binary/boundary.bin:" \
+  "$NAME" \
+  "legacy_sweep: 1 hit(s) -- rename, or record provenance in the registry; do not push."
+
+# NEG_LONG_RECORD: a printable 70,000-byte line takes the same bounded path.
+mk_repo
+mkdir -p "$R/results/binary"
+printf '%70000s' '' | tr ' ' x >"$R/results/binary/long.txt"
+printf ' %s ' "$NAME" | dd of="$R/results/binary/long.txt" bs=1 seek=65532 conv=notrunc 2>/dev/null
+run
+expect NEG_LONG_RECORD 1 \
+  "results/binary/long.txt:" \
+  "$NAME" \
+  "legacy_sweep: 1 hit(s) -- rename, or record provenance in the registry; do not push."
 
 mk_repo
 commit_doc "imported from $NAME"
