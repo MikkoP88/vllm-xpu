@@ -60,7 +60,7 @@ e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 *./xp23-on/qwen
 18d828e18f16c7fa10403ee341f3ec3eda2812556a5c4b8d38f28c9b43194ebb *./xp23-on/qwen3.8-27b-fp8_tp2_target/b/docker_run.txt
 28a5a8c489b54b6b0db33baa82f91e8b246efcae38ab73af644be77fbf8a49bf *./xp23-on/qwen3.8-27b-fp8_tp2_target/b/docker_stop.log
 cb6f43691ed499f37bad55bcc06db39a4e2998d0b30ad6a2ad2bee3572874f8a *./xp23-on/qwen3.8-27b-fp8_tp2_target/b/identity.json
-7bf4a93703df892b0be17cdd2e571bb7839957c0559a311e4cb6feb3f21ce295 *./xp23-on/qwen3.8-27b-fp8_tp2_target/b/serve.log
+5f83d1f282d33e1ec43d81e0a61cebc6cac91416b0986ff3837012448e776066 *./xp23-on/qwen3.8-27b-fp8_tp2_target/b/serve.log
 4d3ab9067fa41247d77db3723964df81f2517a347d0c6b079d2520a73c476c9a *./xp23-on/qwen3.8-27b-fp8_tp2_target/posture.txt
 4a7049b694c5ccd93d9937dfeb462f89010c870d3f5049eda6bf474ad456b9ef *./xp23-on/runner_sha256.txt
 ee03b42850cff0f1e43b8ff2cc9e816ebfb4fb4275ef6238da42835be189b889 *./xp23-on/timeline.txt
@@ -174,7 +174,7 @@ e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 *./xp2324-allon
 64e8c51f7edcb098685924f0dd1f1ca3b156618efcdf801349eadc40af8761c6 *./xp2324-allon/qwen3.8-27b-fp8_tp2_target/a/docker_stop.log
 315b98ec63537aed337e8623675486e4f504fc1368d40cc5ef5f933dec349171 *./xp2324-allon/qwen3.8-27b-fp8_tp2_target/a/engine_config_line.txt
 0eb13a7758ef2052fabe3adcc967d4ce483347d5a007cc584b56da4152dfaf57 *./xp2324-allon/qwen3.8-27b-fp8_tp2_target/a/identity.json
-2a0d25017add7d6b951825e45958ab6645d63aa01c3c76238448e873b6b47855 *./xp2324-allon/qwen3.8-27b-fp8_tp2_target/a/serve.log
+739256ea1320ec3088f7880d5a9eec720243f67946d2f1518c4a4a4c88b2763d *./xp2324-allon/qwen3.8-27b-fp8_tp2_target/a/serve.log
 1d76d1ec6cd4bc160da346759a0fa9c291bb9fa7979fd8ff9ca59066f00d7fed *./xp2324-allon/qwen3.8-27b-fp8_tp2_target/b/bench/agg_run1.json
 58b61a8fceb9b0ea78b6748a1e084ee8856e4215dc7778a6502961cfed53190c *./xp2324-allon/qwen3.8-27b-fp8_tp2_target/b/bench/agg_run1.log
 d4a15b59697187835d7e3ba63df83918236f0273c8ad3da2ed4d1fc37db79ffe *./xp2324-allon/qwen3.8-27b-fp8_tp2_target/b/bench/agg_run1_cmd.txt
@@ -217,7 +217,7 @@ e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 *./xp2324-allon
 01b1065c916b5996940f4e9dccb211b91329e6e228b700d29da24ced54bd193f *./xp2324-allon/qwen3.8-27b-fp8_tp2_target/b/docker_run.txt
 e10029df9df5908383364498520ba5a438a7fb85bd2408fdc1fa22e9773a3edf *./xp2324-allon/qwen3.8-27b-fp8_tp2_target/b/docker_stop.log
 8c0bfaf4cae97ab3f39d524c3f788fd7b6c4858e6493649a5d6c1155fe57afd1 *./xp2324-allon/qwen3.8-27b-fp8_tp2_target/b/identity.json
-ad3766ea0352b9077699226d78205ea016d2629ed975804fca40288d2e5888e6 *./xp2324-allon/qwen3.8-27b-fp8_tp2_target/b/serve.log
+dae4db9b61176a31b59d96f336a428d0542eedb5240147a2ecd1e3436f56d2ff *./xp2324-allon/qwen3.8-27b-fp8_tp2_target/b/serve.log
 eb803a844b71736af2ba13e137251334067c414923fe102567e64e3cdd45397b *./xp2324-allon/qwen3.8-27b-fp8_tp2_target/posture.txt
 4a7049b694c5ccd93d9937dfeb462f89010c870d3f5049eda6bf474ad456b9ef *./xp2324-allon/runner_sha256.txt
 bf833f288ddf02bac952abf0a4909727c2d8b9384d00301f0b6c774cf40744df *./xp2324-allon/timeline.txt
@@ -354,7 +354,7 @@ bc641c2dfc55f31d3b485b870cef917fc52d6a35ba0854b052cd8d7af930b46e *./xp2324-off/q
 c11e3f4837efde2441e23a7b9da02131f53bf59fddeb7147c4ab81afe400460f *./xp2324-off/qwen3.8-27b-fp8_tp2_target/a/nontext_repeat/video_url_http_code.txt
 23d51a276424a29c275fe135341361b0f858393eb53cb2401fdc9cfb5cf67d45 *./xp2324-off/qwen3.8-27b-fp8_tp2_target/a/nontext_repeat/video_url_request.json
 78117b2d5900aaa933db5e14d615dfbdd29c05db8108a5a61d5f688d7a07df75 *./xp2324-off/qwen3.8-27b-fp8_tp2_target/a/nontext_repeat/video_url_response.json
-2de8356a8f234b965ea54e0ee62ccb5195eefd7678d2f50b3f5182d199482296 *./xp2324-off/qwen3.8-27b-fp8_tp2_target/a/serve.log
+97d91e13a44f5fb792a6325513961a4ecf904373d1ccc2146e4ebf0580f88166 *./xp2324-off/qwen3.8-27b-fp8_tp2_target/a/serve.log
 0335a109b04add0619600982a5b3dbab1cc881ea6b494854dca02609bd864cd7 *./xp2324-off/qwen3.8-27b-fp8_tp2_target/b/bench/agg_run1.json
 32e053175cb9f0d18bfba7edd7f8ffed920d27e367e1da5ec9e7dc0ebe9843e6 *./xp2324-off/qwen3.8-27b-fp8_tp2_target/b/bench/agg_run1.log
 77616de0ce3811aa27bc24557e6c53ba55003f9301489e64a92f85ba64d47ccd *./xp2324-off/qwen3.8-27b-fp8_tp2_target/b/bench/agg_run1_cmd.txt
@@ -397,7 +397,7 @@ e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 *./xp2324-off/q
 8db382a37cc944a23856b91e7085609cc29c68fe023536ef74fb402c36b13427 *./xp2324-off/qwen3.8-27b-fp8_tp2_target/b/docker_run.txt
 df777d956265a437a609f87f9e80a7c2750f245218f510980807e0ec809cbf8f *./xp2324-off/qwen3.8-27b-fp8_tp2_target/b/docker_stop.log
 96340b713afc08b41753b7b1d8e0bdf9cedadc27911ab078e3b427e828ad1e96 *./xp2324-off/qwen3.8-27b-fp8_tp2_target/b/identity.json
-12762cf76a922de7c7944722adecbb8e572b55ebd79213d32976492cb5950298 *./xp2324-off/qwen3.8-27b-fp8_tp2_target/b/serve.log
+38b3cb5aa7f6960d7485fafdf522d3dd93f5e9f7d928406bcc5d472f4dd94dd3 *./xp2324-off/qwen3.8-27b-fp8_tp2_target/b/serve.log
 95d3a04b18d7334926f301e4e45135d0c89cef70f9a05ff873ab08dd3464f124 *./xp2324-off/qwen3.8-27b-fp8_tp2_target/c/boot_seconds.txt
 174faabffd6bcb7911bdbd55a7167c5dbae838245209f2810ac32d5d4039a999 *./xp2324-off/qwen3.8-27b-fp8_tp2_target/c/config_census.txt
 df6e014dc7d44285f7aa24b5d1bde62a61ada9085ecba3a50ba46739ac3d20ac *./xp2324-off/qwen3.8-27b-fp8_tp2_target/c/container_id.txt
@@ -417,7 +417,7 @@ c11e3f4837efde2441e23a7b9da02131f53bf59fddeb7147c4ab81afe400460f *./xp2324-off/q
 380cbf5c974ab066d6f8204ded9f4faa1eb496aa852cc279efaeb262b212d0b8 *./xp2324-off/qwen3.8-27b-fp8_tp2_target/c/guided/regex_request.json
 7b9402f185e3b96776ec9da95c8314e67cdb60fb5e8136739463b58e8601e784 *./xp2324-off/qwen3.8-27b-fp8_tp2_target/c/guided/regex_response.json
 a7356acd581a3654a4a82bf86da6cc59099c4cb18f7097052d6e927ccabafedb *./xp2324-off/qwen3.8-27b-fp8_tp2_target/c/identity.json
-a496d736c32d607950ce72f5b41ad882f536f25fd7d521a30d1843232a1fb8de *./xp2324-off/qwen3.8-27b-fp8_tp2_target/c/serve.log
+1607eb11772331cd0bbeedeb3723f22e83da3717032318138d6f9a57084e46cb *./xp2324-off/qwen3.8-27b-fp8_tp2_target/c/serve.log
 f740d10638267319ccbd6589f8e2d42f571c0787b67ecbec5d42731c88d6ca07 *./xp2324-off/qwen3.8-27b-fp8_tp2_target/posture.txt
 4a7049b694c5ccd93d9937dfeb462f89010c870d3f5049eda6bf474ad456b9ef *./xp2324-off/runner_sha256.txt
 bbba2da27f4bbd986d0bee9161c19a710ce2e6394ddadf0b4c0bd26f4d9a5b70 *./xp2324-off/timeline.txt
@@ -532,7 +532,7 @@ e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 *./xp24-on/qwen
 e42ce681b0450b9314fa223d2e3361e17729baefad29497339a3e6d87d8c31d6 *./xp24-on/qwen3.8-27b-fp8_tp2_target/a/docker_stop.log
 cae20744a192b4f1edc85f4533808aeb278265b4d42bcc58686377aeb714852d *./xp24-on/qwen3.8-27b-fp8_tp2_target/a/engine_config_line.txt
 0d4bccc7d176ac3659ca2305f67a984d8fde3236a467906a1f7adcbf5befcc03 *./xp24-on/qwen3.8-27b-fp8_tp2_target/a/identity.json
-75033f6bb4da6a2a643a63c9de42fe0825abe84fbc464ff177b2ad1fedf494b3 *./xp24-on/qwen3.8-27b-fp8_tp2_target/a/serve.log
+ec45bc870893c45095d6574e0390ba6a10f1a31f546fe72295977d0f26fb2648 *./xp24-on/qwen3.8-27b-fp8_tp2_target/a/serve.log
 91a67596840807ebd20020df4f93df7157c098ecceccb44c6936db0287ec88a4 *./xp24-on/qwen3.8-27b-fp8_tp2_target/posture.txt
 4a7049b694c5ccd93d9937dfeb462f89010c870d3f5049eda6bf474ad456b9ef *./xp24-on/runner_sha256.txt
 6bee1cd50a75f02f10567082cf44c0bd1756a237a6a3de8b281f843c8a34262e *./xp24-on/timeline.txt

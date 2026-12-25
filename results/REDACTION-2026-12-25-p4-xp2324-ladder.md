@@ -35,3 +35,22 @@ logs intentionally differ from it — their raw digests are retained in
 `raw-serve-log-md5.txt`. The loopback (`127.0.0.1`) and bind-all forms
 in the serve logs are not host addresses and required no mask. The
 HF token never appears in any fetched byte (censused).
+
+## The gateway follow-up (2026-12-26)
+
+The first pass above carried the posture-ladder bank's mask set without
+its gateway class, so the Docker bridge gateway form — the pool
+client's address as the serve logs see it inside the container —
+remained in the seven serve logs when the bank was committed. The
+tracked-scope sweep's rfc1918 class caught it at the next gates run (the
+class fires on tracked files; the bank's pre-commit gates ran while the
+bytes were staged). The follow-up pass, count-asserted and byte-exact on
+the same raw-layer form: 306 gateway forms masked as `<docker-gw>` (the
+ablation and posture-ladder banks' own token, +1 per form), per file —
+71 in each of the three bench boots (off b, xp23-on b, allon b), 32 in
+the off a-boot, 28 in each of the xp24-on a-boot and the allon a-boot,
+and 5 in the off c-boot — total +306 bytes, line counts unchanged, all
+native CR bytes preserved (245/246/243 as censused above), and zero
+residual forms in the bank. The raw digests in `raw-serve-log-md5.txt`
+remain the pre-first-pass provenance; the seven masked logs differ from
+them by both passes. No other bank byte changed.
