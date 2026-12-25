@@ -22,11 +22,16 @@
 #   NEG_SUBJECT    an untagged series subject: FAIL subject, exit 1
 #   NEG_COLON      a `Docs:` subject: FAIL subject, exit 1
 #   NEG_MIXED      a commit touching a product and a fork path: FAIL mixed
+#   POS_MIXED_KNOWN a mixed commit whose full sha the scratch allow file
+#                     pins: VERIFY OK, the known line printed, never silent
+#   POS_ALLOW_INERT an allow file naming a pure product commit's sha:
+#                     inert, the ordinary no-mixed line, no known line
 #   NEG_MERGE      a merge commit in the range: FAIL history
 #   USAGE, BADTAG, BADCMD   exit 2 with the usage line
 # Exit 0 = every arm as expected; exit 1 = an arm deviated. The output of a
-# green run is deterministic (fixed commit dates, no path or hash printed),
-# so two runs are compared byte for byte before the script or this twin is
+# green run is deterministic (fixed commit dates, no path printed, and the
+# one sha the known-exception arm prints is fixed by those same dates), so
+# two runs are compared byte for byte before the script or this twin is
 # committed (L19).
 set -uo pipefail
 cd "$(git rev-parse --show-toplevel)" || exit 2
@@ -200,6 +205,33 @@ expect NEG_MIXED 1 \
   "!ok   commits:" \
   "!FAIL subject:" \
   "patch_series.sh: VERIFY FAILED ($TAG..HEAD)"
+
+# The one mixed commit the rule allows, pinned by its full sha in the
+# scratch repository's own allow file: the verify passes, the known line
+# names it (never silent), and the summary line carries the count. The
+# scratch sha is fixed by the fixed dates and content, so two green runs
+# print the same bytes.
+mk_repo
+commit "[Perf][XPU] Twin mixed commit" vllm/version.py docs/xpu/README.md
+git -C "$R" rev-parse HEAD >"$R/tools/vllm-xpu/patch_series.allow"
+run verify "$TAG"
+expect POS_MIXED_KNOWN 0 \
+  "known mixed:" \
+  "Twin mixed commit" \
+  "ok   commits: no unallowed mixed commit (1 known), every series subject tagged" \
+  "patch_series.sh: VERIFY OK ($TAG..HEAD)" \
+  "!FAIL"
+
+# The allow file naming a sha the mixed rule never caught: inert. No known
+# line, the ordinary no-mixed summary, byte for byte the pre-allow form.
+mk_repo
+commit "[Perf][XPU] Twin series commit" vllm/version.py
+git -C "$R" rev-parse HEAD >"$R/tools/vllm-xpu/patch_series.allow"
+run verify "$TAG"
+expect POS_ALLOW_INERT 0 \
+  "ok   commits: no mixed commit, every series subject tagged" \
+  "patch_series.sh: VERIFY OK ($TAG..HEAD)" \
+  "!known mixed:"
 
 mk_repo
 commit "[Perf][XPU] Twin trunk commit" vllm/version.py

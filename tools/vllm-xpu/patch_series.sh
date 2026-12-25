@@ -14,7 +14,11 @@
 #   1. history: <base-tag>..HEAD is linear (no merge commits);
 #   2. no mixed commit: every commit touches either only fork paths or only
 #      product paths -- a mixed commit cannot be split, so the series would
-#      carry governance or the repository would lose it;
+#      carry governance or the repository would lose it. The one historical
+#      mixed commit is pinned by full sha in patch_series.allow (the file's
+#      own record holds the cause); an allowed sha is still reported, on the
+#      known line, and only a commit the mixed rule already caught can be
+#      allowed. A future mixed commit is still a defect, reported and red;
 #   3. subjects: every series commit starts with a bracketed tag, the
 #      convention upstream's PR titles and commits follow;
 #   4. reproducibility: regenerating the series reproduces patches/ byte for
@@ -27,6 +31,9 @@
 set -euo pipefail
 REPO_ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 cd "$REPO_ROOT"
+# The mixed rule's pinned exceptions, resolved before any cd changes the
+# relative path BASH_SOURCE was invoked under.
+ALLOW_FILE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/patch_series.allow
 
 if [ $# -lt 2 ]; then
   echo "usage: patch_series.sh gen|verify <base-tag> (an upstream release tag, e.g. v0.36.0)" >&2
@@ -81,14 +88,30 @@ check_history() {
   echo "ok   history: linear, $(git rev-list --count "$BASE"..HEAD) commit(s) on $BASE"
 }
 
+allowed_mixed() {  # allowed_mixed <commit>: the commit's full sha is pinned in patch_series.allow
+  local full line
+  [ -f "$ALLOW_FILE" ] || return 1
+  full=$(git rev-parse "$1") || return 1
+  while IFS= read -r line; do
+    case "$line" in '' | \#*) continue ;; esac
+    if [ "$line" = "$full" ]; then return 0; fi
+  done <"$ALLOW_FILE"
+  return 1
+}
+
 check_mixed_and_subjects() {
-  local c kinds subject bad=0
+  local c kinds subject bad=0 known=0
   while IFS= read -r c; do
     kinds=$(series_files "$c")
     case "$kinds" in
       *fork*product* | *product*fork*)
-        echo "FAIL mixed:   $c $(git log -1 --format=%s "$c")"
-        bad=1
+        if allowed_mixed "$c"; then
+          known=$((known + 1))
+          echo "known mixed: $c $(git log -1 --format=%s "$c")"
+        else
+          echo "FAIL mixed:   $c $(git log -1 --format=%s "$c")"
+          bad=1
+        fi
         ;;
     esac
     if [ "$kinds" = product ]; then
@@ -103,7 +126,13 @@ check_mixed_and_subjects() {
       fi
     fi
   done < <(git rev-list --reverse "$BASE"..HEAD)
-  [ "$bad" -eq 0 ] && echo "ok   commits: no mixed commit, every series subject tagged"
+  if [ "$bad" -eq 0 ]; then
+    if [ "$known" -gt 0 ]; then
+      echo "ok   commits: no unallowed mixed commit ($known known), every series subject tagged"
+    else
+      echo "ok   commits: no mixed commit, every series subject tagged"
+    fi
+  fi
   return "$bad"
 }
 

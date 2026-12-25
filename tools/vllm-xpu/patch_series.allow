@@ -1,0 +1,15 @@
+# tools/vllm-xpu/patch_series.allow -- the mixed-commit rule's pinned
+# exceptions. One full commit sha per line; a comment line starts with '#'.
+# An allowed sha is still reported (the known line in the verify output) and
+# can only ever lift a commit the mixed rule already caught: the file masks
+# no other check, and a sha not in a mixed commit is inert.
+#
+# The one historical mixed commit, pinned after the fact: the FP8-KV
+# prefill-continuation landing carried the citations gate's allow entry
+# inside the product commit. The five gates had run before the commit, so
+# the mixed rule never read the history the commit created; pushed to both
+# remotes, protected against force-push, it cannot be split. The series
+# itself stayed clean -- format-patch's excludes split the paths and the
+# applicability proof passed on the day. The prevention: land a gate's
+# allow entry as its own tools commit before the product patch it serves.
+9a05e8f1df1cac1d2249a25812ccf0d56081692c
