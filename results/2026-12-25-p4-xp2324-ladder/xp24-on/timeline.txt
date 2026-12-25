@@ -1,0 +1,7 @@
+2026-12-25T21:07:45Z preflight done
+2026-12-25T21:08:48Z qwen3.8-27b-fp8_tp2_target-a docker_run
+2026-12-25T21:12:25Z qwen3.8-27b-fp8_tp2_target-a booted
+2026-12-25T21:12:26Z qwen3.8-27b-fp8_tp2_target-a battery start
+2026-12-25T21:12:43Z qwen3.8-27b-fp8_tp2_target-a battery done
+2026-12-25T21:12:53Z qwen3.8-27b-fp8_tp2_target-a stopped
+2026-12-25T21:13:56Z chain stop

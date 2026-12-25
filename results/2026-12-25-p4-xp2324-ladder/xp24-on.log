@@ -1,0 +1,20 @@
+BENCH_CLIENT_OK
+NONTEXT_ASSETS_OK
+GPU_COUNT_OK n=2
+NO_REFERENCE_OK port=free
+FACES battery census
+MODEL_qwen3.8-27b-fp8_OK
+PREFLIGHT_OK
+QUIESCE_qwen3.8-27b-fp8_tp2_target-a_OK
+BOOT_qwen3.8-27b-fp8_tp2_target-a_OK
+BATTERY_REPEAT_qwen3.8-27b-fp8_tp2_target-a greedy_same=9/9 differs=-
+OUTPUT_BATTERY_qwen3.8-27b-fp8_tp2_target-a_OK n_ok=17
+POSTURE_FLAGS_qwen3.8-27b-fp8_tp2_target-a_OK
+ENGINE_CONFIG_qwen3.8-27b-fp8_tp2_target-a version=v0.36.1.dev69+gdac160f5a enforce_eager=False cudagraph_mode=FULL_AND_PIECEWISE use_breakable_cudagraph=True kv_cache_dtype=fp8 speculative=mtp:3
+STRUCTURED_OUTPUTS_qwen3.8-27b-fp8_tp2_target-a backend=auto disable_any_whitespace=False
+STOP_qwen3.8-27b-fp8_tp2_target-a_OK
+KERNEL_EVENTS_OK window=0 before=41 after=41 start=1757424072061 end=1757732829832 reboot=0
+KERNEL_RINGS dropped reason=clean
+QUIESCE_CLOSE_OK
+CHAIN_STOPPED_OK device=free
+RUNNER_SUMMARY ok=14 fail=0

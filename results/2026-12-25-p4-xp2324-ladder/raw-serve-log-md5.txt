@@ -1,0 +1,7 @@
+0ee7602dbea01fe04b86c60af7b44516  xp24-on/qwen3.8-27b-fp8_tp2_target/a/serve.log
+131de25ff6ee0f1928b5f538e5a94da6  xp2324-allon/qwen3.8-27b-fp8_tp2_target/b/serve.log
+797bca0a82ad99d74564f62660076022  xp2324-allon/qwen3.8-27b-fp8_tp2_target/a/serve.log
+9f510a2f284183e76e954d7ed438efbe  xp2324-off/qwen3.8-27b-fp8_tp2_target/a/serve.log
+ad041baf7ff85c6e38892a629d2dc244  xp2324-off/qwen3.8-27b-fp8_tp2_target/c/serve.log
+bb14bdaf369c17c0d5383f2dbe828adb  xp2324-off/qwen3.8-27b-fp8_tp2_target/b/serve.log
+c80e1688f3cb6a269406438bdbce8e39  xp23-on/qwen3.8-27b-fp8_tp2_target/b/serve.log

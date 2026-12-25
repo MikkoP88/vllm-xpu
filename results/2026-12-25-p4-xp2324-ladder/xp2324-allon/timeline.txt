@@ -1,0 +1,12 @@
+2026-12-25T21:14:29Z preflight done
+2026-12-25T21:15:32Z qwen3.8-27b-fp8_tp2_target-a docker_run
+2026-12-25T21:19:09Z qwen3.8-27b-fp8_tp2_target-a booted
+2026-12-25T21:19:10Z qwen3.8-27b-fp8_tp2_target-a battery start
+2026-12-25T21:19:26Z qwen3.8-27b-fp8_tp2_target-a battery done
+2026-12-25T21:19:36Z qwen3.8-27b-fp8_tp2_target-a stopped
+2026-12-25T21:20:38Z qwen3.8-27b-fp8_tp2_target-b docker_run
+2026-12-25T21:24:21Z qwen3.8-27b-fp8_tp2_target-b booted
+2026-12-25T21:24:22Z qwen3.8-27b-fp8_tp2_target-b bench start
+2026-12-25T21:28:54Z qwen3.8-27b-fp8_tp2_target-b bench done
+2026-12-25T21:29:04Z qwen3.8-27b-fp8_tp2_target-b stopped
+2026-12-25T21:30:07Z chain stop

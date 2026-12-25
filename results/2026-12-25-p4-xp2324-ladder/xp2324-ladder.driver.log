@@ -1,0 +1,6 @@
+LADDER start 2026-12-25T20:35:02Z image=vllm-xpu:v0.36.0-dac160f5 posture=qwen3.8-27b-fp8_tp2_target
+LADDER leg xp2324-off rc=1 end=20:56:08Z
+LADDER leg xp23-on rc=0 end=21:07:12Z
+LADDER leg xp24-on rc=0 end=21:13:56Z
+LADDER leg xp2324-allon rc=0 end=21:30:07Z
+LADDER end 2026-12-25T21:30:07Z
