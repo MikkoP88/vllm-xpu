@@ -364,6 +364,7 @@ if TYPE_CHECKING:
     VLLM_XPU_INC_WNA16_BACKEND: Literal["auto", "ark", "w4a16", "w4a8"] = "auto"
     VLLM_XPU_UVA_KERNEL_COPY: bool = False
     VLLM_XPU_WARMUP_FULLSIZE: bool = False
+    VLLM_XPU_MTP_SHARED_EMBED: bool = False
     VLLM_LORA_ENABLE_DUAL_STREAM: bool = False
     VLLM_GPU_NIC_PCIE_MAPPING: str = ""
     VLLM_NIC_SELECTION_VARS: str = ""
@@ -2510,6 +2511,12 @@ environment_variables: dict[str, Callable[[], Any]] = {
     # is initialized before the engine reports healthy.
     "VLLM_XPU_WARMUP_FULLSIZE": lambda: bool(
         int(os.getenv("VLLM_XPU_WARMUP_FULLSIZE", "0"))
+    ),
+    # Qwen3_5 MTP: skip the drafter's own embed_tokens/lm_head copies (the
+    # Qwen4ExpMTP form); load_eagle_model's share installs the target's
+    # modules and the draft weight read drops their names.
+    "VLLM_XPU_MTP_SHARED_EMBED": lambda: bool(
+        int(os.getenv("VLLM_XPU_MTP_SHARED_EMBED", "0"))
     ),
     # Enable simple KV offload.
     "VLLM_USE_SIMPLE_KV_OFFLOAD": lambda: bool(

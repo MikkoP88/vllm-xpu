@@ -8,6 +8,7 @@ import torch
 from torch import nn
 from transformers import Qwen3_5MoeTextConfig, Qwen3_5TextConfig
 
+from vllm import envs
 from vllm.config import VllmConfig
 from vllm.distributed import tensor_model_parallel_all_gather
 from vllm.distributed.parallel_state import get_pp_group
@@ -57,10 +58,17 @@ class Qwen3_5MultiTokenPredictor(nn.Module):
         self.mtp_start_layer_idx = config.num_hidden_layers
         self.num_mtp_layers = getattr(config, "mtp_num_hidden_layers", 1)
 
-        self.embed_tokens = VocabParallelEmbedding(
-            self.vocab_size,
-            config.hidden_size,
-        )
+        # VLLM_XPU_MTP_SHARED_EMBED skips the own embedding copy: the
+        # generic share in load_eagle_model installs the target's module
+        # (the Qwen4ExpMTP form) and the loader drops the embedding
+        # weights, so they are never read.
+        if envs.VLLM_XPU_MTP_SHARED_EMBED:
+            self.embed_tokens = None
+        else:
+            self.embed_tokens = VocabParallelEmbedding(
+                self.vocab_size,
+                config.hidden_size,
+            )
 
         # Workaround: mtp.fc is stored as BF16 in NVFP4 checkpoints but is
         # missing from hf_quant_config.json exclude_modules. Force unquantized.
@@ -195,14 +203,22 @@ class Qwen3_5MTP(LocalArgmaxMixin, nn.Module, SupportsMultiModal, SupportsPP):
         )
 
         if get_pp_group().is_last_rank:
-            self.lm_head = ParallelLMHead(
-                config.vocab_size,
-                config.hidden_size,
-                quant_config=self.quant_config,
-                prefix=maybe_prefix(prefix, "lm_head"),
-            )
-            if config.tie_word_embeddings:
-                self.lm_head = self.lm_head.tie_weights(self.model.embed_tokens)
+            if envs.VLLM_XPU_MTP_SHARED_EMBED:
+                # The target's head is shared in by load_eagle_model (the
+                # Qwen4ExpMTP form); the loader drops its weights. The
+                # LocalArgmaxMixin contract types lm_head as ParallelLMHead
+                # (Qwen4ExpMTP carries no such mixin); None holds only
+                # until the share installs the target's head.
+                self.lm_head: ParallelLMHead | None = None  # ty: ignore[incompatible-attribute-override]
+            else:
+                self.lm_head = ParallelLMHead(
+                    config.vocab_size,
+                    config.hidden_size,
+                    quant_config=self.quant_config,
+                    prefix=maybe_prefix(prefix, "lm_head"),
+                )
+                if config.tie_word_embeddings:
+                    self.lm_head = self.lm_head.tie_weights(self.model.embed_tokens)
         else:
             self.lm_head = PPMissingLayer()
 
@@ -272,6 +288,10 @@ class Qwen3_5MTP(LocalArgmaxMixin, nn.Module, SupportsMultiModal, SupportsPP):
         return super().get_top_tokens(hidden_states)
 
     def is_unused_checkpoint_weight(self, name: str) -> bool:
+        if envs.VLLM_XPU_MTP_SHARED_EMBED:
+            # Shared from the target by load_eagle_model: the own-copy
+            # weights are never loaded (the Qwen4ExpMTP loader form).
+            return not name.startswith("mtp.")
         return not name.startswith("mtp.") and not any(
             key in name for key in ["embed_tokens", "lm_head"]
         )
