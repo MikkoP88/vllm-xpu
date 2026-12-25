@@ -107,7 +107,7 @@ def test_descale_rank_law() -> None:
     per_head = _descale_for_gather(
         torch.tensor([2.0, 3.0], dtype=torch.float32), 2, torch.float32
     )
-    assert per_head.shape == (2, 1, 1)
+    assert per_head.shape == (1, 2, 1)
     buf = torch.ones(5, 2, 4)
     buf.mul_(per_head)
     assert torch.all(buf[:, 0, :] == 2.0)

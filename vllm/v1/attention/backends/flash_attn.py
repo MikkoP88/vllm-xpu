@@ -773,11 +773,11 @@ def _descale_for_gather(
     prefix buffer. The wheel expands _k_scale/_v_scale to
     (num_sequences, num_kv_heads) inside its kernel; out of kernel an
     in-place mul_ is rank-strict, so the scale must arrive 0-dim
-    (per-tensor storage) or (hk, 1, 1) (per-head storage), never a
-    rank-4 expand view.
+    (per-tensor storage) or (1, hk, 1) (per-head storage, heads on the
+    buffer's dim 1), never a rank-4 expand view.
     """
     s = scale.to(dtype)
-    return s.view(()) if s.numel() == 1 else s.reshape(hk, 1, 1)
+    return s.view(()) if s.numel() == 1 else s.reshape(1, hk, 1)
 
 
 def _gather_fp8_prefix(
