@@ -49,6 +49,14 @@ VLLM_TEST_XPU_FACES
 # reused in naming.md and in the environment registry
 VLLM_XPU_ENABLE_XPU_GRAPH
 
+# The image-A knob pair (the D-36 batch): fork-owned unit regressions in
+# CI dirs the base tag never held, and their two default-off boot knobs
+# (declared in vllm/envs.py, read only at boot)
+tests/v1/worker/test_xpu_warmup_fullsize.py
+tests/models/qwen3_5/test_xpu_mtp_shared_embed.py
+VLLM_XPU_WARMUP_FULLSIZE
+VLLM_XPU_MTP_SHARED_EMBED
+
 # Cited as absent
 !tests/platform/
 !_typos.toml
@@ -72,3 +80,8 @@ Copy.cpp
 # The read-only predecessor's Run-7n benchmark client, cited for the P4
 # basis. It is a donor artifact, not a file in this fork or the base tag.
 bench_run7n.py
+
+# The read-only predecessor's first-request warmup interposer, cited for
+# the lever-class read behind the warmup-fullsize patch's provenance. A
+# donor artifact, not a file in this fork or the base tag.
+first_request_warmup.py
