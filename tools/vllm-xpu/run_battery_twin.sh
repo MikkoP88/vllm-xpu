@@ -55,6 +55,11 @@
 #   POS_REFERENCE      the three gemma postures, the -it one named through
 #                      VLLM_TEST_XPU_POSTURES: its non-text answers are
 #                      descriptions, every posture's control recorded
+#   POS_MXONLINE       the two online-quantization postures, named through
+#                      VLLM_TEST_XPU_POSTURES: the base checkpoint at the
+#                      mxfp8 and mxfp4 shorthands, the target posture's
+#                      serving shape with no KV override and no
+#                      linear-backend pin, one checkpoint in the census
 #   POS_CONTROL_LOOP   a base gemma posture's text-only control answers a
 #                      loop: recorded, the lane green
 #   POS_KERNEL_REBOOT_CLEAN a reboot into a clean ring: a green window with
@@ -663,15 +668,18 @@ EOF
 # The checkpoints: config.json, one weight shard, the tokenizer files.
 mk_models() {
   local d
-  for d in qwen3.8-27b-fp8 qwen4-35b-a3b-fp8 gemma4-31b gemma4-31b-it; do
+  for d in qwen3.8-27b qwen3.8-27b-fp8 qwen4-35b-a3b-fp8 gemma4-31b gemma4-31b-it; do
     mkdir -p "$MODELS/$d"
     printf '{"architectures":["StubForCausalLM"],"model_type":"stub"}\n' >"$MODELS/$d/config.json"
     printf 'stub\n' >"$MODELS/$d/model.safetensors"
     printf '{}\n' >"$MODELS/$d/tokenizer_config.json"
   done
   # the instruction-tuned release ships the canonical chat template file;
-  # the base release ships none (the host-model census)
+  # the base release ships none (the host-model census). The base Qwen
+  # release ships one too -- the host's own listing of the checkpoint the
+  # online-quantization postures serve.
   printf 'stub template\n' >"$MODELS/gemma4-31b-it/chat_template.jinja"
+  printf 'stub template\n' >"$MODELS/qwen3.8-27b/chat_template.jinja"
 }
 
 # The serve log each stub engine answers with: the configuration line the
@@ -703,6 +711,12 @@ mk_state() {  # a fresh state: the reference engine up, the canned log of every 
     canned_log "gemma-4-31b_tp2_published-$b" "/models/gemma4-31b" True NONE auto none
     canned_log "gemma-4-31b_tp2_target-$b" "/models/gemma4-31b" True NONE fp8 none
     canned_log "gemma-4-31b-it_tp2_published-$b" "/models/gemma4-31b-it" True NONE auto none
+    # the online-quantization postures: the same engine line the target
+    # posture prints, the weights axis alone -- the KV dtype the default
+    # leaves, the method the serve argument names and the census reads from
+    # the banked serve log at leg time
+    canned_log "qwen3.8-27b_tp2_mxfp8_online-$b" "/models/qwen3.8-27b" False PIECEWISE auto mtp
+    canned_log "qwen3.8-27b_tp2_mxfp4_online-$b" "/models/qwen3.8-27b" False PIECEWISE auto mtp
   done
 }
 
@@ -821,6 +835,8 @@ Q4T=qwen4-35b-a3b-fp8_tp2_target
 GMP=gemma-4-31b_tp2_published
 GMT=gemma-4-31b_tp2_target
 GMI=gemma-4-31b-it_tp2_published
+Q38M8=qwen3.8-27b_tp2_mxfp8_online
+Q38M4=qwen3.8-27b_tp2_mxfp4_online
 NONE=NONE
 PIECEWISE=PIECEWISE
 # the defect copies derive from the bytes under test, --script's included
@@ -2279,6 +2295,122 @@ for want in '--tensor-parallel-size 2 --quantization fp8_per_tensor' '--enable-a
 done
 if [ "$ref_ok" = 1 ]; then
   echo "POS_REFERENCE_FILES: _OK"
+  ok=$((ok + 1))
+else
+  bad=$((bad + 1))
+fi
+
+echo "== POS_MXONLINE: the two online-quantization postures, named through VLLM_TEST_XPU_POSTURES"
+# The off-leg postures of the quantization lanes (the plan's P5 table): the
+# base checkpoint served at the tag's own shorthands, the serving shape of
+# the target posture with the weights axis alone. Both run in one named leg;
+# the model census sees the one checkpoint both serve, and every posture
+# records the arguments its name claims -- the shorthand present, the KV
+# override, the linear-backend pin and the eager override absent (a posture
+# that drifted off the stock shape would boot green over these stubs and
+# measure the wrong lane on the hardware).
+mk_state reference-model
+POSTURES="$Q38M8 $Q38M4"
+run mxonline
+mx_segment() {  # mx_segment <posture>: the exact lines of one online posture's leg
+  cat <<EOF
+QUIESCE_${1}-a_OK
+BOOT_${1}-a_OK
+BATTERY_REPEAT_${1}-a greedy_same=9/9 differs=-
+OUTPUT_BATTERY_${1}-a_OK n_ok=17
+NONTEXT_${1}-a_OK n_ok=2 loop=0,0 same=0
+NONTEXT_REPEAT_${1}-a image_same=1 video_same=1
+POSTURE_FLAGS_${1}-a_OK
+ENGINE_CONFIG_${1}-a version=v0.36.0rc1 enforce_eager=False cudagraph_mode=${PIECEWISE} use_breakable_cudagraph=None kv_cache_dtype=auto speculative=mtp:3
+STRUCTURED_OUTPUTS_${1}-a backend=auto disable_any_whitespace=False
+STOP_${1}-a_OK
+QUIESCE_${1}-c_OK
+BOOT_${1}-c_OK
+GUIDED_JSON_${1}-c_OK
+GUIDED_REGEX_${1}-c_OK
+GUIDED_CHOICE_${1}-c_OK
+GUIDED_COMPACT_${1}-c_OK
+POSTURE_FLAGS_${1}-c_OK
+ENGINE_CONFIG_${1}-c version=v0.36.0rc1 enforce_eager=False cudagraph_mode=${PIECEWISE} use_breakable_cudagraph=None kv_cache_dtype=auto speculative=mtp:3
+STRUCTURED_OUTPUTS_${1}-c backend=xgrammar disable_any_whitespace=True
+STOP_${1}-c_OK
+QUIESCE_${1}-b_OK
+BOOT_${1}-b_OK
+RATES_${1}-b_OK n_ok=8
+RATE_${1}_solo mean_tok_s=20 runs=2
+RATE_${1}_agg mean_tok_s=102.4 runs=2
+RATE_${1}_prefill8k mean_tok_s=1000 runs=2
+RATE_${1}_prefill32k mean_tok_s=1000 runs=2
+STOP_${1}-b_OK
+EOF
+}
+MXONLINE_EXPECTED=$(cat <<EOF
+BENCH_CLIENT_OK
+NONTEXT_ASSETS_OK
+GPU_COUNT_OK n=2
+REFERENCE_IDENTITY_OK
+FACES battery nontext census guided bench
+MODEL_qwen3.8-27b_OK
+PREFLIGHT_OK
+REFERENCE_STOP_OK
+$(mx_segment "$Q38M8")
+$(mx_segment "$Q38M4")
+KERNEL_EVENTS_OK window=0 before=0 after=0 start=1000000 end=1000000 reboot=0
+KERNEL_RINGS dropped reason=clean
+QUIESCE_CLOSE_OK
+REFERENCE_RESTORED_OK
+REFERENCE_GENERATION_OK n_ok=1
+RUNNER_SUMMARY ok=47 fail=0
+EOF
+)
+expect_exact POS_MXONLINE 0 "$MXONLINE_EXPECTED"
+mx_ok=1
+mx_check() {  # mx_check <label> <want> <got>
+  if [ "$2" != "$3" ]; then echo "POS_MXONLINE_FILES: FAIL -- $1: got $3, expected $2"; mx_ok=0; fi
+}
+mx_posture_args() {  # mx_posture_args <posture> <shorthand>: the posture's recorded arguments
+  local name=$1 shorthand=$2 args
+  args=$(sed -n '/^args:$/,/^env:$/p' "$LEG/$name/posture.txt" | tr '\n' ' ')
+  # The model name is the posture file's own header line -- the runner
+  # prints model= there (run_battery.sh:1379, the posture write); the MX
+  # postures' serve arguments carry no --model, so the want reads the
+  # whole file, never the args slice alone.
+  if ! grep -qxF -- 'model=/models/qwen3.8-27b' "$LEG/$name/posture.txt" 2>/dev/null; then
+    echo "POS_MXONLINE_FILES: FAIL -- $name is served without: model=/models/qwen3.8-27b"
+    mx_ok=0
+  fi
+  for want in "--tensor-parallel-size 2 --quantization $shorthand" \
+    '--enable-auto-tool-choice --tool-call-parser qwen3_coder --reasoning-parser qwen3' \
+    '--mm-encoder-tp-mode data --max-model-len auto --max-num-seqs 64' \
+    '--speculative-config {"method":"mtp","num_speculative_tokens":3}'; do
+    case "$args" in *"$want"*) ;; *) echo "POS_MXONLINE_FILES: FAIL -- $name is served without: $want"; mx_ok=0 ;; esac
+  done
+  for absent in --kv-cache-dtype --linear-backend --enforce-eager --trust-remote-code --chat-template; do
+    if grep -qxF -- "$absent" "$LEG/$name/posture.txt" 2>/dev/null; then
+      echo "POS_MXONLINE_FILES: FAIL -- $name is served with: $absent"
+      mx_ok=0
+    fi
+  done
+  if ! grep -qxF -- 'VLLM_USE_RUST_FRONTEND=1' "$LEG/$name/posture.txt" 2>/dev/null; then
+    echo "POS_MXONLINE_FILES: FAIL -- $name is served without its environment entry"
+    mx_ok=0
+  fi
+  if [ "$(recipe_count "$name" qwen)" -ne 8 ]; then
+    echo "POS_MXONLINE_FILES: FAIL -- $name sampled requests at the Qwen card's non-thinking recipe: $(recipe_count "$name" qwen), expected 8"
+    mx_ok=0
+  fi
+  n_trc=$(grep -l -F -- '--trust-remote-code' "$LEG/$name/b/bench/"*_cmd.txt 2>/dev/null | wc -l)
+  if [ "$n_trc" -ne 0 ]; then
+    echo "POS_MXONLINE_FILES: FAIL -- $name's client carries --trust-remote-code in $n_trc runs"
+    mx_ok=0
+  fi
+}
+mx_posture_args "$Q38M8" mxfp8
+mx_posture_args "$Q38M4" mxfp4
+mx_check "the base checkpoint's chat template census" file "$(sed -n 's/^chat_template=//p' "$LEG/preflight/model_qwen3.8-27b.txt")"
+mx_check "the base checkpoint's quantization-config census" none "$(sed -n 's/^quant_method=//p' "$LEG/preflight/model_qwen3.8-27b.txt")"
+if [ "$mx_ok" = 1 ]; then
+  echo "POS_MXONLINE_FILES: _OK"
   ok=$((ok + 1))
 else
   bad=$((bad + 1))

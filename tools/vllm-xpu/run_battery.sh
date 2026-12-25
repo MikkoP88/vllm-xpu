@@ -277,9 +277,18 @@ POSTURE_TABLE=(
   gemma-4-31b_tp2_target
 )
 # The postures outside the default battery, served only when named in
-# VLLM_TEST_XPU_POSTURES: the header's reference posture.
+# VLLM_TEST_XPU_POSTURES: the header's reference posture, and the two
+# off-leg postures of the quantization lanes -- the base checkpoint at
+# the tag's own online shorthands (the plan's P5 table: mxfp8 weights
+# and activations, mxfp4 weights with the activation following the
+# linear backend the platform picks), the serving shape of the target
+# posture with the weights axis alone: no KV override, no
+# linear-backend pin, the stock posture the patch changes, measured
+# before any kernel decision.
 OPTIONAL_POSTURES=(
   gemma-4-31b-it_tp2_published
+  qwen3.8-27b_tp2_mxfp8_online
+  qwen3.8-27b_tp2_mxfp4_online
 )
 # The faces of a posture (D-35), the units VLLM_TEST_XPU_FACES names: the
 # output battery, the non-text lane and the config census ride boot a, the
@@ -498,6 +507,16 @@ posture_spec() {
     gemma-4-31b-it_tp2_published)
       P_MODEL=$MODEL_MOUNT/gemma4-31b-it P_KIND=chat P_EAGER=True P_KV=auto P_SPEC=none P_TRC=1 P_TEMPLATE=1 P_DESCRIBE=1 P_SAMPLE='{"temperature":1.0,"top_p":0.95,"top_k":64}'
       P_ARGS=(--tensor-parallel-size 2 --quantization fp8_per_tensor --enforce-eager --attention-backend flash_attn --trust-remote-code --enable-auto-tool-choice --tool-call-parser gemma4 --reasoning-parser gemma4 --gpu-memory-utilization 0.9 --no-enable-prefix-caching --max-num-batched-tokens 8192 --max-model-len 5120 --chat-template examples/tool_chat_template_gemma4.jinja)
+      ;;
+    qwen3.8-27b_tp2_mxfp8_online)
+      P_MODEL=$MODEL_MOUNT/qwen3.8-27b P_KIND=chat P_EAGER=False P_KV=auto P_SPEC=mtp:3 P_SAMPLE='{"temperature":0.7,"top_p":0.80,"top_k":20,"presence_penalty":1.5}'
+      P_ARGS=(--tensor-parallel-size 2 --quantization mxfp8 --enable-auto-tool-choice --tool-call-parser qwen3_coder --reasoning-parser qwen3 --mm-encoder-tp-mode data --max-model-len auto --max-num-seqs 64 --speculative-config '{"method":"mtp","num_speculative_tokens":3}')
+      P_ENV=(VLLM_USE_RUST_FRONTEND=1)
+      ;;
+    qwen3.8-27b_tp2_mxfp4_online)
+      P_MODEL=$MODEL_MOUNT/qwen3.8-27b P_KIND=chat P_EAGER=False P_KV=auto P_SPEC=mtp:3 P_SAMPLE='{"temperature":0.7,"top_p":0.80,"top_k":20,"presence_penalty":1.5}'
+      P_ARGS=(--tensor-parallel-size 2 --quantization mxfp4 --enable-auto-tool-choice --tool-call-parser qwen3_coder --reasoning-parser qwen3 --mm-encoder-tp-mode data --max-model-len auto --max-num-seqs 64 --speculative-config '{"method":"mtp","num_speculative_tokens":3}')
+      P_ENV=(VLLM_USE_RUST_FRONTEND=1)
       ;;
     *) return 1 ;;
   esac
