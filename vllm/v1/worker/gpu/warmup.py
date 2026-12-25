@@ -10,7 +10,7 @@ from typing import Any
 import numpy as np
 import torch
 
-from vllm import PoolingParams, SamplingParams
+from vllm import PoolingParams, SamplingParams, envs
 from vllm.config import VllmConfig
 from vllm.logger import init_logger
 from vllm.multimodal.inputs import MultiModalFeatureSpec, PlaceholderRange
@@ -680,6 +680,30 @@ def warmup_kernels(
             _warmup_kernels(
                 model_runner, worker_execute_model, worker_sample_tokens, greedy=True
             )
+    if envs.VLLM_XPU_WARMUP_FULLSIZE:
+        # The full-budget chunked-prefill step -- the largest collective the
+        # engine runs -- is warmed only by the extensible-KV sizing path
+        # (run_kv_cache_sizing_warmup); with the standard cache the first
+        # real request pays its lazy initialization. Run the same steps at
+        # boot, before the engine reports healthy, in both packing forms
+        # the sizing path uses: the fewest-prompt chunk and a prompt in
+        # every request slot.
+        max_num_tokens = model_runner.scheduler_config.max_num_batched_tokens
+        run_mixed_prefill_decode_warmup(
+            model_runner,
+            worker_execute_model,
+            worker_sample_tokens,
+            max_num_tokens,
+            prefill_only_fallback=True,
+        )
+        run_mixed_prefill_decode_warmup(
+            model_runner,
+            worker_execute_model,
+            worker_sample_tokens,
+            max_num_tokens,
+            prefill_only_fallback=True,
+            spread_prefills=True,
+        )
     adaptive_verification = model_runner.adaptive_verification
     if adaptive_verification is not None:
         adaptive_verification.warmup_budget_kernel()

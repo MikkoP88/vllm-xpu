@@ -363,6 +363,7 @@ if TYPE_CHECKING:
     VLLM_XPU_USE_SAMPLER_KERNEL: bool = True
     VLLM_XPU_INC_WNA16_BACKEND: Literal["auto", "ark", "w4a16", "w4a8"] = "auto"
     VLLM_XPU_UVA_KERNEL_COPY: bool = False
+    VLLM_XPU_WARMUP_FULLSIZE: bool = False
     VLLM_LORA_ENABLE_DUAL_STREAM: bool = False
     VLLM_GPU_NIC_PCIE_MAPPING: str = ""
     VLLM_NIC_SELECTION_VARS: str = ""
@@ -2502,6 +2503,13 @@ environment_variables: dict[str, Callable[[], Any]] = {
     # already queued; a kernel launch over the same memory returns at once.
     "VLLM_XPU_UVA_KERNEL_COPY": lambda: bool(
         int(os.getenv("VLLM_XPU_UVA_KERNEL_COPY", "0"))
+    ),
+    # Run the full-budget mixed prefill+decode warmup steps at boot -- the
+    # same steps the extensible-KV sizing path runs -- even when the
+    # extensible KV cache is off, so the largest chunked-prefill collective
+    # is initialized before the engine reports healthy.
+    "VLLM_XPU_WARMUP_FULLSIZE": lambda: bool(
+        int(os.getenv("VLLM_XPU_WARMUP_FULLSIZE", "0"))
     ),
     # Enable simple KV offload.
     "VLLM_USE_SIMPLE_KV_OFFLOAD": lambda: bool(
