@@ -1,0 +1,47 @@
+2026-12-25T03:43:32Z preflight done
+2026-12-25T03:44:34Z cell capture320 docker_run
+2026-12-25T03:47:47Z cell capture320 booted
+2026-12-25T03:47:47Z cell capture320 pass1 run7n start
+2026-12-25T03:48:00Z cell capture320 pass1 run7n done
+2026-12-25T03:48:00Z cell capture320 pass2 run7n start
+2026-12-25T03:48:13Z cell capture320 pass2 run7n done
+2026-12-25T03:48:13Z cell capture320 pass3 run7n start
+2026-12-25T03:48:26Z cell capture320 pass3 run7n done
+2026-12-25T03:48:27Z cell capture320 stopped
+2026-12-25T03:49:30Z cell probdraft docker_run
+2026-12-25T03:53:13Z cell probdraft booted
+2026-12-25T03:53:13Z cell probdraft pass1 run7n start
+2026-12-25T03:53:27Z cell probdraft pass1 run7n done
+2026-12-25T03:53:27Z cell probdraft pass2 run7n start
+2026-12-25T03:53:39Z cell probdraft pass2 run7n done
+2026-12-25T03:53:39Z cell probdraft pass3 run7n start
+2026-12-25T03:53:52Z cell probdraft pass3 run7n done
+2026-12-25T03:53:53Z cell probdraft stopped
+2026-12-25T03:54:56Z cell block64 docker_run
+2026-12-25T03:58:39Z cell block64 booted
+2026-12-25T03:58:39Z cell block64 pass1 run7n start
+2026-12-25T03:58:52Z cell block64 pass1 run7n done
+2026-12-25T03:58:52Z cell block64 pass2 run7n start
+2026-12-25T03:59:05Z cell block64 pass2 run7n done
+2026-12-25T03:59:05Z cell block64 pass3 run7n start
+2026-12-25T03:59:18Z cell block64 pass3 run7n done
+2026-12-25T03:59:19Z cell block64 stopped
+2026-12-25T04:00:22Z cell ssmfp16 docker_run
+2026-12-25T04:04:05Z cell ssmfp16 booted
+2026-12-25T04:04:05Z cell ssmfp16 pass1 run7n start
+2026-12-25T04:04:18Z cell ssmfp16 pass1 run7n done
+2026-12-25T04:04:18Z cell ssmfp16 pass2 run7n start
+2026-12-25T04:04:31Z cell ssmfp16 pass2 run7n done
+2026-12-25T04:04:31Z cell ssmfp16 pass3 run7n start
+2026-12-25T04:04:44Z cell ssmfp16 pass3 run7n done
+2026-12-25T04:04:45Z cell ssmfp16 stopped
+2026-12-25T04:05:48Z cell allon docker_run
+2026-12-25T04:09:05Z cell allon booted
+2026-12-25T04:09:06Z cell allon pass1 run7n start
+2026-12-25T04:09:19Z cell allon pass1 run7n done
+2026-12-25T04:09:19Z cell allon pass2 run7n start
+2026-12-25T04:09:32Z cell allon pass2 run7n done
+2026-12-25T04:09:32Z cell allon pass3 run7n start
+2026-12-25T04:09:45Z cell allon pass3 run7n done
+2026-12-25T04:09:46Z cell allon stopped
+2026-12-25T04:10:49Z chain stop

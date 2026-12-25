@@ -1,0 +1,42 @@
+GPU_COUNT_OK n=2
+PREFLIGHT_OK image=vllm-xpu:v0.36.0rc1-776a7671 served_id=qwen3.8-27b-fp8 repeats=3
+QUIESCE_CAPTURE320_OK
+BOOT_CAPTURE320_OK identity=qwen3.8-27b-fp8
+RUN7N_CAPTURE320_P1_OK done=1 solo=2 agg=2 call_fail=0 acc_lines=1
+RUN7N_CAPTURE320_P2_OK done=1 solo=2 agg=2 call_fail=0 acc_lines=2
+RUN7N_CAPTURE320_P3_OK done=1 solo=2 agg=2 call_fail=0 acc_lines=4
+SERVE_CAPTURE320_OK lines=219
+ACCEPT_CAPTURE320_OK lines=4
+QUIESCE_PROBDRAFT_OK
+BOOT_PROBDRAFT_OK identity=qwen3.8-27b-fp8
+RUN7N_PROBDRAFT_P1_OK done=1 solo=2 agg=2 call_fail=0 acc_lines=1
+RUN7N_PROBDRAFT_P2_OK done=1 solo=2 agg=2 call_fail=0 acc_lines=2
+RUN7N_PROBDRAFT_P3_OK done=1 solo=2 agg=2 call_fail=0 acc_lines=4
+SERVE_PROBDRAFT_OK lines=232
+ACCEPT_PROBDRAFT_OK lines=4
+QUIESCE_BLOCK64_OK
+BOOT_BLOCK64_OK identity=qwen3.8-27b-fp8
+RUN7N_BLOCK64_P1_OK done=1 solo=2 agg=2 call_fail=0 acc_lines=1
+RUN7N_BLOCK64_P2_OK done=1 solo=2 agg=2 call_fail=0 acc_lines=3
+RUN7N_BLOCK64_P3_OK done=1 solo=2 agg=2 call_fail=0 acc_lines=4
+SERVE_BLOCK64_OK lines=224
+ACCEPT_BLOCK64_OK lines=4
+QUIESCE_SSMFP16_OK
+BOOT_SSMFP16_OK identity=qwen3.8-27b-fp8
+RUN7N_SSMFP16_P1_OK done=1 solo=2 agg=2 call_fail=0 acc_lines=1
+RUN7N_SSMFP16_P2_OK done=1 solo=2 agg=2 call_fail=0 acc_lines=3
+RUN7N_SSMFP16_P3_OK done=1 solo=2 agg=2 call_fail=0 acc_lines=4
+SERVE_SSMFP16_OK lines=225
+ACCEPT_SSMFP16_OK lines=4
+QUIESCE_ALLON_OK
+BOOT_ALLON_OK identity=qwen3.8-27b-fp8
+RUN7N_ALLON_P1_OK done=1 solo=2 agg=2 call_fail=0 acc_lines=1
+RUN7N_ALLON_P2_OK done=1 solo=2 agg=2 call_fail=0 acc_lines=3
+RUN7N_ALLON_P3_OK done=1 solo=2 agg=2 call_fail=0 acc_lines=4
+SERVE_ALLON_OK lines=222
+ACCEPT_ALLON_OK lines=4
+KERNEL_EVENTS_OK window=0 before=36 after=36 start=1677217538355 end=1696348772808 reboot=0
+KERNEL_RINGS dropped reason=clean
+QUIESCE_CLOSE_OK
+CHAIN_STOPPED_OK device=free
+RUNNER_SUMMARY ok=40 fail=0

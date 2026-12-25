@@ -1,0 +1,1 @@
+bd1b71a4fc5e5ae98dc44ba666296834c7830e0716066254c4ea818e97a58121  tools/vllm-xpu/run_p4_posture.sh
