@@ -27,6 +27,8 @@
 #   POS_CLEAN        a full path with a line, a bare name after it, a fork
 #                    tool, a flag in a span and in a fence, two variables
 #   NEG_PATH         a path that is not in the tree
+#   NEG_PATH_ONDISK  a path staged in the work tree but absent at the tag:
+#                    absent, never a git failure of the check
 #   NEG_LINE         a line beyond the end of the file
 #   NEG_LINE_START   a range that starts after it ends
 #   NEG_BARE         a bare name nothing holds
@@ -193,6 +195,20 @@ run --tag "$T"
 expect NEG_PATH 1 \
   "ERROR docs/xpu/doc.md:3: path: vllm/config/missing.py not found at v0.0.1 or in the fork" \
   "check_citations: 1 error(s)"
+
+# NEG_PATH_ONDISK: the path is staged in the work tree but absent at the
+# tag; git names the disk copy in its error, and the finding is the
+# absent path, never a git failure of the check.
+mk_repo
+printf 'on disk only\n' >"$R/vllm/config/ondisk.py"
+git -C "$R" add vllm/config/ondisk.py
+doc <<'EOF'
+`vllm/config/ondisk.py`
+EOF
+run --tag "$T"
+expect NEG_PATH_ONDISK 1 \
+  "ERROR docs/xpu/doc.md:3: path: vllm/config/ondisk.py not found at v0.0.1 or in the fork" \
+  "!a git command failed"
 
 mk_repo
 doc <<'EOF'
