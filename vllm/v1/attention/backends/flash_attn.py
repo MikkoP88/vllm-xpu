@@ -100,6 +100,11 @@ FA4_DENSE_MAX_SEQLEN_K = 8192
 FA4_DENSE_LONG_SEQLEN_K = 16384
 # One KV head of head size 512 over this many keys outgrows Hopper's L2.
 FA4_DENSE_KV_CLUSTER_SEQLEN_K = 65536
+# VLLM_XPU_FP8_CONT_PREFILL: at or above this query length a
+# single-sequence chunked-prefill batch is a prefill chunk (decode and
+# spec-decode query rows stay far below it), mirroring the wheel's
+# continuation/decode split.
+_CONT_MIN_Q_LEN = 128
 
 
 class FA4DenseAttentionKernel(VllmJitKernel["FA4DenseAttentionKernel.CompileKey"]):
@@ -761,6 +766,57 @@ def _maybe_symmetrize_window(
     return window
 
 
+def _descale_for_gather(
+    scale: torch.Tensor, hk: int, dtype: torch.dtype
+) -> torch.Tensor:
+    """A rank-safe descale for a (cached_len, num_kv_heads, head_size)
+    prefix buffer. The wheel expands _k_scale/_v_scale to
+    (num_sequences, num_kv_heads) inside its kernel; out of kernel an
+    in-place mul_ is rank-strict, so the scale must arrive 0-dim
+    (per-tensor storage) or (hk, 1, 1) (per-head storage), never a
+    rank-4 expand view.
+    """
+    s = scale.to(dtype)
+    return s.view(()) if s.numel() == 1 else s.reshape(hk, 1, 1)
+
+
+def _gather_fp8_prefix(
+    kv_cache: torch.Tensor,
+    block_row: torch.Tensor,
+    seq_len: int,
+    cached_len: int,
+    hk: int,
+    d: int,
+    k_scale: torch.Tensor,
+    v_scale: torch.Tensor,
+    dtype: torch.dtype,
+) -> tuple[torch.Tensor, torch.Tensor]:
+    """Gather the cached FP8 prefix from the paged pool, dequantized.
+
+    The pool is (num_blocks, num_kv_heads, block_size, 2 * head_size)
+    byte-typed, K then V along the last dim; the block row maps sequence
+    position [j * block_size, (j + 1) * block_size) to pool row j, so the
+    (num_blocks, block_size) flatten is token order. The FP8 view is
+    taken on the raw gather (contiguous); it would be invalid after the
+    transpose.
+    """
+    block_size = kv_cache.shape[2]
+    num_blocks = (seq_len + block_size - 1) // block_size
+    rows = block_row[:num_blocks].to(torch.long)
+    blk = kv_cache[rows].view(current_platform.fp8_dtype())
+    blk = blk.transpose(1, 2)
+    k8, v8 = blk.split(d, dim=-1)
+    flat = num_blocks * block_size
+    # .to() materializes (num_blocks, block_size, hk, d) buffers in token
+    # order; the descale then applies out of kernel (the wheel converts
+    # FP8 per element inside its paged walk instead).
+    k_pre = k8.to(dtype).reshape(flat, hk, d)[:cached_len]
+    v_pre = v8.to(dtype).reshape(flat, hk, d)[:cached_len]
+    k_pre.mul_(_descale_for_gather(k_scale, hk, dtype))
+    v_pre.mul_(_descale_for_gather(v_scale, hk, dtype))
+    return k_pre, v_pre
+
+
 class FlashAttentionMetadataBuilder(AttentionMetadataBuilder[FlashAttentionMetadata]):
     # FA3/FA4:
     # Supports full cudagraphs for all cases.
@@ -1354,6 +1410,17 @@ class FlashAttentionImpl(AttentionImpl):
                 vllm_config.scheduler_config.max_num_batched_tokens
             )
 
+        # VLLM_XPU_FP8_CONT_PREFILL: dequantize the cached FP8 prefix into
+        # a dense workspace and run the dense varlen kernel for
+        # single-sequence chunked-prefill continuations. The paged walk
+        # converts FP8 per element inside the kernel (no native FP8 dot
+        # on Xe2); read once here, not per forward.
+        self.fp8_cont_prefill = (
+            envs.VLLM_XPU_FP8_CONT_PREFILL and current_platform.is_xpu()
+        )
+        self._cu_q: torch.Tensor | None = None
+        self._cu_k: torch.Tensor | None = None
+
     def _descale(
         self, scale: torch.Tensor, scale_float: float, shape: tuple[int, int]
     ) -> torch.Tensor | None:
@@ -1447,6 +1514,11 @@ class FlashAttentionImpl(AttentionImpl):
                 output[:num_actual_tokens],
                 attn_metadata,
                 layer,
+            )
+
+        if self.fp8_cont_prefill and self._is_dense_continuation(attn_metadata):
+            return self._dense_continuation(
+                layer, query, key, value, kv_cache, attn_metadata, output
             )
 
         # (B, H, N, 2*D) -> ((B, N, H, D), (B, N, H, D))
@@ -1618,6 +1690,130 @@ class FlashAttentionImpl(AttentionImpl):
                 aux_tensors=rswa_aux or mm_aux,
             )
             return output
+
+    def _is_dense_continuation(self, attn_metadata: FlashAttentionMetadata) -> bool:
+        """Whether this batch is a single-sequence FP8-KV prefill chunk.
+
+        Attribute reads only (ints and shapes), no .item() on device
+        tensors. Every excluded shape (multi-sequence batches, decode and
+        spec-decode rows, windows, sinks, multimodal ranges, R-SWA, DCP,
+        quantized queries) keeps the paged wheel path.
+        """
+        if torch.xpu.is_current_stream_capturing():
+            # A captured dense path would bake the capture-time cu_seqlens
+            # and workspace shapes into the graph; the paged path is
+            # capture-safe. Under PIECEWISE (the fork's measured posture)
+            # attention runs eager (see the note at the head of forward)
+            # and this returns False.
+            return False
+        if self.kv_quant_mode != KVQuantMode.FP8_PER_TENSOR:
+            return False
+        if self.supports_quant_query_input:
+            # Q arrives quantized; the workspace is dequantized K/V only.
+            return False
+        if attn_metadata.causal is not True:
+            return False
+        if self.sliding_window is not None and self.sliding_window[0] >= 0:
+            return False
+        if self.sinks is not None or self.alibi_slopes is not None:
+            return False
+        if self.logits_soft_cap != 0.0:
+            return False
+        if self.dcp_world_size > 1:
+            return False
+        if attn_metadata.mm_prefix_query_range_tensor is not None:
+            return False
+        if attn_metadata.rswa_prefix_lens is not None:
+            return False
+        if attn_metadata.query_start_loc.shape[0] != 2:
+            return False
+        q_len = attn_metadata.max_query_len
+        seq_len = attn_metadata.max_seq_len
+        if q_len < _CONT_MIN_Q_LEN or seq_len < q_len:
+            return False
+        if attn_metadata.num_actual_tokens != q_len:
+            # Padded batch: the padded rows stay on the paged path.
+            return False
+        # A continuation without a block table (never seen on the decoder
+        # path) falls back too.
+        return not (seq_len > q_len and attn_metadata.block_table is None)
+
+    def _dense_continuation(
+        self,
+        layer: torch.nn.Module,
+        query: torch.Tensor,
+        key: torch.Tensor,
+        value: torch.Tensor,
+        kv_cache: torch.Tensor,
+        attn_metadata: FlashAttentionMetadata,
+        output: torch.Tensor,
+    ) -> torch.Tensor:
+        """Single-sequence FP8-KV prefill over a dequantized workspace.
+
+        The cached prefix is gathered from the paged pool and dequantized
+        into a dense buffer, the live chunk is concatenated, and the dense
+        varlen kernel (cu_seqlens_k, no block table) walks the workspace
+        once instead of converting FP8 per element inside the paged walk.
+        The live chunk comes from the layer's raw key/value arguments, so
+        this is independent of the cache-update order.
+        """
+        q_len = attn_metadata.max_query_len
+        seq_len = attn_metadata.max_seq_len
+        cached_len = seq_len - q_len
+        q = query[:q_len]
+        qdtype = query.dtype
+        device = query.device
+        hk = key.shape[1]
+        d = self.head_size
+
+        if cached_len == 0:
+            # First chunk: the raw live K/V, no pool read.
+            k_full = key[:q_len]
+            v_full = value[:q_len]
+        else:
+            k_pre, v_pre = _gather_fp8_prefix(
+                kv_cache,
+                attn_metadata.block_table[0],
+                seq_len,
+                cached_len,
+                hk,
+                d,
+                layer._k_scale,
+                layer._v_scale,
+                qdtype,
+            )
+            k_full = torch.empty(seq_len, hk, d, dtype=qdtype, device=device)
+            v_full = torch.empty_like(k_full)
+            k_full[:cached_len] = k_pre
+            k_full[cached_len:] = key[:q_len]
+            v_full[:cached_len] = v_pre
+            v_full[cached_len:] = value[:q_len]
+
+        cu_q = self._cu_q
+        cu_k = self._cu_k
+        if cu_q is None or cu_k is None:
+            cu_q = torch.zeros(2, dtype=torch.int32, device=device)
+            cu_k = torch.zeros(2, dtype=torch.int32, device=device)
+            self._cu_q = cu_q
+            self._cu_k = cu_k
+        cu_q[1] = q_len
+        cu_k[1] = seq_len
+
+        out = flash_attn_varlen_func(
+            q=q,
+            k=k_full,
+            v=v_full,
+            out=None,
+            cu_seqlens_q=self._cu_q,
+            max_seqlen_q=q_len,
+            cu_seqlens_k=self._cu_k,
+            max_seqlen_k=seq_len,
+            softmax_scale=self.scale,
+            causal=True,
+            fa_version=2,
+        )
+        output[:q_len].view(q_len, *out.shape[1:]).copy_(out)
+        return output
 
     def do_kv_cache_update(
         self,

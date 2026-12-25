@@ -365,6 +365,7 @@ if TYPE_CHECKING:
     VLLM_XPU_UVA_KERNEL_COPY: bool = False
     VLLM_XPU_WARMUP_FULLSIZE: bool = False
     VLLM_XPU_MTP_SHARED_EMBED: bool = False
+    VLLM_XPU_FP8_CONT_PREFILL: bool = False
     VLLM_LORA_ENABLE_DUAL_STREAM: bool = False
     VLLM_GPU_NIC_PCIE_MAPPING: str = ""
     VLLM_NIC_SELECTION_VARS: str = ""
@@ -2517,6 +2518,14 @@ environment_variables: dict[str, Callable[[], Any]] = {
     # modules and the draft weight read drops their names.
     "VLLM_XPU_MTP_SHARED_EMBED": lambda: bool(
         int(os.getenv("VLLM_XPU_MTP_SHARED_EMBED", "0"))
+    ),
+    # FP8-KV attention: run single-sequence chunked-prefill continuations
+    # on the dense varlen kernel over a dequantized prefix workspace
+    # instead of the paged walk that converts FP8 per element inside the
+    # kernel (no native FP8 dot on Xe2). Decode and every other shape
+    # keep the paged path.
+    "VLLM_XPU_FP8_CONT_PREFILL": lambda: bool(
+        int(os.getenv("VLLM_XPU_FP8_CONT_PREFILL", "0"))
     ),
     # Enable simple KV offload.
     "VLLM_USE_SIMPLE_KV_OFFLOAD": lambda: bool(

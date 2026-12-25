@@ -57,6 +57,12 @@ tests/models/qwen3_5/test_xpu_mtp_shared_embed.py
 VLLM_XPU_WARMUP_FULLSIZE
 VLLM_XPU_MTP_SHARED_EMBED
 
+# The image-B lever knob (the D-36 batch): the fork-owned unit regression
+# in a CI dir the base tag never held, and its default-off runtime knob
+# (declared in vllm/envs.py, read once at impl init)
+tests/v1/attention/test_xpu_fp8_cont_prefill.py
+VLLM_XPU_FP8_CONT_PREFILL
+
 # Cited as absent
 !tests/platform/
 !_typos.toml
@@ -85,3 +91,8 @@ bench_run7n.py
 # the lever-class read behind the warmup-fullsize patch's provenance. A
 # donor artifact, not a file in this fork or the base tag.
 first_request_warmup.py
+
+# The read-only predecessor's continuation-lane source, cited for XP-20's
+# provenance (the design's donor origin; the unit lives in the donor tree).
+# A donor artifact, not a file in this fork or the base tag.
+fp8_cont.py
