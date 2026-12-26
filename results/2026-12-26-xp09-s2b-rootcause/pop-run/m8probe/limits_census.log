@@ -1,0 +1,18 @@
+LIMITS_CENSUS captures=16
+LIMITS_CAP cap_prefill_001_p1015.pt seq_len=9 q_len=4 base_true=5 delta=0 lin=1 maxd_mine=0.0141876 maxd_eng=0.0141876
+LIMITS_CAP cap_prefill_001_p1016.pt seq_len=9 q_len=4 base_true=5 delta=0 lin=1 maxd_mine=0.00758731 maxd_eng=0.00758731
+LIMITS_CAP cap_prefill_002_p1015.pt seq_len=9 q_len=4 base_true=5 delta=0 lin=1 maxd_mine=0.00779692 maxd_eng=0.00779692
+LIMITS_CAP cap_prefill_002_p1016.pt seq_len=9 q_len=4 base_true=5 delta=0 lin=1 maxd_mine=0.0136166 maxd_eng=0.0136166
+LIMITS_CAP cap_prefill_003_p1015.pt seq_len=9 q_len=4 base_true=5 delta=0 lin=1 maxd_mine=0.0134351 maxd_eng=0.0134351
+LIMITS_CAP cap_prefill_003_p1016.pt seq_len=9 q_len=4 base_true=5 delta=0 lin=1 maxd_mine=0.0283553 maxd_eng=0.0283553
+LIMITS_CAP cap_prefill_004_p1015.pt seq_len=9 q_len=4 base_true=5 delta=0 lin=1 maxd_mine=0.00899897 maxd_eng=0.00899897
+LIMITS_CAP cap_prefill_004_p1016.pt seq_len=9 q_len=4 base_true=5 delta=0 lin=1 maxd_mine=0.0140099 maxd_eng=0.0140099
+LIMITS_CAP cap_prefill_005_p1015.pt seq_len=9 q_len=4 base_true=5 delta=0 lin=1 maxd_mine=0.0150939 maxd_eng=0.0150939
+LIMITS_CAP cap_prefill_005_p1016.pt seq_len=9 q_len=4 base_true=5 delta=0 lin=1 maxd_mine=0.0151452 maxd_eng=0.0151452
+LIMITS_CAP cap_prefill_006_p1015.pt seq_len=9 q_len=4 base_true=5 delta=0 lin=1 maxd_mine=0.0149423 maxd_eng=0.0149423
+LIMITS_CAP cap_prefill_006_p1016.pt seq_len=9 q_len=4 base_true=5 delta=0 lin=1 maxd_mine=0.0157148 maxd_eng=0.0157148
+LIMITS_CAP cap_prefill_007_p1015.pt seq_len=9 q_len=4 base_true=5 delta=0 lin=1 maxd_mine=0.0609204 maxd_eng=0.0609204
+LIMITS_CAP cap_prefill_007_p1016.pt seq_len=9 q_len=4 base_true=5 delta=0 lin=1 maxd_mine=0.0387396 maxd_eng=0.0387396
+LIMITS_CAP cap_prefill_008_p1015.pt seq_len=9 q_len=4 base_true=5 delta=0 lin=1 maxd_mine=0.0603758 maxd_eng=0.0603758
+LIMITS_CAP cap_prefill_008_p1016.pt seq_len=9 q_len=4 base_true=5 delta=0 lin=1 maxd_mine=0.0647464 maxd_eng=0.0647464
+LIMITS_SUMMARY captures=16 delta_nonzero=0 lin_bad=0 err=0 mine_max=0.0647464 eng_max=0.0647464

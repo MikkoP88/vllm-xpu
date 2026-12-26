@@ -1,0 +1,18 @@
+WEIGHT_SOLVE captures=16
+WEIGHT_CAP cap_prefill_001_p1015.pt worst_res_lim=0.00183 r=3 h=3 res_ext=0.00183 wp=0.0002644 best_f=1.0 w_sum=1
+WEIGHT_CAP cap_prefill_001_p1016.pt worst_res_lim=0.001833 r=2 h=6 res_ext=0.001833 wp=0.0002483 best_f=1.0 w_sum=0.9998
+WEIGHT_CAP cap_prefill_002_p1015.pt worst_res_lim=0.001967 r=2 h=5 res_ext=0.001966 wp=0.000413 best_f=1.0 w_sum=1
+WEIGHT_CAP cap_prefill_002_p1016.pt worst_res_lim=0.001821 r=0 h=3 res_ext=0.001774 wp=0.0004203 best_f=1.0 w_sum=1
+WEIGHT_CAP cap_prefill_003_p1015.pt worst_res_lim=0.001973 r=1 h=6 res_ext=0.001965 wp=0.0005307 best_f=1.0 w_sum=1
+WEIGHT_CAP cap_prefill_003_p1016.pt worst_res_lim=0.002075 r=0 h=0 res_ext=0.002072 wp=0.001266 best_f=1.0 w_sum=1.001
+WEIGHT_CAP cap_prefill_004_p1015.pt worst_res_lim=0.001801 r=0 h=8 res_ext=0.0018 wp=0.0001445 best_f=1.0 w_sum=0.9998
+WEIGHT_CAP cap_prefill_004_p1016.pt worst_res_lim=0.001993 r=1 h=0 res_ext=0.001991 wp=0.001303 best_f=1.0 w_sum=0.9988
+WEIGHT_CAP cap_prefill_005_p1015.pt worst_res_lim=0.002258 r=1 h=4 res_ext=0.002256 wp=0.001239 best_f=1.0 w_sum=0.999
+WEIGHT_CAP cap_prefill_005_p1016.pt worst_res_lim=0.001866 r=1 h=11 res_ext=0.001863 wp=0.0008358 best_f=1.0 w_sum=0.999
+WEIGHT_CAP cap_prefill_006_p1015.pt worst_res_lim=0.001943 r=1 h=1 res_ext=0.001926 wp=0.0005671 best_f=1.0 w_sum=0.9998
+WEIGHT_CAP cap_prefill_006_p1016.pt worst_res_lim=0.00195 r=1 h=10 res_ext=0.00195 wp=0.0008209 best_f=1.0 w_sum=1
+WEIGHT_CAP cap_prefill_007_p1015.pt worst_res_lim=0.001812 r=3 h=3 res_ext=0.001812 wp=0.0007716 best_f=1.0 w_sum=0.9999
+WEIGHT_CAP cap_prefill_007_p1016.pt worst_res_lim=0.001719 r=2 h=3 res_ext=0.001718 wp=0.0005202 best_f=1.0 w_sum=1
+WEIGHT_CAP cap_prefill_008_p1015.pt worst_res_lim=0.001753 r=3 h=8 res_ext=0.001753 wp=0.001147 best_f=1.0 w_sum=0.9996
+WEIGHT_CAP cap_prefill_008_p1016.pt worst_res_lim=0.001881 r=1 h=11 res_ext=0.001875 wp=0.0008264 best_f=1.0 w_sum=1
+WEIGHT_SUMMARY pairs=768 res_lim_max=0.002258 res_ext_max=0.002256 wp_max=0.00206 best_f_nonunity=25 w_sum_bad=0

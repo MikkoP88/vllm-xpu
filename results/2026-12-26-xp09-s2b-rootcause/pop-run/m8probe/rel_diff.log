@@ -1,0 +1,18 @@
+REL_DIFF captures=16
+REL_CAP cap_prefill_001_p1015.pt batch=19 q_rows=76 abs_max=0.0305693 rel_max=0.00187314 out_row_norm=11.41 v_row_norm_max=20.8
+REL_CAP cap_prefill_001_p1016.pt batch=19 q_rows=76 abs_max=0.0187873 rel_max=0.00187207 out_row_norm=8.031 v_row_norm_max=18.91
+REL_CAP cap_prefill_002_p1015.pt batch=19 q_rows=76 abs_max=0.0230925 rel_max=0.00198925 out_row_norm=12.44 v_row_norm_max=16.17
+REL_CAP cap_prefill_002_p1016.pt batch=19 q_rows=76 abs_max=0.0271277 rel_max=0.00193757 out_row_norm=8.826 v_row_norm_max=16.76
+REL_CAP cap_prefill_003_p1015.pt batch=19 q_rows=76 abs_max=0.0282606 rel_max=0.00200157 out_row_norm=9.724 v_row_norm_max=20.5
+REL_CAP cap_prefill_003_p1016.pt batch=19 q_rows=76 abs_max=0.0335811 rel_max=0.00238192 out_row_norm=14.1 v_row_norm_max=15.28
+REL_CAP cap_prefill_004_p1015.pt batch=19 q_rows=76 abs_max=0.0293108 rel_max=0.00204777 out_row_norm=5.716 v_row_norm_max=17.14
+REL_CAP cap_prefill_004_p1016.pt batch=19 q_rows=76 abs_max=0.0220749 rel_max=0.00239752 out_row_norm=7.159 v_row_norm_max=15.55
+REL_CAP cap_prefill_005_p1015.pt batch=19 q_rows=76 abs_max=0.0287906 rel_max=0.00261368 out_row_norm=6.768 v_row_norm_max=20.18
+REL_CAP cap_prefill_005_p1016.pt batch=19 q_rows=76 abs_max=0.0208559 rel_max=0.00230474 out_row_norm=6.489 v_row_norm_max=16.78
+REL_CAP cap_prefill_006_p1015.pt batch=19 q_rows=76 abs_max=0.025398 rel_max=0.00221561 out_row_norm=9.549 v_row_norm_max=17.71
+REL_CAP cap_prefill_006_p1016.pt batch=19 q_rows=76 abs_max=0.0186404 rel_max=0.00244266 out_row_norm=10.98 v_row_norm_max=12.88
+REL_CAP cap_prefill_007_p1015.pt batch=19 q_rows=76 abs_max=0.0660436 rel_max=0.00285634 out_row_norm=23.11 v_row_norm_max=35.79
+REL_CAP cap_prefill_007_p1016.pt batch=19 q_rows=76 abs_max=0.0403235 rel_max=0.00246315 out_row_norm=11.31 v_row_norm_max=27.24
+REL_CAP cap_prefill_008_p1015.pt batch=19 q_rows=76 abs_max=0.0616236 rel_max=0.00253358 out_row_norm=22.49 v_row_norm_max=31.37
+REL_CAP cap_prefill_008_p1016.pt batch=19 q_rows=76 abs_max=0.0664731 rel_max=0.00259359 out_row_norm=13.38 v_row_norm_max=41.48
+REL_SUMMARY captures=16 batch_min=19 abs_max=0.0664731 rel_max=0.00285634 v_row_norm_max=41.48

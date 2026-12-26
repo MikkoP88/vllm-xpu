@@ -1,0 +1,26 @@
+LIMITS_CENSUS captures=24
+LIMITS_CAP cap_prefill_001_p1015.pt seq_len=9 q_len=4 base_true=5 delta=0 lin=1 maxd_mine=0.0154737 maxd_eng=0.0154737
+LIMITS_CAP cap_prefill_001_p1016.pt seq_len=9 q_len=4 base_true=5 delta=0 lin=1 maxd_mine=0.00778309 maxd_eng=0.00778309
+LIMITS_CAP cap_prefill_001_p1017.pt seq_len=9 q_len=4 base_true=5 delta=0 lin=1 maxd_mine=0.0154737 maxd_eng=0.0154737
+LIMITS_CAP cap_prefill_002_p1015.pt seq_len=9 q_len=4 base_true=5 delta=0 lin=1 maxd_mine=0.00778211 maxd_eng=0.00778211
+LIMITS_CAP cap_prefill_002_p1016.pt seq_len=9 q_len=4 base_true=5 delta=0 lin=1 maxd_mine=0.0138084 maxd_eng=0.0138084
+LIMITS_CAP cap_prefill_002_p1017.pt seq_len=9 q_len=4 base_true=5 delta=0 lin=1 maxd_mine=0.00778211 maxd_eng=0.00778211
+LIMITS_CAP cap_prefill_003_p1015.pt seq_len=9 q_len=4 base_true=5 delta=0 lin=1 maxd_mine=0.0150511 maxd_eng=0.0150511
+LIMITS_CAP cap_prefill_003_p1016.pt seq_len=9 q_len=4 base_true=5 delta=0 lin=1 maxd_mine=0.0126457 maxd_eng=0.0126457
+LIMITS_CAP cap_prefill_003_p1017.pt seq_len=9 q_len=4 base_true=5 delta=0 lin=1 maxd_mine=0.0150511 maxd_eng=0.0150511
+LIMITS_CAP cap_prefill_004_p1015.pt seq_len=9 q_len=4 base_true=5 delta=0 lin=1 maxd_mine=0.00747384 maxd_eng=0.00747384
+LIMITS_CAP cap_prefill_004_p1016.pt seq_len=9 q_len=4 base_true=5 delta=0 lin=1 maxd_mine=0.00790917 maxd_eng=0.00790917
+LIMITS_CAP cap_prefill_004_p1017.pt seq_len=9 q_len=4 base_true=5 delta=0 lin=1 maxd_mine=0.00747384 maxd_eng=0.00747384
+LIMITS_CAP cap_prefill_005_p1015.pt seq_len=9 q_len=4 base_true=5 delta=0 lin=1 maxd_mine=0.0150194 maxd_eng=0.0150194
+LIMITS_CAP cap_prefill_005_p1016.pt seq_len=9 q_len=4 base_true=5 delta=0 lin=1 maxd_mine=0.0148785 maxd_eng=0.0148785
+LIMITS_CAP cap_prefill_005_p1017.pt seq_len=9 q_len=4 base_true=5 delta=0 lin=1 maxd_mine=0.0150194 maxd_eng=0.0150194
+LIMITS_CAP cap_prefill_006_p1015.pt seq_len=9 q_len=4 base_true=5 delta=0 lin=1 maxd_mine=0.0292261 maxd_eng=0.0292261
+LIMITS_CAP cap_prefill_006_p1016.pt seq_len=9 q_len=4 base_true=5 delta=0 lin=1 maxd_mine=0.0288522 maxd_eng=0.0288522
+LIMITS_CAP cap_prefill_006_p1017.pt seq_len=9 q_len=4 base_true=5 delta=0 lin=1 maxd_mine=0.0279652 maxd_eng=0.0279652
+LIMITS_CAP cap_prefill_007_p1015.pt seq_len=9 q_len=4 base_true=5 delta=0 lin=1 maxd_mine=0.0308058 maxd_eng=0.0308058
+LIMITS_CAP cap_prefill_007_p1016.pt seq_len=9 q_len=4 base_true=5 delta=0 lin=1 maxd_mine=0.0541638 maxd_eng=0.0541638
+LIMITS_CAP cap_prefill_007_p1017.pt seq_len=9 q_len=4 base_true=5 delta=0 lin=1 maxd_mine=0.0311839 maxd_eng=0.0311839
+LIMITS_CAP cap_prefill_008_p1015.pt seq_len=9 q_len=4 base_true=5 delta=0 lin=1 maxd_mine=0.0584866 maxd_eng=0.0584866
+LIMITS_CAP cap_prefill_008_p1016.pt seq_len=9 q_len=4 base_true=5 delta=0 lin=1 maxd_mine=0.118288 maxd_eng=0.118288
+LIMITS_CAP cap_prefill_008_p1017.pt seq_len=9 q_len=4 base_true=5 delta=0 lin=1 maxd_mine=0.0616848 maxd_eng=0.0616848
+LIMITS_SUMMARY captures=24 delta_nonzero=0 lin_bad=0 err=0 mine_max=0.118288 eng_max=0.118288

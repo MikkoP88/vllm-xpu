@@ -103,6 +103,7 @@ fp8_cont.py
 # The two bare module names are cited inside the ops package's bullet;
 # no file of either name exists at the tag.
 vllm/v1/attention/ops/mxfp_kv
+vllm/v1/attention/ops/mxfp_kv/decode.py
 vllm/v1/attention/backends/mxfp_kv_dtype.py
 vllm/v1/attention/backends/mxfp_attn.py
 tests/v1/attention/test_xpu_mxfp_kv.py

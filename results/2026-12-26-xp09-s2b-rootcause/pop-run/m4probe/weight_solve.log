@@ -1,0 +1,26 @@
+WEIGHT_SOLVE captures=24
+WEIGHT_CAP cap_prefill_001_p1015.pt worst_res_lim=0.001802 r=1 h=4 res_ext=0.001782 wp=0.0004636 best_f=1.0 w_sum=0.9997
+WEIGHT_CAP cap_prefill_001_p1016.pt worst_res_lim=0.001826 r=0 h=2 res_ext=0.001808 wp=0.00021 best_f=1.0 w_sum=0.9999
+WEIGHT_CAP cap_prefill_001_p1017.pt worst_res_lim=0.001802 r=1 h=4 res_ext=0.001782 wp=0.0004636 best_f=1.0 w_sum=0.9997
+WEIGHT_CAP cap_prefill_002_p1015.pt worst_res_lim=0.001942 r=1 h=9 res_ext=0.0019 wp=0.0005834 best_f=1.0 w_sum=1
+WEIGHT_CAP cap_prefill_002_p1016.pt worst_res_lim=0.001938 r=1 h=11 res_ext=0.001935 wp=0.0008817 best_f=1.0 w_sum=0.9993
+WEIGHT_CAP cap_prefill_002_p1017.pt worst_res_lim=0.001942 r=1 h=9 res_ext=0.0019 wp=0.0005834 best_f=1.0 w_sum=1
+WEIGHT_CAP cap_prefill_003_p1015.pt worst_res_lim=0.001895 r=1 h=2 res_ext=0.001878 wp=0.0009654 best_f=1.0 w_sum=0.9995
+WEIGHT_CAP cap_prefill_003_p1016.pt worst_res_lim=0.001979 r=0 h=7 res_ext=0.00197 wp=0.0007903 best_f=1.0 w_sum=1.001
+WEIGHT_CAP cap_prefill_003_p1017.pt worst_res_lim=0.001895 r=1 h=2 res_ext=0.001878 wp=0.0009654 best_f=1.0 w_sum=0.9995
+WEIGHT_CAP cap_prefill_004_p1015.pt worst_res_lim=0.002059 r=0 h=4 res_ext=0.002053 wp=0.0003252 best_f=1.0 w_sum=0.9999
+WEIGHT_CAP cap_prefill_004_p1016.pt worst_res_lim=0.001889 r=3 h=10 res_ext=0.001889 wp=0.000946 best_f=1.0 w_sum=1.001
+WEIGHT_CAP cap_prefill_004_p1017.pt worst_res_lim=0.002059 r=0 h=4 res_ext=0.002053 wp=0.0003252 best_f=1.0 w_sum=0.9999
+WEIGHT_CAP cap_prefill_005_p1015.pt worst_res_lim=0.001959 r=2 h=6 res_ext=0.00195 wp=0.0003934 best_f=1.0 w_sum=1
+WEIGHT_CAP cap_prefill_005_p1016.pt worst_res_lim=0.001904 r=2 h=6 res_ext=0.001902 wp=0.0009603 best_f=1.0 w_sum=1.001
+WEIGHT_CAP cap_prefill_005_p1017.pt worst_res_lim=0.001959 r=2 h=6 res_ext=0.00195 wp=0.0003934 best_f=1.0 w_sum=1
+WEIGHT_CAP cap_prefill_006_p1015.pt worst_res_lim=0.002226 r=2 h=7 res_ext=0.002224 wp=0.001299 best_f=1.0 w_sum=0.9991
+WEIGHT_CAP cap_prefill_006_p1016.pt worst_res_lim=0.001779 r=0 h=6 res_ext=0.001758 wp=0.000575 best_f=1.0 w_sum=0.9993
+WEIGHT_CAP cap_prefill_006_p1017.pt worst_res_lim=0.001993 r=2 h=7 res_ext=0.001993 wp=0.001247 best_f=1.0 w_sum=0.9989
+WEIGHT_CAP cap_prefill_007_p1015.pt worst_res_lim=0.001921 r=3 h=5 res_ext=0.001921 wp=0.0004968 best_f=1.0 w_sum=1
+WEIGHT_CAP cap_prefill_007_p1016.pt worst_res_lim=0.00172 r=0 h=2 res_ext=0.001712 wp=0.0004758 best_f=1.0 w_sum=0.9996
+WEIGHT_CAP cap_prefill_007_p1017.pt worst_res_lim=0.001784 r=1 h=0 res_ext=0.001774 wp=0.000817 best_f=1.0 w_sum=0.9998
+WEIGHT_CAP cap_prefill_008_p1015.pt worst_res_lim=0.001749 r=0 h=9 res_ext=0.001735 wp=0.001465 best_f=0.99 w_sum=0.9994
+WEIGHT_CAP cap_prefill_008_p1016.pt worst_res_lim=0.001733 r=2 h=9 res_ext=0.001694 wp=0.0005635 best_f=1.0 w_sum=1
+WEIGHT_CAP cap_prefill_008_p1017.pt worst_res_lim=0.001742 r=0 h=9 res_ext=0.001727 wp=0.0006225 best_f=1.0 w_sum=0.9999
+WEIGHT_SUMMARY pairs=1152 res_lim_max=0.002226 res_ext_max=0.002224 wp_max=0.002543 best_f_nonunity=46 w_sum_bad=0

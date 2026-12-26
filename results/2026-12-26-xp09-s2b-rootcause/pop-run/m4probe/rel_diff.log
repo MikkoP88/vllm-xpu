@@ -1,0 +1,26 @@
+REL_DIFF captures=24
+REL_CAP cap_prefill_001_p1015.pt batch=20 q_rows=80 abs_max=0.0282628 rel_max=0.001869 out_row_norm=11.2 v_row_norm_max=21.56
+REL_CAP cap_prefill_001_p1016.pt batch=20 q_rows=80 abs_max=0.0173073 rel_max=0.00187777 out_row_norm=8.099 v_row_norm_max=18.96
+REL_CAP cap_prefill_001_p1017.pt batch=20 q_rows=80 abs_max=0.0282628 rel_max=0.001869 out_row_norm=11.2 v_row_norm_max=21.56
+REL_CAP cap_prefill_002_p1015.pt batch=20 q_rows=80 abs_max=0.0221804 rel_max=0.00200501 out_row_norm=12.53 v_row_norm_max=16.3
+REL_CAP cap_prefill_002_p1016.pt batch=20 q_rows=80 abs_max=0.024681 rel_max=0.00214456 out_row_norm=8.949 v_row_norm_max=17.07
+REL_CAP cap_prefill_002_p1017.pt batch=20 q_rows=80 abs_max=0.0221804 rel_max=0.00200501 out_row_norm=12.53 v_row_norm_max=16.3
+REL_CAP cap_prefill_003_p1015.pt batch=20 q_rows=80 abs_max=0.0254853 rel_max=0.00203533 out_row_norm=9.935 v_row_norm_max=20.69
+REL_CAP cap_prefill_003_p1016.pt batch=20 q_rows=80 abs_max=0.0222434 rel_max=0.00225733 out_row_norm=13.08 v_row_norm_max=15.14
+REL_CAP cap_prefill_003_p1017.pt batch=20 q_rows=80 abs_max=0.0254853 rel_max=0.00203533 out_row_norm=9.935 v_row_norm_max=20.69
+REL_CAP cap_prefill_004_p1015.pt batch=20 q_rows=80 abs_max=0.0227926 rel_max=0.00208407 out_row_norm=5.577 v_row_norm_max=17.22
+REL_CAP cap_prefill_004_p1016.pt batch=20 q_rows=80 abs_max=0.0205186 rel_max=0.00196217 out_row_norm=7.092 v_row_norm_max=15.66
+REL_CAP cap_prefill_004_p1017.pt batch=20 q_rows=80 abs_max=0.0227926 rel_max=0.00208407 out_row_norm=5.577 v_row_norm_max=17.22
+REL_CAP cap_prefill_005_p1015.pt batch=20 q_rows=80 abs_max=0.0250507 rel_max=0.00282311 out_row_norm=6.869 v_row_norm_max=20.54
+REL_CAP cap_prefill_005_p1016.pt batch=20 q_rows=80 abs_max=0.0224621 rel_max=0.00243489 out_row_norm=6.691 v_row_norm_max=17.22
+REL_CAP cap_prefill_005_p1017.pt batch=20 q_rows=80 abs_max=0.0250507 rel_max=0.00282311 out_row_norm=6.869 v_row_norm_max=20.54
+REL_CAP cap_prefill_006_p1015.pt batch=20 q_rows=80 abs_max=0.0346824 rel_max=0.0025689 out_row_norm=10.97 v_row_norm_max=17.33
+REL_CAP cap_prefill_006_p1016.pt batch=20 q_rows=80 abs_max=0.0298326 rel_max=0.00247661 out_row_norm=12.88 v_row_norm_max=12.88
+REL_CAP cap_prefill_006_p1017.pt batch=20 q_rows=80 abs_max=0.0317118 rel_max=0.00243479 out_row_norm=10.96 v_row_norm_max=17.33
+REL_CAP cap_prefill_007_p1015.pt batch=20 q_rows=80 abs_max=0.0422725 rel_max=0.00280429 out_row_norm=18.04 v_row_norm_max=31.57
+REL_CAP cap_prefill_007_p1016.pt batch=20 q_rows=80 abs_max=0.0550684 rel_max=0.00293305 out_row_norm=13.74 v_row_norm_max=25.29
+REL_CAP cap_prefill_007_p1017.pt batch=20 q_rows=80 abs_max=0.040181 rel_max=0.00275755 out_row_norm=17.76 v_row_norm_max=31.57
+REL_CAP cap_prefill_008_p1015.pt batch=20 q_rows=80 abs_max=0.0595343 rel_max=0.00257167 out_row_norm=28.38 v_row_norm_max=33.35
+REL_CAP cap_prefill_008_p1016.pt batch=20 q_rows=80 abs_max=0.119156 rel_max=0.00284656 out_row_norm=13.11 v_row_norm_max=49.18
+REL_CAP cap_prefill_008_p1017.pt batch=20 q_rows=80 abs_max=0.0637769 rel_max=0.00312596 out_row_norm=28.38 v_row_norm_max=33.35
+REL_SUMMARY captures=24 batch_min=20 abs_max=0.119156 rel_max=0.00312596 v_row_norm_max=49.18
