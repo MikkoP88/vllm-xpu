@@ -4,12 +4,18 @@
 # can only ever lift a commit the mixed rule already caught: the file masks
 # no other check, and a sha not in a mixed commit is inert.
 #
-# The one historical mixed commit, pinned after the fact: the FP8-KV
-# prefill-continuation landing carried the citations gate's allow entry
-# inside the product commit. The five gates had run before the commit, so
-# the mixed rule never read the history the commit created; pushed to both
-# remotes, protected against force-push, it cannot be split. The series
-# itself stayed clean -- format-patch's excludes split the paths and the
-# applicability proof passed on the day. The prevention: land a gate's
-# allow entry as its own tools commit before the product patch it serves.
+# Two mixed commits, both pinned after the fact by the same blind
+# spot: the five gates run on the staged bytes before the commit
+# lands, so the mixed rule never reads the history the commit
+# creates. The FP8-KV prefill-continuation landing (9a05e8f1df)
+# carried the citations gate's allow entry inside the product
+# commit; the MXFP8/MXFP4 KV landing (65228b56c8) carried its two
+# test files inside the product commit, and the first post-landing
+# verify caught it. Both pushed to both remotes, protected against
+# force-push, neither can be split. The series itself stayed clean
+# in both cases -- format-patch's excludes split the paths and the
+# applicability proof passed on the day. The prevention: land a
+# gate's allow entry, and every non-product rider, as its own
+# commit before the product patch it serves.
 9a05e8f1df1cac1d2249a25812ccf0d56081692c
+65228b56c8734fbbb576189ec82f27bffaddf430
