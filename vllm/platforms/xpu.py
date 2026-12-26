@@ -204,6 +204,15 @@ class XPUPlatformBase(Platform):
         if kv_cache_dtype in MXFP_KV_DTYPES:
             from vllm.v1.attention.backends.mxfp_attn import MxfpAttentionBackend
 
+            # Routing time is the registration site: the serve CLI's
+            # import chain resolves the platform from inside
+            # vllm.config.cache's own import, so a platform-module-body
+            # registration call there cannot import vllm.config (the
+            # circular-import ImportError drops the XPU platform from
+            # the resolution walk). The names ride the CacheDType
+            # Literal; the handlers register here, before every
+            # handler consumer runs.
+            register_mxfp_kv_dtypes()
             MxfpAttentionBackend.active_kv_dtype = kv_cache_dtype
             logger.debug_once("Using MXFP attention backend.")
             return AttentionBackendEnum.MXFP_ATTN.get_path()
@@ -961,10 +970,3 @@ class NonZesXPUPlatform(XPUPlatformBase):
 # Autodetect either pyzes-enabled or non-pyzes XPU platform
 # based on whether Level Zero Sysman (pyzes) is available.
 XPUPlatform = ZesXPUPlatform if pyzes_utils.is_zes_available() else NonZesXPUPlatform
-
-# Register the MX KV cache dtypes (mxfp8/mxfp4) as custom
-# --kv-cache-dtype values at platform activation. The vllm.config
-# import lives inside the function and this call sits after the
-# platform classes (both config-first and platform-first import
-# orders stay safe).
-register_mxfp_kv_dtypes()

@@ -7,6 +7,7 @@ Run `pytest tests/config/test_kv_cache_dtype.py`.
 
 import logging
 from pathlib import Path
+from typing import get_args
 
 import pytest
 import regex as re
@@ -15,6 +16,7 @@ import torch
 from vllm.config.cache import (
     KV_CACHE_DTYPES,
     CacheConfig,
+    CacheDType,
     get_kv_cache_dtype_handler,
     is_known_kv_cache_dtype,
     register_kv_cache_dtype,
@@ -177,12 +179,32 @@ def test_no_snapshot_of_shared_dtype_registry():
     assert not offenders, f"Shared dtype registry snapshots found: {offenders}"
 
 
+def test_mxfp_names_are_literal_entries():
+    """The MX names validate with no registration, in any import order.
+
+    The serve CLI resolves the platform from inside vllm.config.cache's
+    own import, so a platform-module-body registration cannot reach
+    vllm.config there (the circular-import ImportError drops the XPU
+    platform from the resolution walk) — the names must ride the
+    CacheDType Literal, the tag's own form for platform-routed in-tree
+    dtypes. See vllm/platforms/xpu.py for the routing-time handler
+    registration.
+    """
+    literal_args = get_args(CacheDType)
+    for name in MXFP_KV_DTYPES:
+        assert name in literal_args
+        assert is_known_kv_cache_dtype(name) is True
+        assert KV_CACHE_DTYPES.count(name) == 1
+
+
 def test_mxfp_kv_dtype_registration():
     """The MX lane registers mxfp8/mxfp4 as uint8 CUSTOM dtypes."""
     register_mxfp_kv_dtypes()
     for name in MXFP_KV_DTYPES:
         assert name in KV_CACHE_DTYPES
-        assert KV_CACHE_DTYPES.count(name) == 1  # the is_known guard
+        # The Literal holds the name; the decorator warns instead of
+        # appending, and the handler-store guard makes re-runs no-ops.
+        assert KV_CACHE_DTYPES.count(name) == 1
         assert STR_DTYPE_TO_TORCH_DTYPE[name] == torch.uint8
         handler = get_kv_cache_dtype_handler(name)
         assert handler is not None

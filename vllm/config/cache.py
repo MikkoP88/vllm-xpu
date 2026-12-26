@@ -65,6 +65,18 @@ CacheDType = Literal[
     "nvfp4",
     "nvfp4_4over6",
     "mxfp4_mla",
+    # The XPU MX KV cache lane: the names must live here (the tag's own
+    # form for platform-routed in-tree dtypes — `turboquant_*`,
+    # `mxfp4_mla`) so `--help` and `CacheConfig` validation hold in
+    # every import order. The serve CLI resolves the platform from
+    # inside this module's own import, so a platform-module-body
+    # registration cannot reach `vllm.config.cache` (the circular-import
+    # ImportError drops the XPU platform from the resolution walk); the
+    # uint8/CUSTOM handler semantics register later, at attention
+    # routing (vllm/platforms/xpu.py, `get_attn_backend_cls`), before
+    # every handler consumer runs.
+    "mxfp8",
+    "mxfp4",
     # Recipes expanded by `CacheConfig` into per-attention-type dtypes; see
     # `KV_CACHE_DTYPE_RECIPES`.
     "nvfp4_swa_fp8",
