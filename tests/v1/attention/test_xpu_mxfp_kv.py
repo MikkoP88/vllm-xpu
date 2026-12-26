@@ -121,9 +121,7 @@ def _packed(x: torch.Tensor, fmt: str) -> torch.Tensor:
     """One `[payload][scales]` half-slot — decode_kv's input contract
     (each half carries its own E8M0 scale bytes; the reference reads
     them at the payload boundary, quant.py:128/:141)."""
-    payload, code = (
-        mxq.encode_mxfp8(x) if fmt == "mxfp8" else mxq.encode_mxfp4(x)
-    )
+    payload, code = mxq.encode_mxfp8(x) if fmt == "mxfp8" else mxq.encode_mxfp4(x)
     return torch.cat([payload, code], dim=-1)
 
 
@@ -167,8 +165,10 @@ def test_quant_reference_noise_bound(fmt):
 
 def test_e8m0_scale_codes_clamp():
     """Codes live in [0, 254] — 255 is the E8M0 NaN. An inf row rides
-    the top rail for both formats; fp32-max rides it for mxfp8 alone
-    (127 + 130 = 257) while mxfp4's smaller EMAX leaves headroom."""
+    the top rail for both formats; finite fp32-max never does:
+    ceil(log2(fp32max/EMAX)) is 120 at e4m3's EMAX 448 and 126 at
+    e2m1's EMAX 6, so the larger EMAX leaves more headroom below
+    the rail."""
     torch.manual_seed(11)
     tiny = torch.randn(4, 64) * 10.0 ** torch.arange(-20, -16).reshape(4, 1)
     huge = torch.full((1, 64), torch.finfo(torch.float32).max)
@@ -180,8 +180,8 @@ def test_e8m0_scale_codes_clamp():
         assert int(code[:4].max()) < 254
     code8, _ = mxq.e8m0_scales(huge, "mxfp8")
     code4, _ = mxq.e8m0_scales(huge, "mxfp4")
-    assert int(code8.max()) == 254
-    assert int(code4.max()) == 253
+    assert int(code8.max()) == 247  # 127 + 120: e4m3's EMAX 448 leaves headroom
+    assert int(code4.max()) == 253  # 127 + 126: e2m1's EMAX 6 leaves one code
 
 
 # --------------------------------------------------------------------- #
@@ -213,10 +213,7 @@ def test_backend_dtype_truth_table():
     assert MxfpAttentionBackend.supports_kv_cache_dtype("mxfp8") is True
     assert MxfpAttentionBackend.supports_kv_cache_dtype("mxfp4") is True
     assert MxfpAttentionBackend.supports_kv_cache_dtype("fp8") is False
-    assert (
-        MxfpAttentionBackend.supports_kv_cache_dtype("turboquant_k8v4")
-        is False
-    )
+    assert MxfpAttentionBackend.supports_kv_cache_dtype("turboquant_k8v4") is False
 
 
 @dataclass
@@ -288,15 +285,9 @@ def test_store_kernel_bytes_match_reference(fmt):
     for h in range(hk):
         row = cache_c[0, :n, h, :]
         assert torch.equal(row[:, :elem], k_payload[:n, h])
-        assert torch.equal(
-            row[:, off["ks"] : off["ks"] + scales], k_code[:n, h]
-        )
-        assert torch.equal(
-            row[:, off["v"] : off["v"] + elem], v_payload[:n, h]
-        )
-        assert torch.equal(
-            row[:, off["vs"] : off["vs"] + scales], v_code[:n, h]
-        )
+        assert torch.equal(row[:, off["ks"] : off["ks"] + scales], k_code[:n, h])
+        assert torch.equal(row[:, off["v"] : off["v"] + elem], v_payload[:n, h])
+        assert torch.equal(row[:, off["vs"] : off["vs"] + scales], v_code[:n, h])
 
 
 @requires_xpu
@@ -355,7 +346,7 @@ def test_decode_kernel_matches_reference(fmt):
     k = torch.randn(n, hk, d, device=dev)
     v = torch.randn(n, hk, d, device=dev)
     q = torch.randn(1, hq, d, device=dev)
-    scale = d ** -0.5
+    scale = d**-0.5
     cache = torch.zeros(
         1, block_size, hk, slot_bytes(d, fmt), dtype=torch.uint8, device=dev
     )
