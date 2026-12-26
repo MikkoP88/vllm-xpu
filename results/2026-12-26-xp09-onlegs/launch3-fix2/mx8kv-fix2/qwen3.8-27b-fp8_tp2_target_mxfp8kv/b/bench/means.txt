@@ -1,0 +1,4 @@
+RATE_qwen3.8-27b-fp8_tp2_target_mxfp8kv_solo mean_tok_s=71.8165 runs=2
+RATE_qwen3.8-27b-fp8_tp2_target_mxfp8kv_agg mean_tok_s=177.01 runs=2
+RATE_qwen3.8-27b-fp8_tp2_target_mxfp8kv_prefill8k mean_tok_s=2208.78 runs=2
+RATE_qwen3.8-27b-fp8_tp2_target_mxfp8kv_prefill32k mean_tok_s=2571.7 runs=2

@@ -1,0 +1,14 @@
+BENCH_CLIENT_OK
+NONTEXT_ASSETS_OK
+GPU_COUNT_OK n=2
+NO_REFERENCE_OK port=free
+FACES battery census bench
+MODEL_qwen3.8-27b-fp8_OK
+PREFLIGHT_OK
+QUIESCE_qwen3.8-27b-fp8_tp2_target_mxfp8kv-a_OK
+BOOT_qwen3.8-27b-fp8_tp2_target_mxfp8kv-a: FAIL container_exited
+KERNEL_EVENTS_OK window=0 before=47 after=47 start=1803263917655 end=1803412282639 reboot=0
+KERNEL_RINGS kept reason=fail
+QUIESCE_CLOSE_OK
+CHAIN_STOPPED_OK device=free
+RUNNER_SUMMARY ok=10 fail=1

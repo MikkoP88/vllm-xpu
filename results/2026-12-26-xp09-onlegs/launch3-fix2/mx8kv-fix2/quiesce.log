@@ -1,0 +1,3 @@
+10:21:25Z qwen3.8-27b-fp8_tp2_target_mxfp8kv-a used0=43 used1=43
+10:27:23Z qwen3.8-27b-fp8_tp2_target_mxfp8kv-b used0=43 used1=43
+10:37:15Z close used0=43 used1=43

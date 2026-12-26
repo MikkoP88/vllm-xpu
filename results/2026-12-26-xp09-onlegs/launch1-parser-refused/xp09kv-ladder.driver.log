@@ -1,0 +1,4 @@
+LADDER start 2026-12-26T09:02:40Z image=vllm-xpu:v0.36.0-e8c3e335
+LADDER leg mx8kv rc=1 end=09:08:39Z
+LADDER leg mx4kv rc=1 end=09:14:39Z
+LADDER end 2026-12-26T09:14:39Z

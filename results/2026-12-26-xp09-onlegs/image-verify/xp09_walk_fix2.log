@@ -1,0 +1,63 @@
+WALKCAP vllm.plugins No plugins for group vllm.platform_plugins found.
+WALKCAP vllm.platforms Checking if TPU platform is available.
+WALKCAP vllm.platforms TPU platform is not available because: No module named 'libtpu'
+WALKCAP vllm.platforms Checking if CUDA platform is available.
+WALKCAP vllm.platforms Exception happens when checking CUDA platform: NVML Shared Library Not Found
+WALKCAP vllm.platforms CUDA platform is not available because: NVML Shared Library Not Found
+WALKCAP vllm.platforms Checking if ROCm platform is available.
+WALKCAP vllm.platforms ROCm platform is not available because: No module named 'amdsmi'
+WALKCAP vllm.platforms Checking if XPU platform is available.
+WALKCAP vllm.v1.attention.backends.registry Registered new attention backend: MXFP_ATTN -> vllm.v1.attention.backends.mxfp_attn.MxfpAttentionBackend
+WALKCAP vllm.platforms Confirmed xccl backend is available.
+WALKCAP vllm.platforms Confirmed XPU platform is available.
+WALKCAP vllm.platforms Checking if CPU platform is available.
+WALKCAP vllm.platforms Checking if XPU platform is available.
+WALKCAP vllm.platforms Confirmed xccl backend is available.
+WALKCAP vllm.platforms Confirmed XPU platform is available.
+WALKCAP vllm.platforms Automatically detected platform xpu.
+WALKCAP vllm.utils.flashinfer FlashInfer unavailable since package was not found
+WALKCAP vllm.plugins Available plugins for group vllm.general_plugins:
+WALKCAP vllm.plugins - lora_filesystem_resolver -> vllm.plugins.lora_resolvers.filesystem_resolver:register_filesystem_resolver
+WALKCAP vllm.plugins - lora_hf_hub_resolver -> vllm.plugins.lora_resolvers.hf_hub_resolver:register_hf_hub_resolver
+WALKCAP vllm.plugins All plugins in this group will be loaded. Set `VLLM_PLUGINS` to control which plugins to load.
+usage: vllm serve [model_tag] [options]
+
+Launch a local OpenAI-compatible API server to serve LLM
+completions via HTTP. Defaults to Qwen/Qwen3-0.6B if no model is specified.
+
+Search by using: `--help=<ConfigGroup>` to explore options by section (e.g.,
+--help=ModelConfig, --help=Frontend)
+  Use `--help=all` to show all available flags at once.
+
+Config Groups:
+  positional arguments
+  options
+  Frontend                Arguments for the OpenAI-compatible frontend server.
+  ModelConfig             Configuration for the model.
+  LoadConfig              Configuration for loading the model weights.
+  AttentionConfig         Configuration for attention mechanisms in vLLM.
+  MambaConfig             Configuration for Mamba SSM backends.
+  StructuredOutputsConfig Dataclass which contains structured outputs config
+                          for the engine.
+  ParallelConfig          Configuration for the distributed execution.
+  CacheConfig             Configuration for the KV cache.
+  OffloadConfig           Configuration for model weight offloading to reduce
+                          GPU memory usage.
+  MultiModalConfig        Controls the behavior of multimodal models.
+  LoRAConfig              Configuration for LoRA.
+  LoggingConfig           vLLM logging. Default `dictConfig` adds a formatted
+                          stream handler.
+  ObservabilityConfig     Configuration for observability - metrics and
+                          tracing.
+  SchedulerConfig         Scheduler configuration.
+  CompilationConfig       Configuration for compilation.
+  KernelConfig            Configuration for kernel selection and warmup
+                          behavior.
+  VllmConfig              Dataclass which contains all vllm-related
+                          configuration. This simplifies passing around the
+                          distinct configurations in the codebase.
+
+For full list:            vllm serve --help=all
+For a section:            vllm serve --help=ModelConfig    (case-insensitive)
+For a flag:               vllm serve --help=max-model-len  (_ or - accepted)
+Documentation:            https://docs.vllm.ai

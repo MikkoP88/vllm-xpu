@@ -1,0 +1,4 @@
+2026-12-26T09:58:52Z preflight done
+2026-12-26T09:59:55Z qwen3.8-27b-fp8_tp2_target_mxfp4kv-a docker_run
+2026-12-26T10:01:21Z qwen3.8-27b-fp8_tp2_target_mxfp4kv-a container exited
+2026-12-26T10:05:24Z chain stop
