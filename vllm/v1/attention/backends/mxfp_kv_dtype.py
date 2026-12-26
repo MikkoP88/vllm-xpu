@@ -18,9 +18,12 @@ mid-import — in the serve CLI that resolution runs from inside
 `register_mxfp_kv_dtypes()` call cannot import `vllm.config.cache`
 there (the circular-import ImportError drops the XPU platform from
 the resolution walk and the CLI dies at device inference). The
-names themselves live in the `CacheDType` Literal — the tag's own
-form for platform-routed in-tree dtypes (`turboquant_*`,
-`mxfp4_mla`) — so validation never depends on this call; the
+names themselves live in the `CacheDType` Literal and the torch-dtype
+mapping lives statically in `STR_DTYPE_TO_TORCH_DTYPE`
+(torch_utils.py) — the tag's own form for platform-routed in-tree
+dtypes (`turboquant_*`, `mxfp4_mla`) — so validation and the
+ModelRunner's raw dtype lookup (`GPUModelRunner.__init__`, which
+runs before attention selection) never depend on this call; the
 platform calls it at attention routing
 (`vllm/platforms/xpu.py`, `get_attn_backend_cls`), after imports
 complete in every order and before every handler consumer runs.
@@ -63,12 +66,16 @@ def register_mxfp_kv_dtypes() -> None:
     """Register the MX KV cache dtypes' handlers (idempotent).
 
     Runs at attention routing — the platform's `get_attn_backend_cls`
-    — in every order after imports complete: the names themselves ride
-    the `CacheDType` Literal so `--help` and `CacheConfig` validation
-    never depend on this call; only the handler semantics (uint8 pool
-    dtype, `KVQuantMode.CUSTOM`) do. The idempotency key is the handler
-    store, not the name list — the Literal already holds the names, so
-    a name-list guard would suppress the handlers entirely.
+    — in every order after imports complete: the names ride the
+    `CacheDType` Literal and the torch-dtype mapping rides
+    `STR_DTYPE_TO_TORCH_DTYPE` statically (torch_utils.py — the tag's
+    own form for in-tree platform dtypes), so `--help`, `CacheConfig`
+    validation, and the ModelRunner's raw dtype lookup never depend on
+    this call; only the handler semantics (`KVQuantMode.CUSTOM`) do,
+    and the decorator's dict injection mirrors the static entry,
+    never replaces it. The idempotency key is the handler store, not
+    the name list — the Literal already holds the names, so a
+    name-list guard would suppress the handlers entirely.
     """
     from vllm.config.cache import get_kv_cache_dtype_handler, register_kv_cache_dtype
 

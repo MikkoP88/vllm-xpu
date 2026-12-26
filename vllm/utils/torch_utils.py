@@ -65,6 +65,14 @@ STR_DTYPE_TO_TORCH_DTYPE = {
     "nvfp4": torch.uint8,
     "nvfp4_4over6": torch.uint8,
     "mxfp4_mla": torch.uint8,
+    # The XPU MX KV cache lane rides the dict statically, like every
+    # in-tree platform dtype above: GPUModelRunner.__init__ reads this
+    # dict raw on the quantized-cache branch, before attention
+    # selection runs, so a registration-time injection cannot serve
+    # that lookup (a boot with only the routing-time registration
+    # died here with KeyError: 'mxfp8' in both workers).
+    "mxfp8": torch.uint8,
+    "mxfp4": torch.uint8,
 }
 
 TORCH_DTYPE_TO_NUMPY_DTYPE = {

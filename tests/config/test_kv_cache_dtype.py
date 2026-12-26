@@ -197,6 +197,28 @@ def test_mxfp_names_are_literal_entries():
         assert KV_CACHE_DTYPES.count(name) == 1
 
 
+def test_mxfp_torch_dtypes_are_static_entries():
+    """The MX torch-dtype mapping is static, with no registration.
+
+    GPUModelRunner.__init__ reads STR_DTYPE_TO_TORCH_DTYPE raw on the
+    quantized-cache branch, before attention selection runs — a boot
+    with only the routing-time registration died there (KeyError:
+    'mxfp8' in both workers). The tag's own form for in-tree platform
+    dtypes is a static entry here (every turboquant_*/octave_* name);
+    the decorator's injection mirrors the value, never replaces it.
+    """
+    for name in MXFP_KV_DTYPES:
+        assert STR_DTYPE_TO_TORCH_DTYPE[name] == torch.uint8
+
+    # The handler agrees with the static entry after registration: the
+    # decorator's dict injection stays an idempotent mirror.
+    register_mxfp_kv_dtypes()
+    for name in MXFP_KV_DTYPES:
+        handler = get_kv_cache_dtype_handler(name)
+        assert handler is not None
+        assert handler.torch_dtype() == STR_DTYPE_TO_TORCH_DTYPE[name]
+
+
 def test_mxfp_kv_dtype_registration():
     """The MX lane registers mxfp8/mxfp4 as uint8 CUSTOM dtypes."""
     register_mxfp_kv_dtypes()
