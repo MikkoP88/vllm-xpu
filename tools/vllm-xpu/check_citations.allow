@@ -96,3 +96,23 @@ first_request_warmup.py
 # provenance (the design's donor origin; the unit lives in the donor tree).
 # A donor artifact, not a file in this fork or the base tag.
 fp8_cont.py
+
+# The MX-KV lane (the XP-09 batch): fork-owned runtime files added to
+# upstream's own tree. The checker resolves vllm/ and tests/ paths
+# against the base tag alone, so a fork-added file needs its line here.
+# The two bare module names are cited inside the ops package's bullet;
+# no file of either name exists at the tag.
+vllm/v1/attention/ops/mxfp_kv
+vllm/v1/attention/backends/mxfp_kv_dtype.py
+vllm/v1/attention/backends/mxfp_attn.py
+tests/v1/attention/test_xpu_mxfp_kv.py
+quant.py
+dequant.py
+
+# The kernels package's KV dispatch and FA2 sources, cited from the
+# wheel census that retired the kernels lane (the vllm-xpu-kernels
+# mirror at pin v0.1.18): paths in that repository, not this fork or
+# the base tag.
+csrc/quantization/fp8/quant_utils.h
+csrc/flash_attn
+csrc/flash_attn/flash_api.cpp

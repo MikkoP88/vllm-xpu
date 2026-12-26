@@ -17,6 +17,10 @@ import vllm_xpu_kernels._xpu_C  # noqa
 import vllm.envs as envs
 from vllm.logger import init_logger
 from vllm.utils import pyzes_utils
+from vllm.v1.attention.backends.mxfp_kv_dtype import (
+    MXFP_KV_DTYPES,
+    register_mxfp_kv_dtypes,
+)
 from vllm.v1.attention.backends.registry import (
     AttentionBackendEnum,
     register_backend,
@@ -41,6 +45,14 @@ logger = init_logger(__name__)
 register_backend(
     AttentionBackendEnum.FLASH_ATTN_MLA,
     "vllm.v1.attention.backends.mla.flashattn_mla.XPUFlashAttnMLABackend",
+)
+
+# The MX KV cache dtypes (mxfp8/mxfp4) resolve to the MX attention
+# backend; the enum member is created here, the class is imported lazily
+# at routing time.
+register_backend(
+    "MXFP_ATTN",
+    "vllm.v1.attention.backends.mxfp_attn.MxfpAttentionBackend",
 )
 
 
@@ -185,8 +197,17 @@ class XPUPlatformBase(Platform):
         attn_selector_config: "AttentionSelectorConfig",
         num_heads: int | None = None,
     ) -> str:
-        # TurboQuant KV cache: route directly to TQ backend
         kv_cache_dtype = attn_selector_config.kv_cache_dtype
+        # MX KV cache dtypes (mxfp8/mxfp4): stamp the routed dtype (the
+        # backend's customize_spec gates on it) and route to the MX
+        # attention backend.
+        if kv_cache_dtype in MXFP_KV_DTYPES:
+            from vllm.v1.attention.backends.mxfp_attn import MxfpAttentionBackend
+
+            MxfpAttentionBackend.active_kv_dtype = kv_cache_dtype
+            logger.debug_once("Using MXFP attention backend.")
+            return AttentionBackendEnum.MXFP_ATTN.get_path()
+        # TurboQuant KV cache: route directly to TQ backend
         if kv_cache_dtype is not None and kv_cache_dtype.startswith("turboquant_"):
             logger.debug_once("Using TurboQuant attention backend.")
             return AttentionBackendEnum.TURBOQUANT.get_path()
@@ -940,3 +961,10 @@ class NonZesXPUPlatform(XPUPlatformBase):
 # Autodetect either pyzes-enabled or non-pyzes XPU platform
 # based on whether Level Zero Sysman (pyzes) is available.
 XPUPlatform = ZesXPUPlatform if pyzes_utils.is_zes_available() else NonZesXPUPlatform
+
+# Register the MX KV cache dtypes (mxfp8/mxfp4) as custom
+# --kv-cache-dtype values at platform activation. The vllm.config
+# import lives inside the function and this call sits after the
+# platform classes (both config-first and platform-first import
+# orders stay safe).
+register_mxfp_kv_dtypes()

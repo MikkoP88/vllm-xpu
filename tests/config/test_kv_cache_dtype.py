@@ -22,6 +22,10 @@ from vllm.config.cache import (
 from vllm.utils.torch_utils import (
     STR_DTYPE_TO_TORCH_DTYPE,
 )
+from vllm.v1.attention.backends.mxfp_kv_dtype import (
+    MXFP_KV_DTYPES,
+    register_mxfp_kv_dtypes,
+)
 from vllm.v1.kv_cache_interface import (
     KVQuantMode,
     get_kv_quant_mode,
@@ -171,3 +175,26 @@ def test_no_snapshot_of_shared_dtype_registry():
             if pattern.search(text):
                 offenders.setdefault(pattern.pattern, []).append(str(path))
     assert not offenders, f"Shared dtype registry snapshots found: {offenders}"
+
+
+def test_mxfp_kv_dtype_registration():
+    """The MX lane registers mxfp8/mxfp4 as uint8 CUSTOM dtypes."""
+    register_mxfp_kv_dtypes()
+    for name in MXFP_KV_DTYPES:
+        assert name in KV_CACHE_DTYPES
+        assert KV_CACHE_DTYPES.count(name) == 1  # the is_known guard
+        assert STR_DTYPE_TO_TORCH_DTYPE[name] == torch.uint8
+        handler = get_kv_cache_dtype_handler(name)
+        assert handler is not None
+        assert handler.torch_dtype() == torch.uint8
+        assert handler.quant_mode() == KVQuantMode.CUSTOM
+        assert is_known_kv_cache_dtype(name) is True
+        assert get_kv_quant_mode(name) == KVQuantMode.CUSTOM
+
+
+def test_cache_config_accepts_mxfp_kv_dtypes():
+    """Both MX names validate end to end as --kv-cache-dtype values."""
+    register_mxfp_kv_dtypes()
+    for name in MXFP_KV_DTYPES:
+        cache_config = CacheConfig(cache_dtype=name)
+        assert cache_config.cache_dtype == name
