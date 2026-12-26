@@ -1,0 +1,25 @@
+=== provenance: rig script md5s ===
+0e8ffba3a44404cbce6af183c783a856  /root/xp09probe/sitecustomize.py
+b1928acddd92ede52e4da042eb0905f0  /root/xp09probe/xp09_flash_compare.py
+4b1642b6c633151bf5bb14b943d6fb8d  /root/xp09probe/xp09_limits_census.py
+b091d0955e709cb9c9ca5586b2d6d3d0  /root/xp09probe/xp09_probe_compare.py
+194f9a2c03cfffa8ab0ea1432d3ecd84  /root/xp09probe/xp09_probe_hook.py
+5465dad703b208fcd86e995089ebff18  /root/xp09probe/xp09_rel_diff.py
+0e8ffba3a44404cbce6af183c783a856  /root/xp09probe/xp09_sitecustomize.py
+8257d77202d841dd4d591ebe82f1cd66  /root/xp09probe/xp09_weight_solve.py
+ea42fc774df94db42d1935a0a3ce3cf6  /root/xp09probe/Dockerfile
+a38e8f68a2e9e25e48dabb3c3a9a3922  /root/xp09probe/xp09_flash_ladder.sh
+=== caps hook.log tails ===
+pid=1016 t=14:54:10Z CAPTURE prefill idx=15 file=cap_prefill_015_p1016.pt
+pid=1017 t=14:54:11Z CAPTURE prefill idx=16 file=cap_prefill_016_p1017.pt
+pid=1016 t=14:54:11Z CAPTURE prefill idx=16 file=cap_prefill_016_p1016.pt
+pid=1016 t=15:11:31Z CAPTURE prefill idx=15 file=cap_prefill_015_p1016.pt
+pid=1015 t=15:11:31Z CAPTURE prefill idx=16 file=cap_prefill_016_p1015.pt
+pid=1016 t=15:11:31Z CAPTURE prefill idx=16 file=cap_prefill_016_p1016.pt
+=== caps census (m8/m4) ===
+cap_prefill_001_p1016.pt
+cap_prefill_001_p1017.pt
+cap_prefill_002_p1016.pt
+cap_prefill_002_p1017.pt
+33
+33

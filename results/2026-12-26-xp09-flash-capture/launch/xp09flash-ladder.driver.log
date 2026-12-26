@@ -1,0 +1,11 @@
+LADDER start 2026-12-26T14:41:16Z image=vllm-xpu:v0.36.0-106a6bd8-xp09flash (base vllm-xpu:v0.36.0-106a6bd8)
+LADDER flash image built sha256:e58cc205bb80673281c5f914a82aa733e49bdb5f595f8a55f1ed2e0457002875
+LADDER leg m8flash rc=1 end=14:58:45Z
+FLASH m8flash XP09_FLASH_VERDICT: NO-COMPARE (runner rc=1; the bytes bank either way)
+LADDER leg m4flash rc=0 end=15:16:09Z
+FLASH m4flash XP09_FLASH_META_OK: usable_census usable=32/32 rows=1536 rel_max=3.454e-03 gate=0.01 abs_max=1.301e-01 fp16_delta_max=0.000e+00 shapes=[cap_prefill_001_p1015.pt: q_len=960 cached=2048; cap_prefill_001_p1016.pt: q_len=960 cached=2048; cap_prefill_002_p1015.pt: q_len=960 cached=2048; cap_prefill_002_p1016.pt: q_len=960 cached=2048; cap_prefill_003_p1015.pt: q_len=960 cached=2048; cap_prefill_003_p1016.pt: q_len=960 cached=2048; cap_prefill_004_p1015.pt: q_len=960 cached=2048; cap_prefill_004_p1016.pt: q_len=960 cached=2048]
+FLASH m4flash XP09_FLASH_OK
+FLASH m4flash XP09_FLASH_VERDICT: CONFIRMED
+LADDER leg m4flash compare_rc=0 end=15:16:22Z
+LADDER summary legs=2 report_failures=1
+LADDER end 2026-12-26T15:16:22Z

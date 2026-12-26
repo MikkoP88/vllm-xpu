@@ -1,0 +1,56 @@
+pid=1 t=14:42:55Z INSTALL dir=/root/.cache/huggingface/xp09flash-m8flash torch=2.15.0+xpu
+pid=200 t=14:43:07Z INSTALL dir=/root/.cache/huggingface/xp09flash-m8flash torch=2.15.0+xpu
+pid=418 t=14:43:34Z INSTALL dir=/root/.cache/huggingface/xp09flash-m8flash torch=2.15.0+xpu
+pid=683 t=14:43:48Z INSTALL dir=/root/.cache/huggingface/xp09flash-m8flash torch=2.15.0+xpu
+pid=682 t=14:43:48Z INSTALL dir=/root/.cache/huggingface/xp09flash-m8flash torch=2.15.0+xpu
+pid=1016 t=14:43:58Z INSTALL dir=/root/.cache/huggingface/xp09flash-m8flash torch=2.15.0+xpu
+pid=1015 t=14:43:58Z INSTALL dir=/root/.cache/huggingface/xp09flash-m8flash torch=2.15.0+xpu
+pid=1016 t=14:44:12Z WRAP MxfpAttentionImpl._store_kv+_prefill_attention
+pid=1015 t=14:44:12Z WRAP MxfpAttentionImpl._store_kv+_prefill_attention
+pid=1344 t=14:44:12Z INSTALL dir=/root/.cache/huggingface/xp09flash-m8flash torch=2.15.0+xpu
+pid=1383 t=14:44:14Z INSTALL dir=/root/.cache/huggingface/xp09flash-m8flash torch=2.15.0+xpu
+pid=1382 t=14:44:14Z INSTALL dir=/root/.cache/huggingface/xp09flash-m8flash torch=2.15.0+xpu
+pid=1 t=14:48:53Z INSTALL dir=/root/.cache/huggingface/xp09flash-m8flash torch=2.15.0+xpu
+pid=200 t=14:49:05Z INSTALL dir=/root/.cache/huggingface/xp09flash-m8flash torch=2.15.0+xpu
+pid=418 t=14:49:33Z INSTALL dir=/root/.cache/huggingface/xp09flash-m8flash torch=2.15.0+xpu
+pid=682 t=14:49:46Z INSTALL dir=/root/.cache/huggingface/xp09flash-m8flash torch=2.15.0+xpu
+pid=683 t=14:49:46Z INSTALL dir=/root/.cache/huggingface/xp09flash-m8flash torch=2.15.0+xpu
+pid=1016 t=14:49:56Z INSTALL dir=/root/.cache/huggingface/xp09flash-m8flash torch=2.15.0+xpu
+pid=1017 t=14:49:56Z INSTALL dir=/root/.cache/huggingface/xp09flash-m8flash torch=2.15.0+xpu
+pid=1017 t=14:50:10Z WRAP MxfpAttentionImpl._store_kv+_prefill_attention
+pid=1016 t=14:50:10Z WRAP MxfpAttentionImpl._store_kv+_prefill_attention
+pid=1344 t=14:50:10Z INSTALL dir=/root/.cache/huggingface/xp09flash-m8flash torch=2.15.0+xpu
+pid=1383 t=14:50:12Z INSTALL dir=/root/.cache/huggingface/xp09flash-m8flash torch=2.15.0+xpu
+pid=1382 t=14:50:12Z INSTALL dir=/root/.cache/huggingface/xp09flash-m8flash torch=2.15.0+xpu
+pid=1016 t=14:54:09Z CAPTURE prefill idx=1 file=cap_prefill_001_p1016.pt
+pid=1017 t=14:54:09Z CAPTURE prefill idx=1 file=cap_prefill_001_p1017.pt
+pid=1017 t=14:54:09Z CAPTURE prefill idx=2 file=cap_prefill_002_p1017.pt
+pid=1016 t=14:54:09Z CAPTURE prefill idx=2 file=cap_prefill_002_p1016.pt
+pid=1016 t=14:54:09Z CAPTURE prefill idx=3 file=cap_prefill_003_p1016.pt
+pid=1017 t=14:54:09Z CAPTURE prefill idx=3 file=cap_prefill_003_p1017.pt
+pid=1016 t=14:54:09Z CAPTURE prefill idx=4 file=cap_prefill_004_p1016.pt
+pid=1017 t=14:54:09Z CAPTURE prefill idx=4 file=cap_prefill_004_p1017.pt
+pid=1016 t=14:54:10Z CAPTURE prefill idx=5 file=cap_prefill_005_p1016.pt
+pid=1017 t=14:54:10Z CAPTURE prefill idx=5 file=cap_prefill_005_p1017.pt
+pid=1016 t=14:54:10Z CAPTURE prefill idx=6 file=cap_prefill_006_p1016.pt
+pid=1017 t=14:54:10Z CAPTURE prefill idx=6 file=cap_prefill_006_p1017.pt
+pid=1016 t=14:54:10Z CAPTURE prefill idx=7 file=cap_prefill_007_p1016.pt
+pid=1017 t=14:54:10Z CAPTURE prefill idx=7 file=cap_prefill_007_p1017.pt
+pid=1017 t=14:54:10Z CAPTURE prefill idx=8 file=cap_prefill_008_p1017.pt
+pid=1016 t=14:54:10Z CAPTURE prefill idx=8 file=cap_prefill_008_p1016.pt
+pid=1016 t=14:54:10Z CAPTURE prefill idx=9 file=cap_prefill_009_p1016.pt
+pid=1017 t=14:54:10Z CAPTURE prefill idx=9 file=cap_prefill_009_p1017.pt
+pid=1016 t=14:54:10Z CAPTURE prefill idx=10 file=cap_prefill_010_p1016.pt
+pid=1017 t=14:54:10Z CAPTURE prefill idx=10 file=cap_prefill_010_p1017.pt
+pid=1017 t=14:54:10Z CAPTURE prefill idx=11 file=cap_prefill_011_p1017.pt
+pid=1016 t=14:54:10Z CAPTURE prefill idx=11 file=cap_prefill_011_p1016.pt
+pid=1017 t=14:54:10Z CAPTURE prefill idx=12 file=cap_prefill_012_p1017.pt
+pid=1016 t=14:54:10Z CAPTURE prefill idx=12 file=cap_prefill_012_p1016.pt
+pid=1017 t=14:54:10Z CAPTURE prefill idx=13 file=cap_prefill_013_p1017.pt
+pid=1016 t=14:54:10Z CAPTURE prefill idx=13 file=cap_prefill_013_p1016.pt
+pid=1017 t=14:54:10Z CAPTURE prefill idx=14 file=cap_prefill_014_p1017.pt
+pid=1016 t=14:54:10Z CAPTURE prefill idx=14 file=cap_prefill_014_p1016.pt
+pid=1017 t=14:54:10Z CAPTURE prefill idx=15 file=cap_prefill_015_p1017.pt
+pid=1016 t=14:54:10Z CAPTURE prefill idx=15 file=cap_prefill_015_p1016.pt
+pid=1017 t=14:54:11Z CAPTURE prefill idx=16 file=cap_prefill_016_p1017.pt
+pid=1016 t=14:54:11Z CAPTURE prefill idx=16 file=cap_prefill_016_p1016.pt
