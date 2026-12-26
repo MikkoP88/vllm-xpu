@@ -1,0 +1,28 @@
+BENCH_CLIENT_OK
+NONTEXT_ASSETS_OK
+GPU_COUNT_OK n=2
+NO_REFERENCE_OK port=free
+FACES battery census bench
+MODEL_qwen3.8-27b-fp8_OK
+PREFLIGHT_OK
+QUIESCE_qwen3.8-27b-fp8_tp2_target-a_OK
+BOOT_qwen3.8-27b-fp8_tp2_target-a_OK
+BATTERY_REPEAT_qwen3.8-27b-fp8_tp2_target-a greedy_same=9/9 differs=-
+OUTPUT_BATTERY_qwen3.8-27b-fp8_tp2_target-a_OK n_ok=17
+POSTURE_FLAGS_qwen3.8-27b-fp8_tp2_target-a_OK
+ENGINE_CONFIG_qwen3.8-27b-fp8_tp2_target-a version=v0.36.1.dev72+g36b672023 enforce_eager=False cudagraph_mode=FULL_AND_PIECEWISE use_breakable_cudagraph=True kv_cache_dtype=fp8 speculative=mtp:3
+STRUCTURED_OUTPUTS_qwen3.8-27b-fp8_tp2_target-a backend=auto disable_any_whitespace=False
+STOP_qwen3.8-27b-fp8_tp2_target-a_OK
+QUIESCE_qwen3.8-27b-fp8_tp2_target-b_OK
+BOOT_qwen3.8-27b-fp8_tp2_target-b_OK
+RATES_qwen3.8-27b-fp8_tp2_target-b_OK n_ok=8
+RATE_qwen3.8-27b-fp8_tp2_target_solo mean_tok_s=83.851 runs=2
+RATE_qwen3.8-27b-fp8_tp2_target_agg mean_tok_s=221.576 runs=2
+RATE_qwen3.8-27b-fp8_tp2_target_prefill8k mean_tok_s=2217.87 runs=2
+RATE_qwen3.8-27b-fp8_tp2_target_prefill32k mean_tok_s=2563.23 runs=2
+STOP_qwen3.8-27b-fp8_tp2_target-b_OK
+KERNEL_EVENTS_OK window=0 before=47 after=47 start=1774360746674 end=1775234617840 reboot=0
+KERNEL_RINGS dropped reason=clean
+QUIESCE_CLOSE_OK
+CHAIN_STOPPED_OK device=free
+RUNNER_SUMMARY ok=18 fail=0

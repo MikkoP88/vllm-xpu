@@ -1,0 +1,9 @@
+path=/models/qwen3.8-27b
+host_path=/models/qwen3.8-27b
+config_sha256=191e0af232104ed8b65258cf3fb2b842e288008baca7633c11b82a1ac7203aab
+bytes=55586126265
+safetensors_files=18
+architecture=Qwen3_5ForConditionalGeneration
+model_type=qwen3_5
+quant_method=none
+chat_template=file

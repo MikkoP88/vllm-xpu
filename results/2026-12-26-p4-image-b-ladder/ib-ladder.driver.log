@@ -1,0 +1,5 @@
+LADDER start 2026-12-26T01:49:29Z image=vllm-xpu:v0.36.0-36b67202
+LADDER leg ib-xp20-on rc=0 end=02:05:38Z
+LADDER leg ib-mx8-online rc=1 end=02:12:49Z
+LADDER leg ib-mx4-online rc=1 end=02:19:59Z
+LADDER end 2026-12-26T02:19:59Z

@@ -1,0 +1,31 @@
+# The XP-20 on-leg cross-image compare, re-derived from the banked
+# bytes (image B + VLLM_XPU_FP8_CONT_PREFILL=1 vs the banked
+# xp2324-off leg, image A + knob off). Per-request envelope
+# fields (id, created) normalized; content + finish_reason compared.
+battery (on vs banked off): greedy_family_same=9/9
+  prompt00_greedy_response.json SAME
+  prompt01_greedy_response.json SAME
+  prompt02_greedy_response.json SAME
+  prompt03_greedy_response.json SAME
+  prompt03_thinking_response.json SAME
+  prompt04_greedy_response.json SAME
+  prompt05_greedy_response.json SAME
+  prompt06_greedy_response.json SAME
+  prompt07_greedy_response.json SAME
+battery_repeat (on vs banked off): greedy_family_same=9/9
+  prompt00_greedy_response.json SAME
+  prompt01_greedy_response.json SAME
+  prompt02_greedy_response.json SAME
+  prompt03_greedy_response.json SAME
+  prompt03_thinking_response.json SAME
+  prompt04_greedy_response.json SAME
+  prompt05_greedy_response.json SAME
+  prompt06_greedy_response.json SAME
+  prompt07_greedy_response.json SAME
+XP20_GREEDY_TOTAL same=18/18
+
+## Rate cells (mean of two in-boot runs, fresh boots; measured deltas)
+solo       off=83.917    on=83.851    delta=-0.08%
+agg        off=213.445   on=221.576   delta=+3.81%
+prefill8k  off=2160.6    on=2217.87   delta=+2.65%
+prefill32k off=2313.44   on=2563.23   delta=+10.80%

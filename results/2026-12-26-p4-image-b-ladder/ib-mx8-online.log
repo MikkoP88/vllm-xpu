@@ -1,0 +1,14 @@
+BENCH_CLIENT_OK
+NONTEXT_ASSETS_OK
+GPU_COUNT_OK n=2
+NO_REFERENCE_OK port=free
+FACES battery nontext census guided bench
+MODEL_qwen3.8-27b_OK
+PREFLIGHT_OK
+QUIESCE_qwen3.8-27b_tp2_mxfp8_online-a_OK
+BOOT_qwen3.8-27b_tp2_mxfp8_online-a: FAIL container_exited
+KERNEL_EVENTS_OK window=0 before=47 after=47 start=1775329698371 end=1775480315402 reboot=0
+KERNEL_RINGS kept reason=fail
+QUIESCE_CLOSE_OK
+CHAIN_STOPPED_OK device=free
+RUNNER_SUMMARY ok=10 fail=1

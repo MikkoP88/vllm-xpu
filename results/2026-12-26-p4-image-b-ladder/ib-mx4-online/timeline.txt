@@ -1,0 +1,4 @@
+2026-12-26T02:13:22Z preflight done
+2026-12-26T02:14:24Z qwen3.8-27b_tp2_mxfp4_online-a docker_run
+2026-12-26T02:15:56Z qwen3.8-27b_tp2_mxfp4_online-a container exited
+2026-12-26T02:19:59Z chain stop

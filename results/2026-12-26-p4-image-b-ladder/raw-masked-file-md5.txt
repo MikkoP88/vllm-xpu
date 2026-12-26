@@ -1,0 +1,5 @@
+4ad7e55f2520b9cba228478835cd92cb  ib-mx4-online/qwen3.8-27b_tp2_mxfp4_online/a/serve.log
+6d8395612dd877b694073b0b6a4d5e21  ib-mx8-online/qwen3.8-27b_tp2_mxfp8_online/a/serve.log
+82dd70d466974566d844d3387bd41cbf  ib-xp20-on/qwen3.8-27b-fp8_tp2_target/a/serve.log
+85c8c3ec4290d5c0b122b52c7bce8d32  ib-xp20-on/qwen3.8-27b-fp8_tp2_target/b/serve.log
+b10e15d00a5685f012ce06f25ab1c69f  ib_suites_20261225.log

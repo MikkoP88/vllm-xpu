@@ -8,3 +8,4 @@
 # sweep.
 sshpass	^tools/vllm-xpu/leak_sweep\.sh$	the sweep's own pattern list and comments name what it matches
 sshpass	^tools/vllm-xpu/leak_sweep\.allow$	the allow file names the pattern its entries allow
+rfc1918	^results/2026-12-26-p4-image-b-ladder/ib_suites_20261225\.log$	upstream mooncake/moriio unit-test fixture addresses (the literal hostnames in tests/v1/kv_connector/unit/test_mooncake_store_worker.py and test_moriio_connector.py), synthetic constants, not host addresses; the log real host classes are masked per results/REDACTION-2026-12-26-p4-image-b-ladder.md
