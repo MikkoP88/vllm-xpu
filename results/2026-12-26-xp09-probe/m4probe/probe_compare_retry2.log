@@ -1,0 +1,15 @@
+XP09_PROBE_LOAD captures store=120 prefill=24
+XP09_PROBE_S1_STORE_OK slots=18900 mismatched=0 first=
+XP09_PROBE_S2_DEQUANT_OK elems=221184 nonzero=0 maxdiff=0.0
+XP09_PROBE_S2B_CONT_: FAIL rows=96 maxdiff=2.297827253519488 atol=0.05
+Traceback (most recent call last):
+  File "/opt/xp09probe/xp09_probe_compare.py", line 417, in <module>
+    sys.exit(main())
+             ~~~~^^
+  File "/opt/xp09probe/xp09_probe_compare.py", line 389, in main
+    okv2, okv5, s3 = _s3_lanes(prefills, _device())
+                     ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/xp09probe/xp09_probe_compare.py", line 264, in _s3_lanes
+    ref = attn @ ref_v[:seq_len, kvh]
+          ~~~~~^~~~~~~~~~~~~~~~~~~~~~
+RuntimeError: mm: mat1 and mat2 shapes cannot be multiplied (9x2 and 9x256)

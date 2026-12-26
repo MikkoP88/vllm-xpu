@@ -1,0 +1,10 @@
+LADDER start 2026-12-26T12:14:50Z image=vllm-xpu:v0.36.0-106a6bd8-xp09probe (base vllm-xpu:v0.36.0-106a6bd8)
+LADDER probe image built sha256:1294c2bfb801ca2e79b0e5d3474a11a2110d10133c7a6fbd0153fa2cc4b27e05
+LADDER leg m8probe rc=0 end=12:32:11Z
+PROBE m8probe XP09_PROBE_VERDICT: NO-REPORT (compare rc=1)
+LADDER leg m8probe compare_rc=1 end=12:32:27Z
+LADDER leg m4probe rc=0 end=12:49:49Z
+PROBE m4probe XP09_PROBE_VERDICT: NO-REPORT (compare rc=1)
+LADDER leg m4probe compare_rc=1 end=12:50:05Z
+LADDER summary legs=2 report_failures=2
+LADDER end 2026-12-26T12:50:05Z

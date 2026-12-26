@@ -1,0 +1,1 @@
+{"model":"/models/qwen3.8-27b-fp8","messages":[{"role":"user","content":"Translate 'good morning' into French."}],"max_tokens":128,"temperature":0,"chat_template_kwargs":{"enable_thinking":false},"cache_salt":"vllm-test-xpu-repeat-2"}

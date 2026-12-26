@@ -1,0 +1,8 @@
+XP09_PROBE_LOAD captures store=80 prefill=16
+XP09_PROBE_S1_STORE_OK slots=11972 mismatched=0 first=
+XP09_PROBE_S2_DEQUANT_OK elems=147456 nonzero=0 maxdiff=0.0
+XP09_PROBE_S2B_CONT_: FAIL rows=64 maxdiff=0.6938678028773921 atol=0.05
+XP09_PROBE_S3_V2_OK captures=16 v2_maxdiff=6.774e-06 (allclose 0.001/0.0001) v5_vs_v2=2.343e-03 (gate 0.002)
+XP09_PROBE_S3_V5_: FAIL captures=16 v2_maxdiff=6.774e-06 (allclose 0.001/0.0001) v5_vs_v2=2.343e-03 (gate 0.002)
+XP09_PROBE_S4_META_OK OK (captures=16)
+XP09_PROBE_VERDICT: S-V5 (the verify lane's fp16 packed lanes)

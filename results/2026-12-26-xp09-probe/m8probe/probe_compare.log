@@ -1,0 +1,38 @@
+/opt/venv/lib/python3.14/site-packages/torch/xpu/__init__.py:248: UserWarning: Can't initialize Level Zero Sysman
+  return _enum_zes_device_infos(visible_mask)
+/opt/venv/lib/python3.14/site-packages/torch/xpu/__init__.py:275: UserWarning: XPU device count is zero! (Triggered internally at /__w/pytorch/pytorch/c10/xpu/XPUFunctions.cpp:113.)
+  count = torch._C._xpu_getDeviceCount() if zes_count < 0 else zes_count
+/opt/venv/lib/python3.14/site-packages/torch/xpu/__init__.py:248: UserWarning: Can't initialize Level Zero Sysman
+  return _enum_zes_device_infos(visible_mask)
+Failed to import from vllm._C: ModuleNotFoundError("No module named 'vllm._C'")
+/opt/venv/lib/python3.14/site-packages/torch/xpu/__init__.py:248: UserWarning: Can't initialize Level Zero Sysman
+  return _enum_zes_device_infos(visible_mask)
+Traceback (most recent call last):
+  File "/opt/venv/bin/vllm", line 10, in <module>
+    sys.exit(main())
+             ~~~~^^
+  File "/opt/venv/lib/python3.14/site-packages/vllm/entrypoints/cli/main.py", line 108, in main
+    cmd.subparser_init(subparsers).set_defaults(dispatch_function=cmd.cmd)
+    ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^
+  File "/opt/venv/lib/python3.14/site-packages/vllm/entrypoints/cli/serve.py", line 191, in subparser_init
+    serve_parser = make_arg_parser(serve_parser)
+  File "/opt/venv/lib/python3.14/site-packages/vllm/entrypoints/common/cli_args.py", line 514, in make_arg_parser
+    parser = AsyncEngineArgs.add_cli_args(parser)
+  File "/opt/venv/lib/python3.14/site-packages/vllm/engine/arg_utils.py", line 3372, in add_cli_args
+    parser = EngineArgs.add_cli_args(parser)
+  File "/opt/venv/lib/python3.14/site-packages/vllm/engine/arg_utils.py", line 1714, in add_cli_args
+    logging_config_kwargs = get_kwargs(VllmConfig)["logging_config"]
+                            ~~~~~~~~~~^^^^^^^^^^^^
+  File "/opt/venv/lib/python3.14/site-packages/vllm/engine/arg_utils.py", line 460, in get_kwargs
+    return copy.deepcopy(_compute_kwargs(cls))
+                         ~~~~~~~~~~~~~~~^^^^^
+  File "/opt/venv/lib/python3.14/site-packages/vllm/engine/arg_utils.py", line 354, in _compute_kwargs
+    default = default.default_factory()  # type: ignore[call-arg]
+  File "/opt/venv/lib/python3.14/site-packages/pydantic/_internal/_dataclasses.py", line 121, in __init__
+    s.__pydantic_validator__.validate_python(ArgsKwargs(args, kwargs), self_instance=s)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/venv/lib/python3.14/site-packages/vllm/config/device.py", line 46, in __post_init__
+    raise RuntimeError(
+    ...<3 lines>...
+    )
+RuntimeError: Failed to infer device type, please set the environment variable `VLLM_LOGGING_LEVEL=DEBUG` to turn on verbose logging to help debug the issue.

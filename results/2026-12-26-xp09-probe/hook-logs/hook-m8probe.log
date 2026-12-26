@@ -1,0 +1,216 @@
+pid=1 t=12:16:29Z INSTALL dir=/root/.cache/huggingface/xp09probe-m8probe torch=2.15.0+xpu
+pid=200 t=12:16:42Z INSTALL dir=/root/.cache/huggingface/xp09probe-m8probe torch=2.15.0+xpu
+pid=418 t=12:17:09Z INSTALL dir=/root/.cache/huggingface/xp09probe-m8probe torch=2.15.0+xpu
+pid=683 t=12:17:23Z INSTALL dir=/root/.cache/huggingface/xp09probe-m8probe torch=2.15.0+xpu
+pid=682 t=12:17:23Z INSTALL dir=/root/.cache/huggingface/xp09probe-m8probe torch=2.15.0+xpu
+pid=1016 t=12:17:32Z INSTALL dir=/root/.cache/huggingface/xp09probe-m8probe torch=2.15.0+xpu
+pid=1015 t=12:17:32Z INSTALL dir=/root/.cache/huggingface/xp09probe-m8probe torch=2.15.0+xpu
+pid=1015 t=12:17:46Z WRAP MxfpAttentionImpl._store_kv+_prefill_attention
+pid=1016 t=12:17:46Z WRAP MxfpAttentionImpl._store_kv+_prefill_attention
+pid=1344 t=12:17:46Z INSTALL dir=/root/.cache/huggingface/xp09probe-m8probe torch=2.15.0+xpu
+pid=1382 t=12:17:49Z INSTALL dir=/root/.cache/huggingface/xp09probe-m8probe torch=2.15.0+xpu
+pid=1383 t=12:17:49Z INSTALL dir=/root/.cache/huggingface/xp09probe-m8probe torch=2.15.0+xpu
+pid=1015 t=12:19:24Z CAPTURE store idx=1 file=cap_store_001_p1015.pt
+pid=1016 t=12:19:24Z CAPTURE store idx=1 file=cap_store_001_p1016.pt
+pid=1015 t=12:19:24Z CAPTURE store idx=2 file=cap_store_002_p1015.pt
+pid=1016 t=12:19:24Z CAPTURE store idx=2 file=cap_store_002_p1016.pt
+pid=1016 t=12:19:24Z CAPTURE store idx=3 file=cap_store_003_p1016.pt
+pid=1015 t=12:19:24Z CAPTURE store idx=3 file=cap_store_003_p1015.pt
+pid=1016 t=12:19:24Z CAPTURE store idx=4 file=cap_store_004_p1016.pt
+pid=1015 t=12:19:24Z CAPTURE store idx=4 file=cap_store_004_p1015.pt
+pid=1016 t=12:19:24Z CAPTURE store idx=5 file=cap_store_005_p1016.pt
+pid=1015 t=12:19:24Z CAPTURE store idx=5 file=cap_store_005_p1015.pt
+pid=1016 t=12:19:24Z CAPTURE store idx=6 file=cap_store_006_p1016.pt
+pid=1015 t=12:19:24Z CAPTURE store idx=6 file=cap_store_006_p1015.pt
+pid=1016 t=12:19:24Z CAPTURE store idx=7 file=cap_store_007_p1016.pt
+pid=1015 t=12:19:24Z CAPTURE store idx=7 file=cap_store_007_p1015.pt
+pid=1016 t=12:19:24Z CAPTURE store idx=8 file=cap_store_008_p1016.pt
+pid=1015 t=12:19:24Z CAPTURE store idx=8 file=cap_store_008_p1015.pt
+pid=1016 t=12:19:24Z CAPTURE store idx=9 file=cap_store_009_p1016.pt
+pid=1015 t=12:19:24Z CAPTURE store idx=9 file=cap_store_009_p1015.pt
+pid=1016 t=12:19:25Z CAPTURE store idx=10 file=cap_store_010_p1016.pt
+pid=1015 t=12:19:25Z CAPTURE store idx=10 file=cap_store_010_p1015.pt
+pid=1016 t=12:19:25Z CAPTURE store idx=11 file=cap_store_011_p1016.pt
+pid=1015 t=12:19:25Z CAPTURE store idx=11 file=cap_store_011_p1015.pt
+pid=1016 t=12:19:25Z CAPTURE store idx=12 file=cap_store_012_p1016.pt
+pid=1015 t=12:19:25Z CAPTURE store idx=12 file=cap_store_012_p1015.pt
+pid=1016 t=12:19:25Z CAPTURE store idx=13 file=cap_store_013_p1016.pt
+pid=1015 t=12:19:25Z CAPTURE store idx=13 file=cap_store_013_p1015.pt
+pid=1016 t=12:19:25Z CAPTURE store idx=14 file=cap_store_014_p1016.pt
+pid=1015 t=12:19:25Z CAPTURE store idx=14 file=cap_store_014_p1015.pt
+pid=1016 t=12:19:25Z CAPTURE store idx=15 file=cap_store_015_p1016.pt
+pid=1015 t=12:19:25Z CAPTURE store idx=15 file=cap_store_015_p1015.pt
+pid=1016 t=12:19:25Z CAPTURE store idx=16 file=cap_store_016_p1016.pt
+pid=1015 t=12:19:25Z CAPTURE store idx=16 file=cap_store_016_p1015.pt
+pid=1015 t=12:19:28Z CAPTURE store idx=17 file=cap_store_017_p1015.pt
+pid=1016 t=12:19:28Z CAPTURE store idx=17 file=cap_store_017_p1016.pt
+pid=1016 t=12:19:28Z CAPTURE store idx=18 file=cap_store_018_p1016.pt
+pid=1015 t=12:19:28Z CAPTURE store idx=18 file=cap_store_018_p1015.pt
+pid=1016 t=12:19:28Z CAPTURE store idx=19 file=cap_store_019_p1016.pt
+pid=1015 t=12:19:28Z CAPTURE store idx=19 file=cap_store_019_p1015.pt
+pid=1016 t=12:19:28Z CAPTURE store idx=20 file=cap_store_020_p1016.pt
+pid=1015 t=12:19:28Z CAPTURE store idx=20 file=cap_store_020_p1015.pt
+pid=1016 t=12:19:43Z CAPTURE prefill idx=1 file=cap_prefill_001_p1016.pt
+pid=1015 t=12:19:43Z CAPTURE prefill idx=1 file=cap_prefill_001_p1015.pt
+pid=1016 t=12:19:43Z CAPTURE store idx=21 file=cap_store_021_p1016.pt
+pid=1015 t=12:19:43Z CAPTURE store idx=21 file=cap_store_021_p1015.pt
+pid=1016 t=12:19:43Z CAPTURE prefill idx=2 file=cap_prefill_002_p1016.pt
+pid=1015 t=12:19:43Z CAPTURE prefill idx=2 file=cap_prefill_002_p1015.pt
+pid=1016 t=12:19:43Z CAPTURE store idx=22 file=cap_store_022_p1016.pt
+pid=1015 t=12:19:43Z CAPTURE store idx=22 file=cap_store_022_p1015.pt
+pid=1016 t=12:19:43Z CAPTURE prefill idx=3 file=cap_prefill_003_p1016.pt
+pid=1015 t=12:19:43Z CAPTURE prefill idx=3 file=cap_prefill_003_p1015.pt
+pid=1016 t=12:19:43Z CAPTURE store idx=23 file=cap_store_023_p1016.pt
+pid=1015 t=12:19:43Z CAPTURE store idx=23 file=cap_store_023_p1015.pt
+pid=1016 t=12:19:43Z CAPTURE prefill idx=4 file=cap_prefill_004_p1016.pt
+pid=1015 t=12:19:43Z CAPTURE prefill idx=4 file=cap_prefill_004_p1015.pt
+pid=1016 t=12:19:43Z CAPTURE store idx=24 file=cap_store_024_p1016.pt
+pid=1015 t=12:19:43Z CAPTURE store idx=24 file=cap_store_024_p1015.pt
+pid=1016 t=12:19:43Z CAPTURE prefill idx=5 file=cap_prefill_005_p1016.pt
+pid=1015 t=12:19:43Z CAPTURE prefill idx=5 file=cap_prefill_005_p1015.pt
+pid=1015 t=12:19:43Z CAPTURE store idx=25 file=cap_store_025_p1015.pt
+pid=1016 t=12:19:43Z CAPTURE store idx=25 file=cap_store_025_p1016.pt
+pid=1015 t=12:19:43Z CAPTURE prefill idx=6 file=cap_prefill_006_p1015.pt
+pid=1016 t=12:19:43Z CAPTURE prefill idx=6 file=cap_prefill_006_p1016.pt
+pid=1015 t=12:19:43Z CAPTURE store idx=26 file=cap_store_026_p1015.pt
+pid=1016 t=12:19:43Z CAPTURE store idx=26 file=cap_store_026_p1016.pt
+pid=1016 t=12:19:43Z CAPTURE prefill idx=7 file=cap_prefill_007_p1016.pt
+pid=1015 t=12:19:43Z CAPTURE prefill idx=7 file=cap_prefill_007_p1015.pt
+pid=1016 t=12:19:43Z CAPTURE store idx=27 file=cap_store_027_p1016.pt
+pid=1015 t=12:19:43Z CAPTURE store idx=27 file=cap_store_027_p1015.pt
+pid=1016 t=12:19:43Z CAPTURE prefill idx=8 file=cap_prefill_008_p1016.pt
+pid=1015 t=12:19:43Z CAPTURE prefill idx=8 file=cap_prefill_008_p1015.pt
+pid=1016 t=12:19:43Z CAPTURE store idx=28 file=cap_store_028_p1016.pt
+pid=1015 t=12:19:43Z CAPTURE store idx=28 file=cap_store_028_p1015.pt
+pid=1015 t=12:19:43Z CAPTURE store idx=29 file=cap_store_029_p1015.pt
+pid=1016 t=12:19:43Z CAPTURE store idx=29 file=cap_store_029_p1016.pt
+pid=1015 t=12:19:43Z CAPTURE store idx=30 file=cap_store_030_p1015.pt
+pid=1016 t=12:19:43Z CAPTURE store idx=30 file=cap_store_030_p1016.pt
+pid=1016 t=12:19:44Z CAPTURE store idx=31 file=cap_store_031_p1016.pt
+pid=1015 t=12:19:44Z CAPTURE store idx=31 file=cap_store_031_p1015.pt
+pid=1015 t=12:19:44Z CAPTURE store idx=32 file=cap_store_032_p1015.pt
+pid=1016 t=12:19:44Z CAPTURE store idx=32 file=cap_store_032_p1016.pt
+pid=1016 t=12:19:44Z CAPTURE store idx=33 file=cap_store_033_p1016.pt
+pid=1015 t=12:19:44Z CAPTURE store idx=33 file=cap_store_033_p1015.pt
+pid=1016 t=12:19:44Z CAPTURE store idx=34 file=cap_store_034_p1016.pt
+pid=1015 t=12:19:44Z CAPTURE store idx=34 file=cap_store_034_p1015.pt
+pid=1016 t=12:19:44Z CAPTURE store idx=35 file=cap_store_035_p1016.pt
+pid=1015 t=12:19:44Z CAPTURE store idx=35 file=cap_store_035_p1015.pt
+pid=1015 t=12:19:48Z CAPTURE store idx=36 file=cap_store_036_p1015.pt
+pid=1016 t=12:19:48Z CAPTURE store idx=36 file=cap_store_036_p1016.pt
+pid=1015 t=12:19:48Z CAPTURE store idx=37 file=cap_store_037_p1015.pt
+pid=1016 t=12:19:48Z CAPTURE store idx=37 file=cap_store_037_p1016.pt
+pid=1016 t=12:19:48Z CAPTURE store idx=38 file=cap_store_038_p1016.pt
+pid=1015 t=12:19:48Z CAPTURE store idx=38 file=cap_store_038_p1015.pt
+pid=1016 t=12:19:48Z CAPTURE store idx=39 file=cap_store_039_p1016.pt
+pid=1015 t=12:19:48Z CAPTURE store idx=39 file=cap_store_039_p1015.pt
+pid=1016 t=12:19:48Z CAPTURE store idx=40 file=cap_store_040_p1016.pt
+pid=1015 t=12:19:48Z CAPTURE store idx=40 file=cap_store_040_p1015.pt
+pid=1 t=12:22:26Z INSTALL dir=/root/.cache/huggingface/xp09probe-m8probe torch=2.15.0+xpu
+pid=200 t=12:22:39Z INSTALL dir=/root/.cache/huggingface/xp09probe-m8probe torch=2.15.0+xpu
+pid=418 t=12:23:06Z INSTALL dir=/root/.cache/huggingface/xp09probe-m8probe torch=2.15.0+xpu
+pid=683 t=12:23:20Z INSTALL dir=/root/.cache/huggingface/xp09probe-m8probe torch=2.15.0+xpu
+pid=682 t=12:23:20Z INSTALL dir=/root/.cache/huggingface/xp09probe-m8probe torch=2.15.0+xpu
+pid=1016 t=12:23:30Z INSTALL dir=/root/.cache/huggingface/xp09probe-m8probe torch=2.15.0+xpu
+pid=1015 t=12:23:30Z INSTALL dir=/root/.cache/huggingface/xp09probe-m8probe torch=2.15.0+xpu
+pid=1015 t=12:23:43Z WRAP MxfpAttentionImpl._store_kv+_prefill_attention
+pid=1016 t=12:23:43Z WRAP MxfpAttentionImpl._store_kv+_prefill_attention
+pid=1344 t=12:23:43Z INSTALL dir=/root/.cache/huggingface/xp09probe-m8probe torch=2.15.0+xpu
+pid=1382 t=12:23:46Z INSTALL dir=/root/.cache/huggingface/xp09probe-m8probe torch=2.15.0+xpu
+pid=1383 t=12:23:46Z INSTALL dir=/root/.cache/huggingface/xp09probe-m8probe torch=2.15.0+xpu
+pid=1016 t=12:25:21Z CAPTURE store idx=1 file=cap_store_001_p1016.pt
+pid=1015 t=12:25:21Z CAPTURE store idx=1 file=cap_store_001_p1015.pt
+pid=1016 t=12:25:21Z CAPTURE store idx=2 file=cap_store_002_p1016.pt
+pid=1015 t=12:25:21Z CAPTURE store idx=2 file=cap_store_002_p1015.pt
+pid=1016 t=12:25:21Z CAPTURE store idx=3 file=cap_store_003_p1016.pt
+pid=1015 t=12:25:21Z CAPTURE store idx=3 file=cap_store_003_p1015.pt
+pid=1016 t=12:25:21Z CAPTURE store idx=4 file=cap_store_004_p1016.pt
+pid=1015 t=12:25:21Z CAPTURE store idx=4 file=cap_store_004_p1015.pt
+pid=1016 t=12:25:21Z CAPTURE store idx=5 file=cap_store_005_p1016.pt
+pid=1015 t=12:25:21Z CAPTURE store idx=5 file=cap_store_005_p1015.pt
+pid=1016 t=12:25:21Z CAPTURE store idx=6 file=cap_store_006_p1016.pt
+pid=1015 t=12:25:21Z CAPTURE store idx=6 file=cap_store_006_p1015.pt
+pid=1016 t=12:25:21Z CAPTURE store idx=7 file=cap_store_007_p1016.pt
+pid=1015 t=12:25:21Z CAPTURE store idx=7 file=cap_store_007_p1015.pt
+pid=1016 t=12:25:21Z CAPTURE store idx=8 file=cap_store_008_p1016.pt
+pid=1015 t=12:25:21Z CAPTURE store idx=8 file=cap_store_008_p1015.pt
+pid=1016 t=12:25:21Z CAPTURE store idx=9 file=cap_store_009_p1016.pt
+pid=1015 t=12:25:21Z CAPTURE store idx=9 file=cap_store_009_p1015.pt
+pid=1016 t=12:25:21Z CAPTURE store idx=10 file=cap_store_010_p1016.pt
+pid=1015 t=12:25:21Z CAPTURE store idx=10 file=cap_store_010_p1015.pt
+pid=1016 t=12:25:21Z CAPTURE store idx=11 file=cap_store_011_p1016.pt
+pid=1015 t=12:25:21Z CAPTURE store idx=11 file=cap_store_011_p1015.pt
+pid=1016 t=12:25:21Z CAPTURE store idx=12 file=cap_store_012_p1016.pt
+pid=1015 t=12:25:21Z CAPTURE store idx=12 file=cap_store_012_p1015.pt
+pid=1016 t=12:25:21Z CAPTURE store idx=13 file=cap_store_013_p1016.pt
+pid=1015 t=12:25:21Z CAPTURE store idx=13 file=cap_store_013_p1015.pt
+pid=1016 t=12:25:21Z CAPTURE store idx=14 file=cap_store_014_p1016.pt
+pid=1015 t=12:25:21Z CAPTURE store idx=14 file=cap_store_014_p1015.pt
+pid=1016 t=12:25:21Z CAPTURE store idx=15 file=cap_store_015_p1016.pt
+pid=1015 t=12:25:21Z CAPTURE store idx=15 file=cap_store_015_p1015.pt
+pid=1016 t=12:25:21Z CAPTURE store idx=16 file=cap_store_016_p1016.pt
+pid=1015 t=12:25:21Z CAPTURE store idx=16 file=cap_store_016_p1015.pt
+pid=1016 t=12:25:24Z CAPTURE store idx=17 file=cap_store_017_p1016.pt
+pid=1015 t=12:25:24Z CAPTURE store idx=17 file=cap_store_017_p1015.pt
+pid=1016 t=12:25:24Z CAPTURE store idx=18 file=cap_store_018_p1016.pt
+pid=1015 t=12:25:24Z CAPTURE store idx=18 file=cap_store_018_p1015.pt
+pid=1016 t=12:25:24Z CAPTURE store idx=19 file=cap_store_019_p1016.pt
+pid=1015 t=12:25:24Z CAPTURE store idx=19 file=cap_store_019_p1015.pt
+pid=1016 t=12:25:25Z CAPTURE store idx=20 file=cap_store_020_p1016.pt
+pid=1015 t=12:25:25Z CAPTURE store idx=20 file=cap_store_020_p1015.pt
+pid=1016 t=12:25:40Z CAPTURE prefill idx=1 file=cap_prefill_001_p1016.pt
+pid=1015 t=12:25:40Z CAPTURE prefill idx=1 file=cap_prefill_001_p1015.pt
+pid=1016 t=12:25:40Z CAPTURE store idx=21 file=cap_store_021_p1016.pt
+pid=1015 t=12:25:40Z CAPTURE store idx=21 file=cap_store_021_p1015.pt
+pid=1016 t=12:25:40Z CAPTURE prefill idx=2 file=cap_prefill_002_p1016.pt
+pid=1015 t=12:25:40Z CAPTURE prefill idx=2 file=cap_prefill_002_p1015.pt
+pid=1016 t=12:25:40Z CAPTURE store idx=22 file=cap_store_022_p1016.pt
+pid=1015 t=12:25:40Z CAPTURE store idx=22 file=cap_store_022_p1015.pt
+pid=1016 t=12:25:40Z CAPTURE prefill idx=3 file=cap_prefill_003_p1016.pt
+pid=1015 t=12:25:40Z CAPTURE prefill idx=3 file=cap_prefill_003_p1015.pt
+pid=1016 t=12:25:40Z CAPTURE store idx=23 file=cap_store_023_p1016.pt
+pid=1015 t=12:25:40Z CAPTURE store idx=23 file=cap_store_023_p1015.pt
+pid=1016 t=12:25:40Z CAPTURE prefill idx=4 file=cap_prefill_004_p1016.pt
+pid=1015 t=12:25:40Z CAPTURE prefill idx=4 file=cap_prefill_004_p1015.pt
+pid=1016 t=12:25:40Z CAPTURE store idx=24 file=cap_store_024_p1016.pt
+pid=1015 t=12:25:40Z CAPTURE store idx=24 file=cap_store_024_p1015.pt
+pid=1016 t=12:25:40Z CAPTURE prefill idx=5 file=cap_prefill_005_p1016.pt
+pid=1015 t=12:25:40Z CAPTURE prefill idx=5 file=cap_prefill_005_p1015.pt
+pid=1016 t=12:25:40Z CAPTURE store idx=25 file=cap_store_025_p1016.pt
+pid=1015 t=12:25:40Z CAPTURE store idx=25 file=cap_store_025_p1015.pt
+pid=1016 t=12:25:40Z CAPTURE prefill idx=6 file=cap_prefill_006_p1016.pt
+pid=1015 t=12:25:40Z CAPTURE prefill idx=6 file=cap_prefill_006_p1015.pt
+pid=1016 t=12:25:40Z CAPTURE store idx=26 file=cap_store_026_p1016.pt
+pid=1015 t=12:25:40Z CAPTURE store idx=26 file=cap_store_026_p1015.pt
+pid=1016 t=12:25:40Z CAPTURE prefill idx=7 file=cap_prefill_007_p1016.pt
+pid=1015 t=12:25:40Z CAPTURE prefill idx=7 file=cap_prefill_007_p1015.pt
+pid=1016 t=12:25:40Z CAPTURE store idx=27 file=cap_store_027_p1016.pt
+pid=1015 t=12:25:40Z CAPTURE store idx=27 file=cap_store_027_p1015.pt
+pid=1016 t=12:25:40Z CAPTURE prefill idx=8 file=cap_prefill_008_p1016.pt
+pid=1015 t=12:25:40Z CAPTURE prefill idx=8 file=cap_prefill_008_p1015.pt
+pid=1015 t=12:25:40Z CAPTURE store idx=28 file=cap_store_028_p1015.pt
+pid=1016 t=12:25:40Z CAPTURE store idx=28 file=cap_store_028_p1016.pt
+pid=1016 t=12:25:40Z CAPTURE store idx=29 file=cap_store_029_p1016.pt
+pid=1015 t=12:25:40Z CAPTURE store idx=29 file=cap_store_029_p1015.pt
+pid=1016 t=12:25:40Z CAPTURE store idx=30 file=cap_store_030_p1016.pt
+pid=1015 t=12:25:40Z CAPTURE store idx=30 file=cap_store_030_p1015.pt
+pid=1016 t=12:25:40Z CAPTURE store idx=31 file=cap_store_031_p1016.pt
+pid=1015 t=12:25:40Z CAPTURE store idx=31 file=cap_store_031_p1015.pt
+pid=1016 t=12:25:40Z CAPTURE store idx=32 file=cap_store_032_p1016.pt
+pid=1015 t=12:25:40Z CAPTURE store idx=32 file=cap_store_032_p1015.pt
+pid=1016 t=12:25:40Z CAPTURE store idx=33 file=cap_store_033_p1016.pt
+pid=1015 t=12:25:40Z CAPTURE store idx=33 file=cap_store_033_p1015.pt
+pid=1015 t=12:25:40Z CAPTURE store idx=34 file=cap_store_034_p1015.pt
+pid=1016 t=12:25:40Z CAPTURE store idx=34 file=cap_store_034_p1016.pt
+pid=1016 t=12:25:40Z CAPTURE store idx=35 file=cap_store_035_p1016.pt
+pid=1015 t=12:25:40Z CAPTURE store idx=35 file=cap_store_035_p1015.pt
+pid=1015 t=12:25:45Z CAPTURE store idx=36 file=cap_store_036_p1015.pt
+pid=1016 t=12:25:45Z CAPTURE store idx=36 file=cap_store_036_p1016.pt
+pid=1015 t=12:25:45Z CAPTURE store idx=37 file=cap_store_037_p1015.pt
+pid=1016 t=12:25:45Z CAPTURE store idx=37 file=cap_store_037_p1016.pt
+pid=1016 t=12:25:45Z CAPTURE store idx=38 file=cap_store_038_p1016.pt
+pid=1015 t=12:25:45Z CAPTURE store idx=38 file=cap_store_038_p1015.pt
+pid=1015 t=12:25:45Z CAPTURE store idx=39 file=cap_store_039_p1015.pt
+pid=1016 t=12:25:45Z CAPTURE store idx=39 file=cap_store_039_p1016.pt
+pid=1015 t=12:25:45Z CAPTURE store idx=40 file=cap_store_040_p1015.pt
+pid=1016 t=12:25:45Z CAPTURE store idx=40 file=cap_store_040_p1016.pt
