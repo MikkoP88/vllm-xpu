@@ -252,6 +252,11 @@ ignore-hidden = false
 
 [tool.typos.default]
 extend-ignore-identifiers-re = [".*[Uu][Ee][0-9][Mm][0-9].*"]
+# Banked rig evidence: hex streams digit-split into alpha "words" --
+# the kernel-ring veth interface names, the bench harness's request-id
+# prefixes -- plus upstream's own pytest id literal. One carrier entry
+# per class, never a file exclusion.
+extend-ignore-re = ["veth[0-9a-f]+", "bench-[0-9a-f]+", 'caf\\xe9']
 
 [tool.typos.default.extend-identifiers]
 a63ede7 = "a63ede7"
@@ -321,6 +326,9 @@ wht = "wht"
 WHT = "WHT"
 # Huawei Compute Architecture for Neural Networks
 CANN = "CANN"
+# transformers' own deprecation warning text, banked verbatim in the
+# suites evidence log
+depreacted = "depreacted"
 
 [tool.uv]
 no-build-isolation-package = ["torch"]
