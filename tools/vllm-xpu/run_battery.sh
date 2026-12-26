@@ -285,10 +285,18 @@ POSTURE_TABLE=(
 # posture with the weights axis alone: no KV override, no
 # linear-backend pin, the stock posture the patch changes, measured
 # before any kernel decision.
+# The two MX-KV on-leg postures of the XP-09 lane: the FP8
+# checkpoint served at --kv-cache-dtype mxfp8 and mxfp4, the target
+# posture's serving shape with the KV axis alone changed, the dtype
+# the lane's dedicated MX attention backend carries
+# (mxfp_kv_dtype.py); named at leg time through
+# VLLM_TEST_XPU_POSTURES, never in the default battery.
 OPTIONAL_POSTURES=(
   gemma-4-31b-it_tp2_published
   qwen3.8-27b_tp2_mxfp8_online
   qwen3.8-27b_tp2_mxfp4_online
+  qwen3.8-27b-fp8_tp2_target_mxfp8kv
+  qwen3.8-27b-fp8_tp2_target_mxfp4kv
 )
 # The faces of a posture (D-35), the units VLLM_TEST_XPU_FACES names: the
 # output battery, the non-text lane and the config census ride boot a, the
@@ -516,6 +524,16 @@ posture_spec() {
     qwen3.8-27b_tp2_mxfp4_online)
       P_MODEL=$MODEL_MOUNT/qwen3.8-27b P_KIND=chat P_EAGER=False P_KV=auto P_SPEC=mtp:3 P_SAMPLE='{"temperature":0.7,"top_p":0.80,"top_k":20,"presence_penalty":1.5}'
       P_ARGS=(--tensor-parallel-size 2 --quantization mxfp4 --enable-auto-tool-choice --tool-call-parser qwen3_coder --reasoning-parser qwen3 --mm-encoder-tp-mode data --max-model-len auto --max-num-seqs 64 --speculative-config '{"method":"mtp","num_speculative_tokens":3}')
+      P_ENV=(VLLM_USE_RUST_FRONTEND=1)
+      ;;
+    qwen3.8-27b-fp8_tp2_target_mxfp8kv)
+      P_MODEL=$MODEL_MOUNT/qwen3.8-27b-fp8 P_KIND=chat P_EAGER=False P_KV=mxfp8 P_SPEC=mtp:3 P_SAMPLE='{"temperature":0.7,"top_p":0.80,"top_k":20,"presence_penalty":1.5}'
+      P_ARGS=(--tensor-parallel-size 2 --enable-auto-tool-choice --tool-call-parser qwen3_coder --reasoning-parser qwen3 --mm-encoder-tp-mode data --max-model-len auto --max-num-seqs 64 --kv-cache-dtype mxfp8 --speculative-config '{"method":"mtp","num_speculative_tokens":3}')
+      P_ENV=(VLLM_USE_RUST_FRONTEND=1)
+      ;;
+    qwen3.8-27b-fp8_tp2_target_mxfp4kv)
+      P_MODEL=$MODEL_MOUNT/qwen3.8-27b-fp8 P_KIND=chat P_EAGER=False P_KV=mxfp4 P_SPEC=mtp:3 P_SAMPLE='{"temperature":0.7,"top_p":0.80,"top_k":20,"presence_penalty":1.5}'
+      P_ARGS=(--tensor-parallel-size 2 --enable-auto-tool-choice --tool-call-parser qwen3_coder --reasoning-parser qwen3 --mm-encoder-tp-mode data --max-model-len auto --max-num-seqs 64 --kv-cache-dtype mxfp4 --speculative-config '{"method":"mtp","num_speculative_tokens":3}')
       P_ENV=(VLLM_USE_RUST_FRONTEND=1)
       ;;
     *) return 1 ;;

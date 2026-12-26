@@ -60,6 +60,11 @@
 #                      mxfp8 and mxfp4 shorthands, the target posture's
 #                      serving shape with no KV override and no
 #                      linear-backend pin, one checkpoint in the census
+#   POS_MXKV          the two MX-KV on-leg postures of the XP-09 lane, named
+#                      through VLLM_TEST_XPU_POSTURES at the on-leg face set
+#                      battery,census,bench: the FP8 checkpoint at the mxfp8
+#                      and mxfp4 KV dtypes, the target shape with the KV axis
+#                      alone, the census reading the dtype the engine reports
 #   POS_CONTROL_LOOP   a base gemma posture's text-only control answers a
 #                      loop: recorded, the lane green
 #   POS_KERNEL_REBOOT_CLEAN a reboot into a clean ring: a green window with
@@ -717,6 +722,11 @@ mk_state() {  # a fresh state: the reference engine up, the canned log of every 
     # the banked serve log at leg time
     canned_log "qwen3.8-27b_tp2_mxfp8_online-$b" "/models/qwen3.8-27b" False PIECEWISE auto mtp
     canned_log "qwen3.8-27b_tp2_mxfp4_online-$b" "/models/qwen3.8-27b" False PIECEWISE auto mtp
+    # the MX-KV on-leg postures: the target posture's engine line with
+    # the KV axis alone -- the dtype the lane's backend reports and
+    # the boot-a census reads
+    canned_log "qwen3.8-27b-fp8_tp2_target_mxfp8kv-$b" "/models/qwen3.8-27b-fp8" False PIECEWISE mxfp8 mtp
+    canned_log "qwen3.8-27b-fp8_tp2_target_mxfp4kv-$b" "/models/qwen3.8-27b-fp8" False PIECEWISE mxfp4 mtp
   done
 }
 
@@ -837,6 +847,8 @@ GMT=gemma-4-31b_tp2_target
 GMI=gemma-4-31b-it_tp2_published
 Q38M8=qwen3.8-27b_tp2_mxfp8_online
 Q38M4=qwen3.8-27b_tp2_mxfp4_online
+Q38KV8=qwen3.8-27b-fp8_tp2_target_mxfp8kv
+Q38KV4=qwen3.8-27b-fp8_tp2_target_mxfp4kv
 NONE=NONE
 PIECEWISE=PIECEWISE
 # the defect copies derive from the bytes under test, --script's included
@@ -2372,7 +2384,7 @@ mx_posture_args() {  # mx_posture_args <posture> <shorthand>: the posture's reco
   local name=$1 shorthand=$2 args
   args=$(sed -n '/^args:$/,/^env:$/p' "$LEG/$name/posture.txt" | tr '\n' ' ')
   # The model name is the posture file's own header line -- the runner
-  # prints model= there (run_battery.sh:1379, the posture write); the MX
+  # prints model= there (run_battery.sh:1397, the posture write); the MX
   # postures' serve arguments carry no --model, so the want reads the
   # whole file, never the args slice alone.
   if ! grep -qxF -- 'model=/models/qwen3.8-27b' "$LEG/$name/posture.txt" 2>/dev/null; then
@@ -2411,6 +2423,108 @@ mx_check "the base checkpoint's chat template census" file "$(sed -n 's/^chat_te
 mx_check "the base checkpoint's quantization-config census" none "$(sed -n 's/^quant_method=//p' "$LEG/preflight/model_qwen3.8-27b.txt")"
 if [ "$mx_ok" = 1 ]; then
   echo "POS_MXONLINE_FILES: _OK"
+  ok=$((ok + 1))
+else
+  bad=$((bad + 1))
+fi
+
+echo "== POS_MXKV: the two MX-KV on-leg postures, named through VLLM_TEST_XPU_POSTURES"
+# The XP-09 lane's on-leg postures: the FP8 checkpoint served at the
+# lane's own KV dtypes, the target posture's serving shape with the
+# KV axis alone changed. Both run in one named leg at the on-leg face
+# set battery,census,bench (the on-leg question: the greedy
+# generations, the config census, the rate lanes; no non-text, no
+# guided); the model census sees the one checkpoint both serve, and
+# every posture records the arguments its name claims -- the KV dtype
+# present with the lane's value, the target's own arguments
+# byte-carried, the eager override and the weights axis absent (a
+# posture that drifted off the target shape would boot green over
+# these stubs and measure the wrong lane on the hardware).
+mk_state reference-model
+POSTURES="$Q38KV8 $Q38KV4"
+FACES=battery,census,bench
+run mxkv
+mxkv_segment() {  # mxkv_segment <posture> <dtype>: the exact lines of one MX-KV posture's leg
+  cat <<EOF
+QUIESCE_${1}-a_OK
+BOOT_${1}-a_OK
+BATTERY_REPEAT_${1}-a greedy_same=9/9 differs=-
+OUTPUT_BATTERY_${1}-a_OK n_ok=17
+POSTURE_FLAGS_${1}-a_OK
+ENGINE_CONFIG_${1}-a version=v0.36.0rc1 enforce_eager=False cudagraph_mode=${PIECEWISE} use_breakable_cudagraph=None kv_cache_dtype=${2} speculative=mtp:3
+STRUCTURED_OUTPUTS_${1}-a backend=auto disable_any_whitespace=False
+STOP_${1}-a_OK
+QUIESCE_${1}-b_OK
+BOOT_${1}-b_OK
+RATES_${1}-b_OK n_ok=8
+RATE_${1}_solo mean_tok_s=20 runs=2
+RATE_${1}_agg mean_tok_s=102.4 runs=2
+RATE_${1}_prefill8k mean_tok_s=1000 runs=2
+RATE_${1}_prefill32k mean_tok_s=1000 runs=2
+STOP_${1}-b_OK
+EOF
+}
+MXONLINE_EXPECTED=$(cat <<EOF
+BENCH_CLIENT_OK
+NONTEXT_ASSETS_OK
+GPU_COUNT_OK n=2
+REFERENCE_IDENTITY_OK
+FACES battery census bench
+MODEL_qwen3.8-27b-fp8_OK
+PREFLIGHT_OK
+REFERENCE_STOP_OK
+$(mxkv_segment "$Q38KV8" mxfp8)
+$(mxkv_segment "$Q38KV4" mxfp4)
+KERNEL_EVENTS_OK window=0 before=0 after=0 start=1000000 end=1000000 reboot=0
+KERNEL_RINGS dropped reason=clean
+QUIESCE_CLOSE_OK
+REFERENCE_RESTORED_OK
+REFERENCE_GENERATION_OK n_ok=1
+RUNNER_SUMMARY ok=29 fail=0
+EOF
+)
+expect_exact POS_MXKV 0 "$MXONLINE_EXPECTED"
+mxkv_ok=1
+mxkv_posture_args() {  # mxkv_posture_args <posture> <dtype>: the posture's recorded arguments
+  local name=$1 dtype=$2 args
+  args=$(sed -n '/^args:$/,/^env:$/p' "$LEG/$name/posture.txt" | tr '\n' ' ')
+  # The model name is the posture file's own header line -- the runner
+  # prints model= there (run_battery.sh:1397, the posture write); the MX
+  # postures' serve arguments carry no --model, so the want reads the
+  # whole file, never the args slice alone.
+  if ! grep -qxF -- 'model=/models/qwen3.8-27b-fp8' "$LEG/$name/posture.txt" 2>/dev/null; then
+    echo "POS_MXKV_FILES: FAIL -- $name is served without: model=/models/qwen3.8-27b-fp8"
+    mxkv_ok=0
+  fi
+  for want in '--tensor-parallel-size 2 --enable-auto-tool-choice --tool-call-parser qwen3_coder --reasoning-parser qwen3' \
+    "--mm-encoder-tp-mode data --max-model-len auto --max-num-seqs 64 --kv-cache-dtype $dtype" \
+    '--speculative-config {"method":"mtp","num_speculative_tokens":3}'; do
+    case "$args" in *"$want"*) ;; *) echo "POS_MXKV_FILES: FAIL -- $name is served without: $want"; mxkv_ok=0 ;; esac
+  done
+  for absent in --enforce-eager --trust-remote-code --chat-template --quantization --linear-backend; do
+    if grep -qxF -- "$absent" "$LEG/$name/posture.txt" 2>/dev/null; then
+      echo "POS_MXKV_FILES: FAIL -- $name is served with: $absent"
+      mxkv_ok=0
+    fi
+  done
+  if ! grep -qxF -- 'VLLM_USE_RUST_FRONTEND=1' "$LEG/$name/posture.txt" 2>/dev/null; then
+    echo "POS_MXKV_FILES: FAIL -- $name is served without its environment entry"
+    mxkv_ok=0
+  fi
+  if [ "$(recipe_count "$name" qwen)" -ne 8 ]; then
+    echo "POS_MXKV_FILES: FAIL -- $name sampled requests at the Qwen card's non-thinking recipe: $(recipe_count "$name" qwen), expected 8"
+    mxkv_ok=0
+  fi
+  n_trc=$(grep -l -F -- '--trust-remote-code' "$LEG/$name/b/bench/"*_cmd.txt 2>/dev/null | wc -l)
+  if [ "$n_trc" -ne 0 ]; then
+    echo "POS_MXKV_FILES: FAIL -- $name's client carries --trust-remote-code in $n_trc runs"
+    mxkv_ok=0
+  fi
+}
+mxkv_posture_args "$Q38KV8" mxfp8
+mxkv_posture_args "$Q38KV4" mxfp4
+if [ "$mxkv_ok" = 1 ]; then
+  echo "POS_MXKV_FILES: _OK"
   ok=$((ok + 1))
 else
   bad=$((bad + 1))
