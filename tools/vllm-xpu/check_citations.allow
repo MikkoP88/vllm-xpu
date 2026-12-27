@@ -117,3 +117,14 @@ dequant.py
 csrc/quantization/fp8/quant_utils.h
 csrc/flash_attn
 csrc/flash_attn/flash_api.cpp
+
+# The repro rung's as-shipped D-35 plan, banked byte-true at
+# results/2026-12-27-xp09-repro/probe-src/ (its md5 pinned to the
+# shipped copy): three citations in abbreviated form — two
+# middle-ellipsis leg paths and the flash bank's report without its
+# leg-dir segment. Evidence bytes, never edited to satisfy a gate; the
+# full paths resolve in the fork (the m8flash posture dir, the
+# mx8kv-fix2 posture dir, m8flash/flash_report.md).
+results/2026-12-26-xp09-flash-capture/m8flash/.../a
+results/2026-12-26-xp09-onlegs/launch3-fix2/mx8kv-fix2/.../a
+results/2026-12-26-xp09-flash-capture/flash_report.md

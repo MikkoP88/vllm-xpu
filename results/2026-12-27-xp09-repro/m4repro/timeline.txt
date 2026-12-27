@@ -1,0 +1,9 @@
+2026-12-27T11:42:19Z preflight done
+2026-12-27T11:43:22Z qwen3.8-27b-fp8_tp2_target_mxfp4kv-a docker_run
+2026-12-27T11:47:20Z qwen3.8-27b-fp8_tp2_target_mxfp4kv-a booted
+2026-12-27T11:47:20Z qwen3.8-27b-fp8_tp2_target_mxfp4kv-a battery start
+2026-12-27T11:47:55Z qwen3.8-27b-fp8_tp2_target_mxfp4kv-a battery done
+2026-12-27T11:47:55Z qwen3.8-27b-fp8_tp2_target_mxfp4kv-a repro start
+2026-12-27T11:49:18Z qwen3.8-27b-fp8_tp2_target_mxfp4kv-a repro done
+2026-12-27T11:49:28Z qwen3.8-27b-fp8_tp2_target_mxfp4kv-a stopped
+2026-12-27T11:50:31Z chain stop

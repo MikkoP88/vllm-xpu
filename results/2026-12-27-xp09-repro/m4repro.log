@@ -1,0 +1,22 @@
+BENCH_CLIENT_OK
+NONTEXT_ASSETS_OK
+GPU_COUNT_OK n=2
+NO_REFERENCE_OK port=free
+FACES battery repro
+MODEL_qwen3.8-27b-fp8_OK
+PREFLIGHT_OK
+QUIESCE_qwen3.8-27b-fp8_tp2_target_mxfp4kv-a_OK
+BOOT_qwen3.8-27b-fp8_tp2_target_mxfp4kv-a_OK
+BATTERY_REPEAT_qwen3.8-27b-fp8_tp2_target_mxfp4kv-a greedy_same=9/9 differs=-
+OUTPUT_BATTERY_qwen3.8-27b-fp8_tp2_target_mxfp4kv-a_OK n_ok=17
+REPRO_PASS_c n_ok=17 of 17
+REPRO_PASS_d n_ok=17 of 17
+REPRO_PASS_e n_ok=17 of 17
+REPRO_PASS_f n_ok=17 of 17
+REPRO_LADDER_qwen3.8-27b-fp8_tp2_target_mxfp4kv-a_OK n_ok=68
+STOP_qwen3.8-27b-fp8_tp2_target_mxfp4kv-a_OK
+KERNEL_EVENTS_OK window=0 before=32 after=32 start=1896292978558 end=1896723100480 reboot=0
+KERNEL_RINGS dropped reason=clean
+QUIESCE_CLOSE_OK
+CHAIN_STOPPED_OK device=free
+RUNNER_SUMMARY ok=14 fail=0

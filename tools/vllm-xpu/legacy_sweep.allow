@@ -50,3 +50,9 @@ results/2026-12-22-p2-serving-trace/launch3/.*/traces/.*\.pt\.trace\.json\.gz	[A
 # torch's own census of the card (the str() of its device properties; the
 # P2 measurement bank) -- a second emitter the phrase does not cover either
 results/.*/memcpy-probe/.*/xpu_memcpy_probe\.json	Intel\(R\) [A]rc\(TM\) Pro	the device's own name as torch's device census prints it
+# The repro rung's as-shipped D-35 plan, banked byte-true at
+# results/2026-12-27-xp09-repro/probe-src/, quotes the predecessor
+# era's rig-address variable in its execution-chain prose (line 119):
+# the plan's bytes are pinned to the shipped md5 and never edited to
+# satisfy a gate; the fork's own chain reads VLLM_TEST_XPU_HOST.
+results/2026-12-27-xp09-repro/probe-src/xp09_repro_plan\.md	[A]RC_RIG	the predecessor era's rig-address variable quoted in the as-shipped plan's prose, byte-frozen evidence
