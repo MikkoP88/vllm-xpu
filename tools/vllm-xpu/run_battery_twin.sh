@@ -201,7 +201,7 @@
 #   POS_FACES_GUIDED   FACES=guided runs boot c alone
 #   POS_FACES_CENSUS   FACES=census boots a, asks nothing, reads the config
 #   POS_FACES_ORDER    FACES=bench,guided runs in the table's order
-#   NEG_FACES_UNKNOWN  a face outside the five: refused
+#   NEG_FACES_UNKNOWN  a face outside the six: refused
 #   NEG_FACES_EMPTY    an empty name between the commas: refused
 #   NEG_FACES_MODEL_ABSENT a skipped model reds the selected faces alone
 #   NEG_REPEAT_DRIFT   a greedy repeat answered differently: the battery red
@@ -211,6 +211,17 @@
 #                      alone stays green under a drifted repeat (seen)
 #   DEFECT_NO_SALT     a runner whose repeat carries no cache salt is green
 #                      over the stubs; the request census alone sees it
+#   NEG_REPRO_NOBATTERY the ladder without the battery face: refused, its
+#                      warm passes having no blocks to ride
+#   POS_REPRO_GREEN    FACES=battery,repro runs the ladder's four passes
+#                      behind every posture's battery: the exact bytes
+#   POS_REPRO_FILES    the ladder's files: every pass's responses and
+#                      content hashes, the c/d/e/f salts, the margin
+#                      instrument on the thinking face alone
+#   NEG_REPRO_REQUEST  a refused ladder request reddens the ladder's gate
+#                      alone, the battery's own gate green
+#   DEFECT_REPRO_GATE  a runner that passes the ladder's gate on a refused
+#                      request stays green (seen)
 #   NEG_KERNEL_RINGS   a leg that is not clean keeps its whole kernel rings
 # Exit 0 = every arm as expected; exit 1 = an arm deviated. The output of
 # a green run is deterministic, so two runs are compared byte for byte
@@ -597,6 +608,11 @@ case "$url" in
       body='{"choices":[{"message":{"content":"The third one is three.","reasoning":"the sequence, again"}}],"usage":{"completion_tokens":12}}'
     elif [[ "$body" == *'"cache_salt"'* ]] && knob repeat_drift; then
       body='{"choices":[{"message":{"content":"2, 3, 5 done, once more.","reasoning_content":""}}],"usage":{"completion_tokens":9}}'
+    # the XP-09 ladder's c-pass thinking request: the knob refuses it alone
+    # (the battery and the other three passes stay green -- the ladder's
+    # gate is what the NEG_REPRO_REQUEST arm proves real)
+    elif [[ "$body" == *'"cache_salt":"vllm-xpu-repro-c"'* ]] && [[ "$body" == *'"enable_thinking":true'* ]] && knob repro_fail; then
+      code=500; body='{"error":{"message":"the stub engine refused the ladder request","type":"InternalServerError","param":null,"code":500}}'
     elif [[ "$body" == *'"seed"'* ]]; then
       if knob sampled_fail; then code=400; body='{"error":{"message":"seed is not supported on this engine","type":"BadRequestError","param":"seed","code":400}}'
       else body='{"choices":[{"message":{"content":"2, 3, 5 done.","reasoning_content":""}}],"usage":{"completion_tokens":8}}'; fi
@@ -1646,6 +1662,119 @@ if [ "$n_salt" -eq 1 ] && ! cmp -s "$REPO_RUNNER" "$WORK/no_salt.sh"; then
   fi
 else
   echo "DEFECT_NO_SALT: FAIL -- the runner's repeat passes the salt $n_salt times"
+  bad=$((bad + 1))
+fi
+
+echo "== NEG_REPRO_NOBATTERY: the ladder's warm passes ride the battery's blocks: refused without it"
+mk_state reference-model
+FACES=repro run repro_nobattery
+expect NEG_REPRO_NOBATTERY 3 'PREFLIGHT: FAIL repro_needs_battery' 'RUNNER_SUMMARY ok=4 fail=1' '!PREFLIGHT_OK' '@reference_up' "@!container.$Q38P-a" '!FACES '
+
+echo "== POS_REPRO_GREEN: FACES=battery,repro runs the ladder's four passes behind every posture's battery"
+# the expected stream is faces_expected's battery reduce with the ladder's
+# lines inserted after each posture's battery gate -- the name and the count
+# taken from the battery line itself, never retyped -- and the summary
+# recounted over the ladder's own _OK lines
+mk_state reference-model
+FACES=battery,repro run repro_green
+repro_expected=$(faces_expected 'QUIESCE_.*-a_OK|BOOT_.*-a_OK|BATTERY_REPEAT_|OUTPUT_BATTERY_|STOP_.*-a_OK' 'battery repro' \
+  | sed '$d' \
+  | awk '
+      /^OUTPUT_BATTERY_.+-a_OK n_ok=1[67]$/ {
+        name = $1; sub(/^OUTPUT_BATTERY_/, "", name); sub(/-a_OK$/, "", name)
+        n = substr($2, 6)
+        print
+        printf "REPRO_PASS_c n_ok=%s of %s\n", n, n
+        printf "REPRO_PASS_d n_ok=%s of %s\n", n, n
+        printf "REPRO_PASS_e n_ok=%s of %s\n", n, n
+        printf "REPRO_PASS_f n_ok=%s of %s\n", n, n
+        printf "REPRO_LADDER_%s-a_OK n_ok=%d\n", name, n * 4
+        next
+      }
+      { print }
+    ' \
+  | awk '{ lines[++c] = $0; if ($0 ~ /_OK( |$)/) okc++ } END { for (i = 1; i <= c; i++) print lines[i]; printf "RUNNER_SUMMARY ok=%d fail=0\n", okc }')
+expect_exact POS_REPRO_GREEN 0 "$repro_expected"
+
+echo "== POS_REPRO_FILES: the ladder's four passes, their salts, the margin instrument on the thinking face alone"
+# over the POS_REPRO_GREEN leg, still on disk: every posture's four passes
+# under their own directories, the salts exactly as the ladder names them
+# (e unsalted, f under the stock repeat's salt), the logprobs on the
+# thinking requests alone -- the stock battery's own requests never carry
+# them -- and the stubs' answers whole: every pass's content the battery's
+repro_n() {  # repro_n <label> <want> <count>
+  if [ "$3" -ne "$2" ]; then
+    echo "POS_REPRO_FILES: FAIL -- $1: $3, expected $2"
+    repro_ok=0
+  fi
+}
+repro_ok=1
+for name in $Q38P $Q38T $Q4P $Q4T $GMP $GMT; do
+  case $name in
+    $GMP | $GMT) n=16 ;;
+    *) n=17 ;;
+  esac
+  for p in c d e f; do
+    repro_n "$name repro_$p responses" "$n" "$(find "$LEG/$name/a/repro_$p" -maxdepth 1 -name '*_response.json' 2>/dev/null | wc -l)"
+    repro_n "$name repro_$p content hashes" "$n" "$(wc -l <"$LEG/$name/a/repro_$p/SHA256CONTENT" 2>/dev/null || echo 0)"
+  done
+done
+repro_n "qwen target c-pass requests under the c salt" 17 "$(grep -l -F -- '"cache_salt":"vllm-xpu-repro-c"' "$LEG/$Q38T/a/repro_c/"*_request.json 2>/dev/null | wc -l)"
+repro_n "qwen target d-pass requests under the d salt" 17 "$(grep -l -F -- '"cache_salt":"vllm-xpu-repro-d"' "$LEG/$Q38T/a/repro_d/"*_request.json 2>/dev/null | wc -l)"
+repro_n "qwen target e-pass requests carrying a salt" 0 "$(grep -l -F -- 'cache_salt' "$LEG/$Q38T/a/repro_e/"*_request.json 2>/dev/null | wc -l)"
+repro_n "qwen target f-pass requests under the repeat's salt" 17 "$(grep -l -F -- '"cache_salt":"vllm-test-xpu-repeat-2"' "$LEG/$Q38T/a/repro_f/"*_request.json 2>/dev/null | wc -l)"
+repro_n "gemma target c-pass requests under the c salt" 16 "$(grep -l -F -- '"cache_salt":"vllm-xpu-repro-c"' "$LEG/$GMT/a/repro_c/"*_request.json 2>/dev/null | wc -l)"
+repro_n "gemma target e-pass requests carrying a salt" 0 "$(grep -l -F -- 'cache_salt' "$LEG/$GMT/a/repro_e/"*_request.json 2>/dev/null | wc -l)"
+repro_n "gemma target f-pass requests under the repeat's salt" 16 "$(grep -l -F -- '"cache_salt":"vllm-test-xpu-repeat-2"' "$LEG/$GMT/a/repro_f/"*_request.json 2>/dev/null | wc -l)"
+lp_files=$(grep -l -F -- '"logprobs"' "$LEG/$Q38T/a/repro_c/"*_request.json "$LEG/$Q38T/a/repro_d/"*_request.json "$LEG/$Q38T/a/repro_e/"*_request.json "$LEG/$Q38T/a/repro_f/"*_request.json 2>/dev/null)
+repro_n "qwen ladder requests carrying logprobs" 4 "$(grep -c . <<<"$lp_files")"
+repro_n "the logprobs carriers are the thinking stems alone" 4 "$(grep -c -F prompt03_thinking <<<"$lp_files")"
+repro_n "qwen ladder thinking requests carrying top_logprobs" 4 "$(grep -l -F -- '"top_logprobs":2' "$LEG/$Q38T/a/repro_c/prompt03_thinking_request.json" "$LEG/$Q38T/a/repro_d/prompt03_thinking_request.json" "$LEG/$Q38T/a/repro_e/prompt03_thinking_request.json" "$LEG/$Q38T/a/repro_f/prompt03_thinking_request.json" 2>/dev/null | wc -l)"
+repro_n "stock battery requests carrying logprobs" 0 "$(grep -l -F -- '"logprobs"' "$LEG/$Q38T/a/battery/"*_request.json "$LEG/$Q38T/a/battery_repeat/"*_request.json 2>/dev/null | wc -l)"
+repro_n "gemma ladder requests carrying logprobs" 0 "$(grep -l -F -- '"logprobs"' "$LEG/$GMT/a/repro_c/"*_request.json "$LEG/$GMT/a/repro_d/"*_request.json "$LEG/$GMT/a/repro_e/"*_request.json "$LEG/$GMT/a/repro_f/"*_request.json 2>/dev/null | wc -l)"
+repro_n "qwen target c-pass contents equal to the battery's" 17 "$(comm -12 <(sort "$LEG/$Q38T/a/battery/SHA256CONTENT") <(sort "$LEG/$Q38T/a/repro_c/SHA256CONTENT") | wc -l)"
+if [ "$repro_ok" = 1 ]; then
+  echo "POS_REPRO_FILES: _OK"
+  ok=$((ok + 1))
+else
+  bad=$((bad + 1))
+fi
+
+echo "== NEG_REPRO_REQUEST: a refused ladder request reddens the ladder's gate alone"
+mk_state reference-model
+POSTURES=$Q38T
+FACES=battery,repro
+echo "$Q38T-a" >"$ST/repro_fail"
+run repro_request
+POSTURES= FACES=
+expect NEG_REPRO_REQUEST 1 "OUTPUT_BATTERY_${Q38T}-a_OK n_ok=17" \
+  "BATTERY_REPEAT_${Q38T}-a greedy_same=9/9 differs=-" \
+  'REPRO_PASS_c n_ok=16 of 17' 'REPRO_PASS_d n_ok=17 of 17' \
+  'REPRO_PASS_e n_ok=17 of 17' 'REPRO_PASS_f n_ok=17 of 17' \
+  "REPRO_LADDER_${Q38T}-a: FAIL n_ok=67 of 68 first=c.prompt03_thinking.http_500" \
+  'RUNNER_SUMMARY ok=15 fail=1' "!REPRO_LADDER_${Q38T}-a_OK"
+
+echo "== DEFECT_REPRO_GATE: a runner that passes the ladder's gate on a refused request is seen"
+# The copy drops the refused-count term from the ladder's gate (the term must
+# be in the repository's runner exactly once, or the proof is about other
+# bytes); under the same refused request the copy stays green, its pass line
+# still naming the short count -- the gate is what the repository's runner has
+n_repro=$(grep -c -F '[ "$REPRO_N_OK" -eq "$REPRO_N" ]' "$REPO_RUNNER")
+# shellcheck disable=SC2016
+sed 's/ && \[ "\$REPRO_N_OK" -eq "\$REPRO_N" \]//' "$REPO_RUNNER" >"$WORK/no_repro_gate.sh"
+if [ "$n_repro" -eq 1 ] && ! cmp -s "$REPO_RUNNER" "$WORK/no_repro_gate.sh"; then
+  mk_state reference-model
+  POSTURES=$Q38T
+  FACES=battery,repro
+  echo "$Q38T-a" >"$ST/repro_fail"
+  SCRIPT="$WORK/no_repro_gate.sh"
+  run no_repro_gate
+  SCRIPT=$REPO_RUNNER
+  POSTURES= FACES=
+  expect DEFECT_REPRO_GATE 0 'REPRO_PASS_c n_ok=16 of 17' \
+    "REPRO_LADDER_${Q38T}-a_OK n_ok=67" 'RUNNER_SUMMARY ok=16 fail=0' "!REPRO_LADDER_${Q38T}-a: FAIL"
+else
+  echo "DEFECT_REPRO_GATE: FAIL -- the runner's ladder gate carries the count term $n_repro times"
   bad=$((bad + 1))
 fi
 

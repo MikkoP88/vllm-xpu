@@ -300,9 +300,11 @@ OPTIONAL_POSTURES=(
 )
 # The faces of a posture (D-35), the units VLLM_TEST_XPU_FACES names: the
 # output battery, the non-text lane and the config census ride boot a, the
-# guided-output lane boot c, the rate lanes boot b. The in-boot repeats ride
-# their faces.
-FACES_ALL=(battery nontext census guided bench)
+# guided-output lane boot c, the rate lanes boot b. The XP-09 repro ladder
+# (the D-35 plan .scratch/xp09_repro_plan.md) rides boot a behind the
+# battery, its warm passes on the battery's own cached blocks. The in-boot
+# repeats ride their faces.
+FACES_ALL=(battery nontext census guided bench repro)
 # The cache salt of the in-boot repeats.
 REPEAT_SALT=vllm-test-xpu-repeat-2
 # The kernel-log signatures of a GPU fault: a reset, a coredump, a wedge.
@@ -351,6 +353,9 @@ BATTERY_FIRST=
 BATTERY_REPEAT_N=0
 BATTERY_REPEAT_SAME=0
 BATTERY_REPEAT_FIRST=
+REPRO_N=0
+REPRO_N_OK=0
+REPRO_FIRST=-
 NONTEXT_N_OK=0
 NONTEXT_WHY=
 BENCH_N=0
@@ -599,8 +604,8 @@ BATTERY_THINKING_PROMPT=3
 # switch the template's thinking off except on the thinking face. The request
 # and the whole response are written under the stem; prints "ok" or the
 # reason the answer is not a real generation.
-battery_request() {  # battery_request <dir> <stem> <model> <kind> <face> <prompt> <seed> <sample> [<salt>]
-  local dir=$1 stem=$2 model=$3 kind=$4 face=$5 prompt=$6 seed=$7 sample=$8 salt=${9:-}
+battery_request() {  # battery_request <dir> <stem> <model> <kind> <face> <prompt> <seed> <sample> [<salt> [<lp>]]
+  local dir=$1 stem=$2 model=$3 kind=$4 face=$5 prompt=$6 seed=$7 sample=$8 salt=${9:-} lp=${10:-}
   local body code tokens text text_filter endpoint=$kind
   if [ "$kind" = chat ]; then
     endpoint=chat/completions
@@ -610,7 +615,13 @@ battery_request() {  # battery_request <dir> <stem> <model> <kind> <face> <promp
     case "$face" in
       greedy) body=$(jq -nc --arg m "$model" --arg p "$prompt" '{model: $m, messages: [{role: "user", content: $p}], max_tokens: 128, temperature: 0, chat_template_kwargs: {enable_thinking: false}}') ;;
       sampled) body=$(jq -nc --arg m "$model" --arg p "$prompt" --argjson s "$seed" --argjson r "$sample" '{model: $m, messages: [{role: "user", content: $p}], max_tokens: 128, seed: $s} + $r + {chat_template_kwargs: {enable_thinking: false}}') ;;
-      thinking) body=$(jq -nc --arg m "$model" --arg p "$prompt" '{model: $m, messages: [{role: "user", content: $p}], max_tokens: 512, temperature: 0, chat_template_kwargs: {enable_thinking: true}}') ;;
+      thinking) body=$(jq -nc --arg m "$model" --arg p "$prompt" '{model: $m, messages: [{role: "user", content: $p}], max_tokens: 512, temperature: 0, chat_template_kwargs: {enable_thinking: true}}')
+        # The XP-09 repro ladder's margin instrument: a pass's thinking
+        # requests carry the top-2 logprobs (a read-out at the tag -- the
+        # sampled tokens and the prefix-cache keys are unchanged). The
+        # argument is empty for every stock battery face, so the body is
+        # byte-identical wherever the ladder does not name it.
+        if [ -n "$lp" ]; then body=$(jq -c '. + {logprobs: true, top_logprobs: 2}' <<<"$body"); fi ;;
       *) echo "face_$face"; return 1 ;;
     esac
   else
@@ -727,6 +738,55 @@ answer_same() {  # answer_same <SHA256CONTENT> <SHA256CONTENT> <response name>
   local a b
   a=$(awk -v n="./$3" '$2 == n { print $1 }' "$1") b=$(awk -v n="./$3" '$2 == n { print $1 }' "$2")
   if [ -n "$a" ] && [ "$a" = "$b" ]; then echo 1; else echo 0; fi
+}
+
+# The XP-09 repro ladder (the D-35 plan .scratch/xp09_repro_plan.md): four
+# more passes of the battery's faces around the stock battery's own two,
+# every thinking request carrying the top-2 logprob margins. C and D run
+# under fresh cold salts (namespaces no earlier pass populated), E unsalted
+# (warm: the battery's own blocks), F under the stock repeat salt (warm:
+# the repeat's namespace) -- within a pass each face repopulates its
+# namespace's shared prefix exactly as the stock battery does, so the
+# cross-pass compares are the measurement: a fresh pass's stored blocks
+# against the stock passes' stored ones at the same request shape. The
+# divergence counts are DATA for the leg's analyzer, never this face's
+# gate: the face reddens only when a request fails. Sets REPRO_N,
+# REPRO_N_OK and REPRO_FIRST; each pass writes its own SHA256RESPONSES and
+# SHA256CONTENT.
+run_repro_ladder() {  # run_repro_ladder <adir> <model> <kind> <sample>
+  local adir=$1 model=$2 kind=$3 sample=$4 p salt dir i face prompt stem reason pok ptotal
+  local faces=(greedy sampled)
+  [ "$kind" = chat ] && faces+=(thinking)
+  REPRO_N=0 REPRO_N_OK=0 REPRO_FIRST=-
+  for p in c d e f; do
+    case $p in
+      c) salt=vllm-xpu-repro-c ;;
+      d) salt=vllm-xpu-repro-d ;;
+      e) salt= ;;
+      f) salt=$REPEAT_SALT ;;
+    esac
+    dir=$adir/repro_$p
+    mkdir -p "$dir"
+    pok=0 ptotal=0
+    for i in "${!BATTERY_PROMPTS[@]}"; do
+      for face in "${faces[@]}"; do
+        [ "$face" = thinking ] && [ "$i" -ne "$BATTERY_THINKING_PROMPT" ] && continue
+        prompt=${BATTERY_PROMPTS[$i]}
+        stem=$(printf 'prompt%02d_%s' "$i" "$face")
+        ptotal=$((ptotal + 1))
+        REPRO_N=$((REPRO_N + 1))
+        if reason=$(battery_request "$dir" "$stem" "$model" "$kind" "$face" "$prompt" $((1000 + i)) "$sample" "$salt" 1); then
+          REPRO_N_OK=$((REPRO_N_OK + 1))
+          pok=$((pok + 1))
+        elif [ "$REPRO_FIRST" = "-" ]; then
+          REPRO_FIRST="$p.$stem.$reason"
+        fi
+      done
+    done
+    (cd "$dir" && sha256sum ./*_response.json) > "$dir/SHA256RESPONSES" 2>/dev/null
+    content_hashes "$dir" "$kind"
+    echo "REPRO_PASS_$p n_ok=$pok of $ptotal"
+  done
 }
 
 # The synthetic video comes from upstream's own generator inside the image
@@ -1199,6 +1259,9 @@ preflight() {
     esac
   done
   [ "${#SELECTED_FACES[@]}" -gt 0 ] || refuse no_faces
+  # The repro ladder's warm passes ride the battery's own cached blocks,
+  # so the face refuses the leg without the battery face selected.
+  if has_face repro && ! has_face battery; then refuse repro_needs_battery; fi
   FACES="${SELECTED_FACES[*]}"
   echo "FACES $FACES"
   MODEL_OK=
@@ -1402,11 +1465,12 @@ run_posture() {  # run_posture <name>
     printf 'env:\n'
     for e in "${P_ENV[@]}"; do printf '%s\n' "$e"; done
   } > "$dir/posture.txt"
-  # The faces the selection made (D-35): boot a when any of its three faces is
+  # The faces the selection made (D-35): boot a when any of its four faces is
   # selected, boot c for guided, boot b for bench. The battery's in-boot
   # repeat rides the battery and reddens its gate on a difference; the
-  # non-text repeat rides the lane as a record, never a gate.
-  if has_face battery || has_face nontext || has_face census; then
+  # non-text repeat rides the lane as a record, never a gate; the repro
+  # ladder rides behind the battery, its divergence counts data.
+  if has_face battery || has_face nontext || has_face census || has_face repro; then
     boot_engine "$a" "$adir" "vllm-xpu-$a" || return 1
   fi
   if has_face battery; then
@@ -1423,6 +1487,16 @@ run_posture() {  # run_posture <name>
     fi
     stamp "$a battery done"
   fi
+  if has_face repro; then
+    stamp "$a repro start"
+    run_repro_ladder "$adir" "$P_MODEL" "$P_KIND" "$P_SAMPLE"
+    if [ "$REPRO_N" -gt 0 ] && [ "$REPRO_N_OK" -eq "$REPRO_N" ]; then
+      pass "REPRO_LADDER_$a" "n_ok=$REPRO_N_OK"
+    else
+      red "REPRO_LADDER_$a" "n_ok=$REPRO_N_OK of $REPRO_N first=$REPRO_FIRST"
+    fi
+    stamp "$a repro done"
+  fi
   if has_face nontext; then
     run_nontext "$adir/nontext" "$P_MODEL" "$P_DESCRIBE" "$P_TEMPLATE"
     if [ "$NONTEXT_N_OK" -eq 2 ] && [ -z "$NONTEXT_VERDICT" ]; then
@@ -1437,7 +1511,7 @@ run_posture() {  # run_posture <name>
   if has_face census; then
     census_posture "$a" "$CID" "$adir"
   fi
-  if has_face battery || has_face nontext || has_face census; then
+  if has_face battery || has_face nontext || has_face census || has_face repro; then
     stop_engine "$a" "$CID" "$adir" 0
   fi
   if has_face guided; then
@@ -1582,7 +1656,7 @@ main() {
   fi
   for name in "${SELECTED[@]}"; do
     if is_skipped "$name"; then
-      if has_face battery || has_face nontext || has_face census; then
+      if has_face battery || has_face nontext || has_face census || has_face repro; then
         red "OUTPUT_BATTERY_${name}-a" skipped_model_absent
       fi
       if has_face guided; then
