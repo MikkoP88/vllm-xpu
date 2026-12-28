@@ -183,6 +183,19 @@
 #                        census; c, guided; b, bench; a boot the selection
 #                        leaves empty is not made, and a skipped model reds
 #                        the selected faces alone (D-35, D-36).
+#   SEAT_ARMS           optional: a comma-separated subset of the seat
+#                        face's arms a1,a2,churn,a3,w1; default: all
+#                        five, in this order. The arms name the XP-10
+#                        seat census's probes (the D-35 plan
+#                        .scratch/xp09_seat_plan.md): a1/a2/a3 the
+#                        thinking probe under three fresh salts, churn
+#                        a different prompt's own 512-token thinking
+#                        generation between the colds, w1 the a1 salt
+#                        again (warm). A second boot selects a1 alone
+#                        for the cross-boot pair. A completion-kind
+#                        posture records the arms skipped -- the
+#                        thinking face is a chat-kind face alone; the
+#                        skip is a record, never a gate.
 #   PORT                 default 8000: the host port the fork engine
 #                        publishes; the reference engine uses the same.
 #   MODEL_ROOT           default /models: the host directory of the
@@ -265,6 +278,7 @@ RUNS=${VLLM_TEST_XPU_RUNS:-2}
 BENCH_TIMEOUT=${VLLM_TEST_XPU_BENCH_TIMEOUT:-1800}
 ENGINE_ENV=${VLLM_TEST_XPU_ENGINE_ENV:-}
 FACES=${VLLM_TEST_XPU_FACES:-battery,nontext,census,guided,bench}
+SEAT_ARMS=${VLLM_TEST_XPU_SEAT_ARMS:-a1,a2,churn,a3,w1}
 
 BASE_URL=http://127.0.0.1:${PORT}
 
@@ -310,9 +324,11 @@ OPTIONAL_POSTURES=(
 # output battery, the non-text lane and the config census ride boot a, the
 # guided-output lane boot c, the rate lanes boot b. The XP-09 repro ladder
 # (the D-35 plan .scratch/xp09_repro_plan.md) rides boot a behind the
-# battery, its warm passes on the battery's own cached blocks. The in-boot
+# battery, its warm passes on the battery's own cached blocks; the XP-10
+# seat arms (the D-35 plan .scratch/xp09_seat_plan.md) ride boot a
+# alone, every arm under its own salt, no battery owed. The in-boot
 # repeats ride their faces.
-FACES_ALL=(battery nontext census guided bench repro)
+FACES_ALL=(battery nontext census guided bench repro seat)
 # The cache salt of the in-boot repeats.
 REPEAT_SALT=vllm-test-xpu-repeat-2
 # The kernel-log signatures of a GPU fault: a reset, a coredump, a wedge.
@@ -815,6 +831,56 @@ run_repro_ladder() {  # run_repro_ladder <adir> <model> <kind> <sample>
   done
 }
 
+# The XP-10 seat arms (the D-35 plan .scratch/xp09_seat_plan.md): the
+# cross-pass logit perturbation's carrier census. A1/A2/A3 send the
+# battery's own thinking probe under three fresh salts (cold namespaces
+# no earlier request populated), the churn is a different prompt's own
+# 512-token thinking generation under its own fresh salt between the
+# colds (no logprobs: its bytes are engine state, never evidence), and
+# W1 sends the probe under the a1 salt again (warm, rides A1's blocks).
+# The probe arms carry the top-2 logprob margin instrument exactly as
+# the repro ladder's thinking requests do. The arms' logit deltas are
+# DATA for the leg's analyzer, never this face's gate: the face reddens
+# only when a request fails. Sets SEAT_N, SEAT_N_OK, SEAT_FIRST and
+# SEAT_SKIP; each arm writes its own SHA256RESPONSES and
+# SHA256CONTENT.
+run_seat_arms() {  # run_seat_arms <adir> <model> <kind> <sample>
+  local adir=$1 model=$2 kind=$3 sample=$4 arm salt lp i prompt stem reason
+  local arms_given
+  if [ "$kind" != chat ]; then
+    # The arms ride the thinking face, a chat-kind face alone: a
+    # completion-kind posture records the skip, never a red (the
+    # non-text repeat's own law -- a record, never a gate).
+    SEAT_N=0 SEAT_N_OK=0 SEAT_FIRST=- SEAT_SKIP=1
+    return 0
+  fi
+  SEAT_N=0 SEAT_N_OK=0 SEAT_FIRST=- SEAT_SKIP=0
+  IFS=, read -r -a arms_given <<<"$SEAT_ARMS"
+  for arm in "${arms_given[@]}"; do
+    case $arm in
+      a1|w1) i=$BATTERY_THINKING_PROMPT; salt=vllm-xpu-seat-a1; lp=1 ;;
+      a2) i=$BATTERY_THINKING_PROMPT; salt=vllm-xpu-seat-a2; lp=1 ;;
+      a3) i=$BATTERY_THINKING_PROMPT; salt=vllm-xpu-seat-a3; lp=1 ;;
+      churn) i=$(( ${#BATTERY_PROMPTS[@]} - 1 )); salt=vllm-xpu-seat-churn; lp= ;;
+      *) echo "seat_arm_$arm"; return 1 ;;
+    esac
+    prompt=${BATTERY_PROMPTS[$i]}
+    stem=$(printf 'prompt%02d_thinking' "$i")
+    dir=$adir/seat_$arm
+    mkdir -p "$dir"
+    SEAT_N=$((SEAT_N + 1))
+    if reason=$(battery_request "$dir" "$stem" "$model" "$kind" thinking "$prompt" $((1000 + i)) "$sample" "$salt" "$lp"); then
+      SEAT_N_OK=$((SEAT_N_OK + 1))
+      echo "SEAT_ARM_$arm n_ok=1 of 1"
+    else
+      [ "$SEAT_FIRST" = "-" ] && SEAT_FIRST="$arm.$stem.$reason"
+      echo "SEAT_ARM_$arm n_ok=0 of 1 reason=$reason"
+    fi
+    (cd "$dir" && sha256sum ./*_response.json) > "$dir/SHA256RESPONSES" 2>/dev/null
+    content_hashes "$dir" "$kind"
+  done
+}
+
 # The synthetic video comes from upstream's own generator inside the image
 # (RandomMultiModalDataset.generate_synthetic_video, the random-mm
 # dataset of the benchmark client): seeded, 16 frames of 128x128. The
@@ -1288,6 +1354,17 @@ preflight() {
   # The repro ladder's warm passes ride the battery's own cached blocks,
   # so the face refuses the leg without the battery face selected.
   if has_face repro && ! has_face battery; then refuse repro_needs_battery; fi
+  # The seat arms' names validate with the faces: a typo'd arm refuses
+  # the leg before any boot is paid (the seat face owes no battery; its
+  # cold arms ride fresh salts and its warm arm its own a1 blocks).
+  local seat_arm seat_arms_given
+  IFS=, read -r -a seat_arms_given <<<"$SEAT_ARMS"
+  for seat_arm in "${seat_arms_given[@]}"; do
+    case "$seat_arm" in
+      a1|a2|churn|a3|w1) ;;
+      *) refuse "unknown_seat_arm_${seat_arm:-empty}" ;;
+    esac
+  done
   FACES="${SELECTED_FACES[*]}"
   echo "FACES $FACES"
   MODEL_OK=
@@ -1496,7 +1573,7 @@ run_posture() {  # run_posture <name>
   # repeat rides the battery and reddens its gate on a difference; the
   # non-text repeat rides the lane as a record, never a gate; the repro
   # ladder rides behind the battery, its divergence counts data.
-  if has_face battery || has_face nontext || has_face census || has_face repro; then
+  if has_face battery || has_face nontext || has_face census || has_face repro || has_face seat; then
     boot_engine "$a" "$adir" "vllm-xpu-$a" || return 1
   fi
   if has_face battery; then
@@ -1523,6 +1600,18 @@ run_posture() {  # run_posture <name>
     fi
     stamp "$a repro done"
   fi
+  if has_face seat; then
+    stamp "$a seat start"
+    run_seat_arms "$adir" "$P_MODEL" "$P_KIND" "$P_SAMPLE"
+    if [ "${SEAT_SKIP:-0}" = 1 ]; then
+      echo "SEAT_ARMS_$a skip kind=$P_KIND (no thinking face)"
+    elif [ "$SEAT_N" -gt 0 ] && [ "$SEAT_N_OK" -eq "$SEAT_N" ]; then
+      pass "SEAT_ARMS_$a" "n_ok=$SEAT_N_OK"
+    else
+      red "SEAT_ARMS_$a" "n_ok=$SEAT_N_OK of $SEAT_N first=$SEAT_FIRST"
+    fi
+    stamp "$a seat done"
+  fi
   if has_face nontext; then
     run_nontext "$adir/nontext" "$P_MODEL" "$P_DESCRIBE" "$P_TEMPLATE"
     if [ "$NONTEXT_N_OK" -eq 2 ] && [ -z "$NONTEXT_VERDICT" ]; then
@@ -1537,7 +1626,7 @@ run_posture() {  # run_posture <name>
   if has_face census; then
     census_posture "$a" "$CID" "$adir"
   fi
-  if has_face battery || has_face nontext || has_face census || has_face repro; then
+  if has_face battery || has_face nontext || has_face census || has_face repro || has_face seat; then
     stop_engine "$a" "$CID" "$adir" 0
   fi
   if has_face guided; then
@@ -1682,7 +1771,7 @@ main() {
   fi
   for name in "${SELECTED[@]}"; do
     if is_skipped "$name"; then
-      if has_face battery || has_face nontext || has_face census || has_face repro; then
+      if has_face battery || has_face nontext || has_face census || has_face repro || has_face seat; then
         red "OUTPUT_BATTERY_${name}-a" skipped_model_absent
       fi
       if has_face guided; then

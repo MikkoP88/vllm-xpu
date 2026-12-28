@@ -227,6 +227,23 @@
 #                      alone, the battery's own gate green
 #   DEFECT_REPRO_GATE  a runner that passes the ladder's gate on a refused
 #                      request stays green (seen)
+#   POS_SEAT_GREEN     FACES=seat boots a alone and sends the XP-10
+#                      arms: the five arms' verdict lines, the
+#                      completion postures' skip record, no battery
+#                      asked and no boot b or c left: the exact bytes
+#   POS_SEAT_FILES    the arms' files: every arm's response and
+#                      hashes, the a1/a2/a3/churn salts (w1 the a1
+#                      salt again), the margin instrument on the four
+#                      probe arms alone, the completion postures no
+#                      seat directory at all
+#   NEG_SEAT_REQUEST   a refused seat arm reddens the seat's gate
+#                      alone, the four other arms green
+#   DEFECT_SEAT_GATE   a runner that passes the seat's gate on a
+#                      refused arm stays green (seen)
+#   POS_SEAT_ARMS_SELECT VLLM_TEST_XPU_SEAT_ARMS=a1 sends the one arm
+#                      alone: the boot-2 cross-boot form
+#   NEG_SEAT_UNKNOWN_ARM a seat arm outside the five: refused
+#   NEG_SEAT_ARM_EMPTY an empty arm between the commas: refused
 #   NEG_KERNEL_RINGS   a leg that is not clean keeps its whole kernel rings
 # Exit 0 = every arm as expected; exit 1 = an arm deviated. The output of
 # a green run is deterministic, so two runs are compared byte for byte
@@ -618,6 +635,11 @@ case "$url" in
     # gate is what the NEG_REPRO_REQUEST arm proves real)
     elif [[ "$body" == *'"cache_salt":"vllm-xpu-repro-c"'* ]] && [[ "$body" == *'"enable_thinking":true'* ]] && knob repro_fail; then
       code=500; body='{"error":{"message":"the stub engine refused the ladder request","type":"InternalServerError","param":null,"code":500}}'
+    # the XP-10 seat arms' a2 probe: the knob refuses it alone (the four
+    # other arms stay green -- the seat's gate is what NEG_SEAT_REQUEST
+    # proves real)
+    elif [[ "$body" == *'"cache_salt":"vllm-xpu-seat-a2"'* ]] && [[ "$body" == *'"enable_thinking":true'* ]] && knob seat_fail; then
+      code=500; body='{"error":{"message":"the stub engine refused the seat request","type":"InternalServerError","param":null,"code":500}}'
     elif [[ "$body" == *'"seed"'* ]]; then
       if knob sampled_fail; then code=400; body='{"error":{"message":"seed is not supported on this engine","type":"BadRequestError","param":"seed","code":400}}'
       else body='{"choices":[{"message":{"content":"2, 3, 5 done.","reasoning_content":""}}],"usage":{"completion_tokens":8}}'; fi
@@ -1790,6 +1812,160 @@ else
   echo "DEFECT_REPRO_GATE: FAIL -- the runner's ladder gate carries the count term $n_repro times"
   bad=$((bad + 1))
 fi
+
+echo "== POS_SEAT_GREEN: FACES=seat boots a, sends the five arms, no battery owed"
+# The XP-10 seat census's arms (.scratch/xp09_seat_plan.md): the expected
+# stream is faces_expected's boot-a reduce with the seat lines inserted
+# after each posture's boot -- the chat postures' five arm lines and their
+# gate, the completion postures' skip record (the thinking face is a
+# chat-kind face alone; a record, never a gate) -- and the summary
+# recounted over the seat's own _OK lines, the repro arm's own law
+mk_state reference-model
+FACES=seat run seat_green
+seat_expected=$(faces_expected 'QUIESCE_.*-a_OK|BOOT_.*-a_OK|STOP_.*-a_OK' seat \
+  | sed '$d' \
+  | awk -v g1="$GMP" -v g2="$GMT" '
+      /^BOOT_.+-a_OK/ {
+        name = $1; sub(/^BOOT_/, "", name); sub(/-a_OK$/, "", name)
+        print
+        if (name == g1 || name == g2) {
+          printf "SEAT_ARMS_%s-a skip kind=completion (no thinking face)\n", name
+        } else {
+          print "SEAT_ARM_a1 n_ok=1 of 1"
+          print "SEAT_ARM_a2 n_ok=1 of 1"
+          print "SEAT_ARM_churn n_ok=1 of 1"
+          print "SEAT_ARM_a3 n_ok=1 of 1"
+          print "SEAT_ARM_w1 n_ok=1 of 1"
+          printf "SEAT_ARMS_%s-a_OK n_ok=5\n", name
+        }
+        next
+      }
+      { print }
+    ' \
+  | awk '{ lines[++c] = $0; if ($0 ~ /_OK( |$)/) okc++ } END { for (i = 1; i <= c; i++) print lines[i]; printf "RUNNER_SUMMARY ok=%d fail=0\n", okc }')
+expect_exact POS_SEAT_GREEN 0 "$seat_expected"
+if [ ! -e "$LEG/$Q4T/a/battery" ] && [ ! -e "$LEG/$Q4T/a/repro_c" ] && [ ! -e "$LEG/$Q4T/a/nontext" ] && faces_dirs_absent b c; then
+  echo "POS_SEAT_GREEN_DIRS: _OK"
+  ok=$((ok + 1))
+else
+  echo "POS_SEAT_GREEN_DIRS: FAIL -- the seat face asked a battery or left a boot"
+  bad=$((bad + 1))
+fi
+
+echo "== POS_SEAT_FILES: the arms' files, their salts, the margin instrument on the probe arms alone"
+# over the POS_SEAT_GREEN leg, still on disk: every chat posture's five
+# arms under their own directories, each arm's request under its own salt
+# (a1 and w1 share the a1 salt -- the warm arm rides the cold arm's
+# blocks), the churn the last battery prompt's thinking stem (a 512-token
+# generation whose bytes are engine state, never evidence, so its request
+# carries no logprobs), the margin instrument on the four probe arms
+# alone -- and the completion postures no seat directory at all
+seat_n() {  # seat_n <label> <want> <count>
+  if [ "$3" -ne "$2" ]; then
+    echo "POS_SEAT_FILES: FAIL -- $1: $3, expected $2"
+    seat_ok=0
+  fi
+}
+seat_ok=1
+for name in $Q38P $Q38T $Q4P $Q4T; do
+  for arm in a1 a2 churn a3 w1; do
+    seat_n "$name seat_$arm responses" 1 "$(find "$LEG/$name/a/seat_$arm" -maxdepth 1 -name '*_response.json' 2>/dev/null | wc -l)"
+    seat_n "$name seat_$arm content hashes" 1 "$(wc -l <"$LEG/$name/a/seat_$arm/SHA256CONTENT" 2>/dev/null || echo 0)"
+    seat_n "$name seat_$arm response hashes" 1 "$(wc -l <"$LEG/$name/a/seat_$arm/SHA256RESPONSES" 2>/dev/null || echo 0)"
+  done
+  seat_n "$name a1 arm under the a1 salt" 1 "$(grep -l -F -- '"cache_salt":"vllm-xpu-seat-a1"' "$LEG/$name/a/seat_a1/"*_request.json 2>/dev/null | wc -l)"
+  seat_n "$name a2 arm under the a2 salt" 1 "$(grep -l -F -- '"cache_salt":"vllm-xpu-seat-a2"' "$LEG/$name/a/seat_a2/"*_request.json 2>/dev/null | wc -l)"
+  seat_n "$name a3 arm under the a3 salt" 1 "$(grep -l -F -- '"cache_salt":"vllm-xpu-seat-a3"' "$LEG/$name/a/seat_a3/"*_request.json 2>/dev/null | wc -l)"
+  seat_n "$name churn arm under the churn salt" 1 "$(grep -l -F -- '"cache_salt":"vllm-xpu-seat-churn"' "$LEG/$name/a/seat_churn/"*_request.json 2>/dev/null | wc -l)"
+  seat_n "$name w1 arm under the a1 salt again" 1 "$(grep -l -F -- '"cache_salt":"vllm-xpu-seat-a1"' "$LEG/$name/a/seat_w1/"*_request.json 2>/dev/null | wc -l)"
+  seat_n "$name probe arms' requests carrying logprobs" 4 "$(grep -l -F -- '"logprobs"' "$LEG/$name/a/seat_a1/"*_request.json "$LEG/$name/a/seat_a2/"*_request.json "$LEG/$name/a/seat_a3/"*_request.json "$LEG/$name/a/seat_w1/"*_request.json 2>/dev/null | wc -l)"
+  seat_n "$name probe arms' requests carrying top_logprobs" 4 "$(grep -l -F -- '"top_logprobs":2' "$LEG/$name/a/seat_a1/"*_request.json "$LEG/$name/a/seat_a2/"*_request.json "$LEG/$name/a/seat_a3/"*_request.json "$LEG/$name/a/seat_w1/"*_request.json 2>/dev/null | wc -l)"
+  seat_n "$name probe arms' stems the thinking probe's alone" 4 "$(find "$LEG/$name/a" -maxdepth 2 -path '*/seat_*/prompt03_thinking_request.json' 2>/dev/null | wc -l)"
+  seat_n "$name churn request carrying logprobs" 0 "$(grep -l -F -- '"logprobs"' "$LEG/$name/a/seat_churn/"*_request.json 2>/dev/null | wc -l)"
+  seat_n "$name churn stem the last battery prompt's" 1 "$(find "$LEG/$name/a/seat_churn" -maxdepth 1 -name 'prompt07_thinking_request.json' 2>/dev/null | wc -l)"
+done
+for name in $GMP $GMT; do
+  for arm in a1 a2 churn a3 w1; do
+    seat_n "$name completion posture keeps no seat_$arm" 0 "$([ -e "$LEG/$name/a/seat_$arm" ] && echo 1 || echo 0)"
+  done
+done
+if [ "$seat_ok" = 1 ]; then
+  echo "POS_SEAT_FILES: _OK"
+  ok=$((ok + 1))
+else
+  bad=$((bad + 1))
+fi
+
+echo "== NEG_SEAT_REQUEST: a refused seat arm reddens the seat's gate alone"
+mk_state reference-model
+POSTURES=$Q38T
+FACES=seat
+echo "$Q38T-a" >"$ST/seat_fail"
+run seat_request
+POSTURES= FACES=
+expect NEG_SEAT_REQUEST 1 'SEAT_ARM_a1 n_ok=1 of 1' \
+  'SEAT_ARM_a2 n_ok=0 of 1 reason=http_500' \
+  'SEAT_ARM_churn n_ok=1 of 1' 'SEAT_ARM_a3 n_ok=1 of 1' 'SEAT_ARM_w1 n_ok=1 of 1' \
+  "SEAT_ARMS_${Q38T}-a: FAIL n_ok=4 of 5 first=a2.prompt03_thinking.http_500" \
+  'RUNNER_SUMMARY ok=14 fail=1' "!SEAT_ARMS_${Q38T}-a_OK"
+
+echo "== DEFECT_SEAT_GATE: a runner that passes the seat's gate on a refused arm is seen"
+# The copy drops the refused-count term from the seat's gate (the term must
+# be in the repository's runner exactly once, or the proof is about other
+# bytes); under the same refused arm the copy stays green, its pass line
+# still naming the short count -- the gate is what the repository's runner has
+n_seat=$(grep -c -F '[ "$SEAT_N_OK" -eq "$SEAT_N" ]' "$REPO_RUNNER")
+# shellcheck disable=SC2016
+sed 's/ && \[ "\$SEAT_N_OK" -eq "\$SEAT_N" \]//' "$REPO_RUNNER" >"$WORK/no_seat_gate.sh"
+if [ "$n_seat" -eq 1 ] && ! cmp -s "$REPO_RUNNER" "$WORK/no_seat_gate.sh"; then
+  mk_state reference-model
+  POSTURES=$Q38T
+  FACES=seat
+  echo "$Q38T-a" >"$ST/seat_fail"
+  SCRIPT="$WORK/no_seat_gate.sh"
+  run no_seat_gate
+  SCRIPT=$REPO_RUNNER
+  POSTURES= FACES=
+  expect DEFECT_SEAT_GATE 0 'SEAT_ARM_a2 n_ok=0 of 1 reason=http_500' \
+    "SEAT_ARMS_${Q38T}-a_OK n_ok=4" 'RUNNER_SUMMARY ok=15 fail=0' "!SEAT_ARMS_${Q38T}-a: FAIL"
+else
+  echo "DEFECT_SEAT_GATE: FAIL -- the runner's seat gate carries the count term $n_seat times"
+  bad=$((bad + 1))
+fi
+
+echo "== POS_SEAT_ARMS_SELECT: VLLM_TEST_XPU_SEAT_ARMS=a1 sends the one arm alone"
+mk_state reference-model
+POSTURES=$Q38T
+# the standalone assignment, the POS_ENGINE_ENV law: an array assignment in
+# a command prefix binds as a temporary scalar with literal parens (proven
+# on bash 5.2.37 + 5.1.16), so the runner never sees the override
+EXTRA_ENV=(VLLM_TEST_XPU_SEAT_ARMS=a1)
+FACES=seat run seat_arms_select
+EXTRA_ENV=() POSTURES= FACES=
+expect POS_SEAT_ARMS_SELECT 0 'SEAT_ARM_a1 n_ok=1 of 1' \
+  '!SEAT_ARM_a2' '!SEAT_ARM_churn' '!SEAT_ARM_a3' '!SEAT_ARM_w1' \
+  "SEAT_ARMS_${Q38T}-a_OK n_ok=1" 'RUNNER_SUMMARY ok=15 fail=0'
+if [ -d "$LEG/$Q38T/a/seat_a1" ] && [ ! -e "$LEG/$Q38T/a/seat_a2" ] && [ ! -e "$LEG/$Q38T/a/seat_churn" ] && [ ! -e "$LEG/$Q38T/a/seat_a3" ] && [ ! -e "$LEG/$Q38T/a/seat_w1" ]; then
+  echo "POS_SEAT_ARMS_SELECT_DIRS: _OK"
+  ok=$((ok + 1))
+else
+  echo "POS_SEAT_ARMS_SELECT_DIRS: FAIL -- the selected arm left another arm's directory"
+  bad=$((bad + 1))
+fi
+
+echo "== NEG_SEAT_UNKNOWN_ARM: a seat arm outside the five"
+mk_state reference-model
+EXTRA_ENV=(VLLM_TEST_XPU_SEAT_ARMS=a1,typo)
+FACES=seat run seat_unknown_arm
+EXTRA_ENV=()
+expect NEG_SEAT_UNKNOWN_ARM 3 'PREFLIGHT: FAIL unknown_seat_arm_typo' 'RUNNER_SUMMARY ok=4 fail=1' '!PREFLIGHT_OK' '@reference_up' "@!container.$Q38P-a" '!FACES '
+
+echo "== NEG_SEAT_ARM_EMPTY: an empty arm between the commas"
+mk_state reference-model
+EXTRA_ENV=(VLLM_TEST_XPU_SEAT_ARMS=a1,,a3)
+FACES=seat run seat_arm_empty
+EXTRA_ENV=()
+expect NEG_SEAT_ARM_EMPTY 3 'PREFLIGHT: FAIL unknown_seat_arm_empty' 'RUNNER_SUMMARY ok=4 fail=1' '!PREFLIGHT_OK' '@reference_up' '!FACES '
 
 echo "== NEG_KERNEL_RINGS: a leg that is not clean keeps its whole kernel rings"
 mk_state reference-model
