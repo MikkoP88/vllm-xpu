@@ -128,3 +128,11 @@ csrc/flash_attn/flash_api.cpp
 results/2026-12-26-xp09-flash-capture/m8flash/.../a
 results/2026-12-26-xp09-onlegs/launch3-fix2/mx8kv-fix2/.../a
 results/2026-12-26-xp09-flash-capture/flash_report.md
+# The head-f32 plan's evidence-base section cites the host-side re-mine
+# script by its untracked scratch path (D-36: authored host-side from
+# the frozen repro bank's own response JSONs BEFORE any rig time, never
+# shipped, never tracked -- the plan's own declaration). Banked
+# instrument bytes (probe-src, as-run md5-pinned in the bank's VERDICT),
+# never edited to satisfy a gate; the re-mine's inputs are the repro
+# bank's banked JSONs, cited beside it.
+.scratch/xp09_seat_margin_raw.py

@@ -1,0 +1,1 @@
+11ecb689cd5d7087670171af835ceb32c33c673a7c3c8dbb429533434ef87115  /root/vllm-xpu-ia-full/tools/vllm-xpu/run_battery.sh

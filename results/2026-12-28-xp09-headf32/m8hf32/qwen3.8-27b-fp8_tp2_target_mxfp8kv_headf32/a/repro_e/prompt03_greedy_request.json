@@ -1,0 +1,1 @@
+{"model":"/models/qwen3.8-27b-fp8","messages":[{"role":"user","content":"What is 17 multiplied by 23? Answer with the number only."}],"max_tokens":128,"temperature":0,"chat_template_kwargs":{"enable_thinking":false}}
