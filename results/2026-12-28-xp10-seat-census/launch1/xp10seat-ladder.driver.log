@@ -1,0 +1,6 @@
+LADDER start 2026-12-28T07:21:12Z image=vllm-xpu:v0.36.0-106a6bd8 (the stock image, no layer, no hook; the f32 head rides the posture args)
+LADDER leg seat5 rc=0 end=07:28:35Z
+LADDER leg seat1 rc=127 end=07:28:35Z
+SEAT analyze XP10_SEAT_VERDICT: NO-REPORT (analyze rc=1)
+LADDER summary legs=2 report_failures=2
+LADDER end 2026-12-28T07:28:35Z

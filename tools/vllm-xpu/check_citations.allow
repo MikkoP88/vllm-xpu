@@ -136,3 +136,14 @@ results/2026-12-26-xp09-flash-capture/flash_report.md
 # never edited to satisfy a gate; the re-mine's inputs are the repro
 # bank's banked JSONs, cited beside it.
 .scratch/xp09_seat_margin_raw.py
+# The seat-census plan (banked byte-true at
+# results/2026-12-28-xp10-seat-census/probe-src/xp09_seat_plan.md)
+# cites the census's host-side authoring bases by their untracked
+# scratch paths (D-36: the plan authored host-side from the frozen xp09
+# banks' own records and analyzers BEFORE any rig time, never shipped,
+# never tracked -- the plan's own declaration). Banked instrument
+# bytes, never edited to satisfy a gate; the seat analyzer derives
+# from the same banked walk forms, cited beside them.
+.scratch/xp09_seat_census1_record.md
+.scratch/xp09_seat_census2.py
+.scratch/xp09_seat_census1.py

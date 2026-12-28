@@ -1,0 +1,8 @@
+Traceback (most recent call last):
+  File "/opt/xp10_seat_analyze.py", line 235, in <module>
+    sys.exit(main())
+             ~~~~^^
+  File "/opt/xp10_seat_analyze.py", line 119, in main
+    posts = [d for d in sorted(os.listdir(os.path.join(root, leg)))
+                               ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '/work/seat1'

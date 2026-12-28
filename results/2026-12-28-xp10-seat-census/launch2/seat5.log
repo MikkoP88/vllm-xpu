@@ -1,0 +1,21 @@
+BENCH_CLIENT_OK
+NONTEXT_ASSETS_OK
+GPU_COUNT_OK n=2
+NO_REFERENCE_OK port=free
+FACES seat
+MODEL_qwen3.8-27b-fp8_OK
+PREFLIGHT_OK
+QUIESCE_qwen3.8-27b-fp8_tp2_target_mxfp8kv_headf32-a_OK
+BOOT_qwen3.8-27b-fp8_tp2_target_mxfp8kv_headf32-a_OK
+SEAT_ARM_a1 n_ok=1 of 1
+SEAT_ARM_a2 n_ok=1 of 1
+SEAT_ARM_churn n_ok=1 of 1
+SEAT_ARM_a3 n_ok=1 of 1
+SEAT_ARM_w1 n_ok=1 of 1
+SEAT_ARMS_qwen3.8-27b-fp8_tp2_target_mxfp8kv_headf32-a_OK n_ok=5
+STOP_qwen3.8-27b-fp8_tp2_target_mxfp8kv_headf32-a_OK
+KERNEL_EVENTS_OK window=0 before=32 after=32 start=1968219635458 end=1968565607952 reboot=0
+KERNEL_RINGS dropped reason=clean
+QUIESCE_CLOSE_OK
+CHAIN_STOPPED_OK device=free
+RUNNER_SUMMARY ok=13 fail=0

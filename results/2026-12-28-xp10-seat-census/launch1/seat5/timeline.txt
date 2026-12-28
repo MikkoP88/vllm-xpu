@@ -1,0 +1,7 @@
+2026-12-28T07:21:45Z preflight done
+2026-12-28T07:22:48Z qwen3.8-27b-fp8_tp2_target_mxfp8kv_headf32-a docker_run
+2026-12-28T07:26:51Z qwen3.8-27b-fp8_tp2_target_mxfp8kv_headf32-a booted
+2026-12-28T07:26:51Z qwen3.8-27b-fp8_tp2_target_mxfp8kv_headf32-a seat start
+2026-12-28T07:27:22Z qwen3.8-27b-fp8_tp2_target_mxfp8kv_headf32-a seat done
+2026-12-28T07:27:32Z qwen3.8-27b-fp8_tp2_target_mxfp8kv_headf32-a stopped
+2026-12-28T07:28:35Z chain stop
