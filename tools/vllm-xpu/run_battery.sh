@@ -291,12 +291,20 @@ POSTURE_TABLE=(
 # the lane's dedicated MX attention backend carries
 # (mxfp_kv_dtype.py); named at leg time through
 # VLLM_TEST_XPU_POSTURES, never in the default battery.
+# The two head-f32 measurement postures of the XP-09 seat census
+# (.scratch/xp09_headf32_plan.md): the same two MX-KV rows with
+# upstream's f32-head knob (PR 107a03ba63) appended -- the census
+# proved the logits' 0.125 grid enters at the bf16 lm_head GEMM
+# output alone, and the f32 head removes it at its only seat;
+# measurement arms, never certified lanes.
 OPTIONAL_POSTURES=(
   gemma-4-31b-it_tp2_published
   qwen3.8-27b_tp2_mxfp8_online
   qwen3.8-27b_tp2_mxfp4_online
   qwen3.8-27b-fp8_tp2_target_mxfp8kv
   qwen3.8-27b-fp8_tp2_target_mxfp4kv
+  qwen3.8-27b-fp8_tp2_target_mxfp8kv_headf32
+  qwen3.8-27b-fp8_tp2_target_mxfp4kv_headf32
 )
 # The faces of a posture (D-35), the units VLLM_TEST_XPU_FACES names: the
 # output battery, the non-text lane and the config census ride boot a, the
@@ -539,6 +547,24 @@ posture_spec() {
     qwen3.8-27b-fp8_tp2_target_mxfp4kv)
       P_MODEL=$MODEL_MOUNT/qwen3.8-27b-fp8 P_KIND=chat P_EAGER=False P_KV=mxfp4 P_SPEC=mtp:3 P_SAMPLE='{"temperature":0.7,"top_p":0.80,"top_k":20,"presence_penalty":1.5}'
       P_ARGS=(--tensor-parallel-size 2 --enable-auto-tool-choice --tool-call-parser qwen3_coder --reasoning-parser qwen3 --mm-encoder-tp-mode data --max-model-len auto --max-num-seqs 64 --kv-cache-dtype mxfp4 --speculative-config '{"method":"mtp","num_speculative_tokens":3}')
+      P_ENV=(VLLM_USE_RUST_FRONTEND=1)
+      ;;
+    qwen3.8-27b-fp8_tp2_target_mxfp8kv_headf32)
+      # The XP-09 head-f32 measurement arm (.scratch/xp09_headf32_plan.md):
+      # the stock mxfp8kv row byte-for-byte plus upstream's f32-head knob
+      # (PR 107a03ba63, RFC #48305 3.6) -- the census-proven logits grid
+      # (bf16 GEMM out, step 0.125 at [16,32)) removed at its only seat.
+      # A measurement posture, never a certified lane (law 13).
+      P_MODEL=$MODEL_MOUNT/qwen3.8-27b-fp8 P_KIND=chat P_EAGER=False P_KV=mxfp8 P_SPEC=mtp:3 P_SAMPLE='{"temperature":0.7,"top_p":0.80,"top_k":20,"presence_penalty":1.5}'
+      P_ARGS=(--tensor-parallel-size 2 --enable-auto-tool-choice --tool-call-parser qwen3_coder --reasoning-parser qwen3 --mm-encoder-tp-mode data --max-model-len auto --max-num-seqs 64 --kv-cache-dtype mxfp8 --speculative-config '{"method":"mtp","num_speculative_tokens":3}' --hf-overrides '{"head_dtype": "float32"}')
+      P_ENV=(VLLM_USE_RUST_FRONTEND=1)
+      ;;
+    qwen3.8-27b-fp8_tp2_target_mxfp4kv_headf32)
+      # The control arm of the same plan: the stock mxfp4kv row plus the
+      # f32 head -- the stock exact ties (same-cell collapse) should open
+      # into small continuous gaps; the lane should stay byte-stable.
+      P_MODEL=$MODEL_MOUNT/qwen3.8-27b-fp8 P_KIND=chat P_EAGER=False P_KV=mxfp4 P_SPEC=mtp:3 P_SAMPLE='{"temperature":0.7,"top_p":0.80,"top_k":20,"presence_penalty":1.5}'
+      P_ARGS=(--tensor-parallel-size 2 --enable-auto-tool-choice --tool-call-parser qwen3_coder --reasoning-parser qwen3 --mm-encoder-tp-mode data --max-model-len auto --max-num-seqs 64 --kv-cache-dtype mxfp4 --speculative-config '{"method":"mtp","num_speculative_tokens":3}' --hf-overrides '{"head_dtype": "float32"}')
       P_ENV=(VLLM_USE_RUST_FRONTEND=1)
       ;;
     *) return 1 ;;

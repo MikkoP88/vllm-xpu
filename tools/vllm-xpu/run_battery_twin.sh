@@ -65,6 +65,11 @@
 #                      battery,census,bench: the FP8 checkpoint at the mxfp8
 #                      and mxfp4 KV dtypes, the target shape with the KV axis
 #                      alone, the census reading the dtype the engine reports
+#   POS_HEADF32       the two head-f32 measurement postures of the XP-09 seat
+#                      census, the same MX-KV rows with upstream's f32-head
+#                      knob: the knob present on both measurement rows and,
+#                      in POS_MXKV's absent census, absent from the stock
+#                      rows -- the drift-catch both ways
 #   POS_CONTROL_LOOP   a base gemma posture's text-only control answers a
 #                      loop: recorded, the lane green
 #   POS_KERNEL_REBOOT_CLEAN a reboot into a clean ring: a green window with
@@ -743,6 +748,12 @@ mk_state() {  # a fresh state: the reference engine up, the canned log of every 
     # the boot-a census reads
     canned_log "qwen3.8-27b-fp8_tp2_target_mxfp8kv-$b" "/models/qwen3.8-27b-fp8" False PIECEWISE mxfp8 mtp
     canned_log "qwen3.8-27b-fp8_tp2_target_mxfp4kv-$b" "/models/qwen3.8-27b-fp8" False PIECEWISE mxfp4 mtp
+    # the XP-09 seat-census measurement rows: the engine's config line
+    # carries no head field, so the stub is the stock MX-KV form -- the
+    # override's proof is the leg's own data (the grid census), never a
+    # boot-time census line
+    canned_log "qwen3.8-27b-fp8_tp2_target_mxfp8kv_headf32-$b" "/models/qwen3.8-27b-fp8" False PIECEWISE mxfp8 mtp
+    canned_log "qwen3.8-27b-fp8_tp2_target_mxfp4kv_headf32-$b" "/models/qwen3.8-27b-fp8" False PIECEWISE mxfp4 mtp
   done
 }
 
@@ -865,6 +876,8 @@ Q38M8=qwen3.8-27b_tp2_mxfp8_online
 Q38M4=qwen3.8-27b_tp2_mxfp4_online
 Q38KV8=qwen3.8-27b-fp8_tp2_target_mxfp8kv
 Q38KV4=qwen3.8-27b-fp8_tp2_target_mxfp4kv
+Q38KV8H=qwen3.8-27b-fp8_tp2_target_mxfp8kv_headf32
+Q38KV4H=qwen3.8-27b-fp8_tp2_target_mxfp4kv_headf32
 NONE=NONE
 PIECEWISE=PIECEWISE
 # the defect copies derive from the bytes under test, --script's included
@@ -2630,7 +2643,10 @@ mxkv_posture_args() {  # mxkv_posture_args <posture> <dtype>: the posture's reco
     '--speculative-config {"method":"mtp","num_speculative_tokens":3}'; do
     case "$args" in *"$want"*) ;; *) echo "POS_MXKV_FILES: FAIL -- $name is served without: $want"; mxkv_ok=0 ;; esac
   done
-  for absent in --enforce-eager --trust-remote-code --chat-template --quantization --linear-backend; do
+  # the drift-catch the seat census owes the stock rows: the f32-head knob
+  # belongs to the _headf32 postures alone; a stock row that ever carries
+  # it would change the certified lanes' serving bytes
+  for absent in --enforce-eager --trust-remote-code --chat-template --quantization --linear-backend --hf-overrides; do
     if grep -qxF -- "$absent" "$LEG/$name/posture.txt" 2>/dev/null; then
       echo "POS_MXKV_FILES: FAIL -- $name is served with: $absent"
       mxkv_ok=0
@@ -2654,6 +2670,86 @@ mxkv_posture_args "$Q38KV8" mxfp8
 mxkv_posture_args "$Q38KV4" mxfp4
 if [ "$mxkv_ok" = 1 ]; then
   echo "POS_MXKV_FILES: _OK"
+  ok=$((ok + 1))
+else
+  bad=$((bad + 1))
+fi
+
+echo "== POS_HEADF32: the two head-f32 measurement postures, named through VLLM_TEST_XPU_POSTURES"
+# The XP-09 seat census's arms (.scratch/xp09_headf32_plan.md): the two
+# MX-KV rows with upstream's f32-head knob (PR 107a03ba63) appended. The
+# same on-leg face set as POS_MXKV over the same stub shape -- the
+# engine's config line carries no head field, so the override's real-leg
+# proof is the data itself (the grid census over the responses), never a
+# boot-time census line. The args census pins the knob present on BOTH
+# measurement rows; the stock arm above pins it absent from the stock
+# rows -- the drift-catch both ways.
+mk_state reference-model
+POSTURES="$Q38KV8H $Q38KV4H"
+FACES=battery,census,bench
+run headf32
+HEADF32_EXPECTED=$(cat <<EOF
+BENCH_CLIENT_OK
+NONTEXT_ASSETS_OK
+GPU_COUNT_OK n=2
+REFERENCE_IDENTITY_OK
+FACES battery census bench
+MODEL_qwen3.8-27b-fp8_OK
+PREFLIGHT_OK
+REFERENCE_STOP_OK
+$(mxkv_segment "$Q38KV8H" mxfp8)
+$(mxkv_segment "$Q38KV4H" mxfp4)
+KERNEL_EVENTS_OK window=0 before=0 after=0 start=1000000 end=1000000 reboot=0
+KERNEL_RINGS dropped reason=clean
+QUIESCE_CLOSE_OK
+REFERENCE_RESTORED_OK
+REFERENCE_GENERATION_OK n_ok=1
+RUNNER_SUMMARY ok=29 fail=0
+EOF
+)
+expect_exact POS_HEADF32 0 "$HEADF32_EXPECTED"
+headf32_ok=1
+headf32_posture_args() {  # headf32_posture_args <posture> <dtype>: the measurement row's arguments
+  local name=$1 dtype=$2 args
+  args=$(sed -n '/^args:$/,/^env:$/p' "$LEG/$name/posture.txt" | tr '\n' ' ')
+  # The model name is the posture file's own header line -- the runner
+  # prints model= there (run_battery.sh's posture write); the MX
+  # postures' serve arguments carry no --model, so the want reads the
+  # whole file, never the args slice alone.
+  if ! grep -qxF -- 'model=/models/qwen3.8-27b-fp8' "$LEG/$name/posture.txt" 2>/dev/null; then
+    echo "POS_HEADF32_FILES: FAIL -- $name is served without: model=/models/qwen3.8-27b-fp8"
+    headf32_ok=0
+  fi
+  for want in '--tensor-parallel-size 2 --enable-auto-tool-choice --tool-call-parser qwen3_coder --reasoning-parser qwen3' \
+    "--mm-encoder-tp-mode data --max-model-len auto --max-num-seqs 64 --kv-cache-dtype $dtype" \
+    '--speculative-config {"method":"mtp","num_speculative_tokens":3}' \
+    '--hf-overrides {"head_dtype": "float32"}'; do
+    case "$args" in *"$want"*) ;; *) echo "POS_HEADF32_FILES: FAIL -- $name is served without: $want"; headf32_ok=0 ;; esac
+  done
+  for absent in --enforce-eager --trust-remote-code --chat-template --quantization --linear-backend; do
+    if grep -qxF -- "$absent" "$LEG/$name/posture.txt" 2>/dev/null; then
+      echo "POS_HEADF32_FILES: FAIL -- $name is served with: $absent"
+      headf32_ok=0
+    fi
+  done
+  if ! grep -qxF -- 'VLLM_USE_RUST_FRONTEND=1' "$LEG/$name/posture.txt" 2>/dev/null; then
+    echo "POS_HEADF32_FILES: FAIL -- $name is served without its environment entry"
+    headf32_ok=0
+  fi
+  if [ "$(recipe_count "$name" qwen)" -ne 8 ]; then
+    echo "POS_HEADF32_FILES: FAIL -- $name sampled requests at the Qwen card's non-thinking recipe: $(recipe_count "$name" qwen), expected 8"
+    headf32_ok=0
+  fi
+  n_trc=$(grep -l -F -- '--trust-remote-code' "$LEG/$name/b/bench/"*_cmd.txt 2>/dev/null | wc -l)
+  if [ "$n_trc" -ne 0 ]; then
+    echo "POS_HEADF32_FILES: FAIL -- $name's client carries --trust-remote-code in $n_trc runs"
+    headf32_ok=0
+  fi
+}
+headf32_posture_args "$Q38KV8H" mxfp8
+headf32_posture_args "$Q38KV4H" mxfp4
+if [ "$headf32_ok" = 1 ]; then
+  echo "POS_HEADF32_FILES: _OK"
   ok=$((ok + 1))
 else
   bad=$((bad + 1))
