@@ -28,8 +28,18 @@ BASE_LANES=(boot serve output_battery prefill_decode nontext guided resource_pro
 
 record() {  # record <model> <lane> [status]
   local model=$1 lane=$2 status=${3:-green}
-  printf '{"model":"%s","lane":"%s","status":"%s","evidence":"evidence.log","image":"sha256:test","checkpoint":"/models/test","argv":["--tensor-parallel-size","2"],"boot":"green","oracle":"oracle","canary":"canary","kv_transfer_config":{"kv_connector":"LMCacheMPConnector"},"connector":"LMCacheMPConnector","store":1,"lookup":1,"hit":1,"warm_equals_cold":true,"identity":"model","generation":"ok","repeat":"same","greedy_reference":"same","prefill8k":"ok","prefill32k":"ok","solo":"ok","aggregate":"ok","image_generation":"ok","video_generation":"ok","textonly_control":"ok","json_schema":"ok","regex":"ok","choice_list":"ok","compact_whitespace":"ok","kernel_events":"ok","gpu_memory":"ok","draft_tokens":3,"acceptance":"ok","greedy_byte_identical":true}\n' \
-    "$model" "$lane" "$status" >>"$ALL"
+  local checkpoint_method=none requested=checkpoint resolved=online
+  case "$lane" in
+    *:fp8_checkpoint|*:fp8_checkpoint_fp8_kv)
+      checkpoint_method=fp8
+      resolved=fp8
+      ;;
+    *:fp8_online) requested=fp8_per_tensor ;;
+    *:mxfp8_online|*:mxfp8_online_mxfp8_kv) requested=mxfp8 ;;
+    *:mxfp4_online|*:mxfp4_online_mxfp4_kv) requested=mxfp4 ;;
+  esac
+  printf '{"model":"%s","lane":"%s","status":"%s","evidence":"evidence.log","image":"sha256:test","checkpoint":"/models/test","checkpoint_quant_method":"%s","dispatch":{"requested":"%s","resolved":"%s","evidence":"evidence.log"},"argv":["--tensor-parallel-size","2"],"boot":"green","oracle":"oracle","canary":"canary","kv_transfer_config":{"kv_connector":"LMCacheMPConnector"},"connector":"LMCacheMPConnector","connector_resolution":{"module":"lmcache.integration.vllm.lmcache_mp_connector","class":"LMCacheMPConnector","supports_hma":true,"hma_enabled":true,"evidence":"evidence.log"},"store":1,"lookup":1,"hit":1,"warm_equals_cold":true,"identity":"model","generation":"ok","repeat":"same","greedy_reference":"same","prefill8k":"ok","prefill32k":"ok","solo":"ok","aggregate":"ok","image_generation":"ok","video_generation":"ok","textonly_control":"ok","json_schema":"ok","regex":"ok","choice_list":"ok","compact_whitespace":"ok","kernel_events":"ok","gpu_memory":"ok","draft_tokens":3,"acceptance":"ok","greedy_byte_identical":true}\n' \
+    "$model" "$lane" "$status" "$checkpoint_method" "$requested" "$resolved" >>"$ALL"
 }
 
 make_all() {
@@ -105,6 +115,12 @@ else
   bad=$((bad + 1))
 fi
 
+COMPOSITION="$WORK/composition.jsonl"
+sed "/\"model\":\"qwen3.8-27b-fp8\",\"lane\":\"posture:mxfp4_online\"/s/\"checkpoint_quant_method\":\"none\"/\"checkpoint_quant_method\":\"modelopt_fp4\"/;s/\"dispatch\":{\"requested\":\"mxfp4\",\"resolved\":\"online\",\"evidence\":\"evidence.log\"}/\"dispatch\":{\"requested\":\"mxfp4\",\"resolved\":\"online\",\"evidence\":\"evidence.log\",\"composition\":{\"online_overlay\":\"mxfp4\",\"evidence\":\"evidence.log\"}}/" \
+  "$ALL" >"$COMPOSITION"
+run --evidence "$COMPOSITION" --image sha256:test
+expect POS_COMPOSITION 0 "CERT_CUT_ALLOWED" "!CERT_HOLD"
+
 MISSING="$WORK/missing.jsonl"
 grep -v '"model":"qwen3.8-27b-fp8","lane":"boot"' "$ALL" >"$MISSING"
 run --evidence "$MISSING" --image sha256:test
@@ -167,6 +183,58 @@ sed '0,/"checkpoint":"\/models\/test"/s/"checkpoint":"\/models\/test"/"checkpoin
 run --evidence "$NOFIELD" --image sha256:test
 expect NEG_FIELD 1 "green record lacks checkpoint" "CERT_HOLD"
 
+ONLINE_CHECKPOINT="$WORK/online-checkpoint.jsonl"
+sed "/\"model\":\"qwen3.8-27b-fp8\",\"lane\":\"posture:mxfp8_online\"/s/\"checkpoint_quant_method\":\"none\"/\"checkpoint_quant_method\":\"fp8\"/" \
+  "$ALL" >"$ONLINE_CHECKPOINT"
+run --evidence "$ONLINE_CHECKPOINT" --image sha256:test
+expect NEG_ONLINE_CHECKPOINT 1 \
+  "online quantization is incompatible with checkpoint_quant_method=fp8" \
+  "CERT_HOLD" "!CERT_CUT_ALLOWED"
+
+NO_COMPOSITION="$WORK/no-composition.jsonl"
+sed "/\"model\":\"qwen3.8-27b-fp8\",\"lane\":\"posture:mxfp4_online\"/s/\"checkpoint_quant_method\":\"none\"/\"checkpoint_quant_method\":\"modelopt_fp4\"/" \
+  "$ALL" >"$NO_COMPOSITION"
+run --evidence "$NO_COMPOSITION" --image sha256:test
+expect NEG_COMPOSITION 1 \
+  "requires an evidenced upstream mxfp4/modelopt_fp4 composition object" "CERT_HOLD"
+
+NO_DISPATCH="$WORK/no-dispatch.jsonl"
+sed "/\"model\":\"qwen3.8-27b-fp8\",\"lane\":\"posture:mxfp8_online\"/s/\"dispatch\":{[^}]*}/\"dispatch\":{}/" \
+  "$ALL" >"$NO_DISPATCH"
+run --evidence "$NO_DISPATCH" --image sha256:test
+expect NEG_DISPATCH 1 \
+  "dispatch.requested must be a non-empty string" \
+  "dispatch.evidence must name an existing file below root" "CERT_HOLD"
+
+BAD_DISPATCH_TYPE="$WORK/bad-dispatch-type.jsonl"
+sed "/\"model\":\"qwen3.8-27b-fp8\",\"lane\":\"posture:fp8_checkpoint\"/s/\"requested\":\"checkpoint\"/\"requested\":[]/" \
+  "$ALL" >"$BAD_DISPATCH_TYPE"
+run --evidence "$BAD_DISPATCH_TYPE" --image sha256:test
+expect NEG_DISPATCH_TYPE 1 \
+  "dispatch.requested must be a non-empty string" "CERT_HOLD" "!Traceback"
+
+NO_CONNECTOR_PROOF="$WORK/no-connector-proof.jsonl"
+sed "/\"model\":\"qwen3.8-27b-fp8\",\"lane\":\"lmcache:fp8_checkpoint\"/s/\"connector_resolution\":{[^}]*}/\"connector_resolution\":{}/" \
+  "$ALL" >"$NO_CONNECTOR_PROOF"
+run --evidence "$NO_CONNECTOR_PROOF" --image sha256:test
+expect NEG_CONNECTOR_PROOF 1 \
+  "connector_resolution.module must be a non-empty string" \
+  "connector_resolution.evidence must name an existing file below root" "CERT_HOLD"
+
+BAD_HMA="$WORK/bad-hma.jsonl"
+sed "/\"model\":\"qwen3.8-27b-fp8\",\"lane\":\"lmcache:fp8_checkpoint\"/s/\"supports_hma\":true/\"supports_hma\":false/" \
+  "$ALL" >"$BAD_HMA"
+run --evidence "$BAD_HMA" --image sha256:test
+expect NEG_HMA 1 \
+  "connector_resolution.hma_enabled requires supports_hma=true" "CERT_HOLD"
+
+BAD_CONNECTOR="$WORK/bad-connector.jsonl"
+sed "/\"model\":\"qwen3.8-27b-fp8\",\"lane\":\"lmcache:fp8_checkpoint\"/s/\"kv_connector\":\"LMCacheMPConnector\"/\"kv_connector\":\"other\"/" \
+  "$ALL" >"$BAD_CONNECTOR"
+run --evidence "$BAD_CONNECTOR" --image sha256:test
+expect NEG_CONNECTOR_MATCH 1 \
+  "kv_transfer_config.kv_connector must match connector" "CERT_HOLD"
+
 run --evidence "$ALL" --image sha256:other
 expect NEG_IMAGE 1 "does not match" "CERT_HOLD" "!CERT_CUT_ALLOWED"
 
@@ -191,6 +259,50 @@ else
     ok=$((ok + 1))
   else
     echo "DEFECT_NO_HOLD: FAIL -- defective copy did not expose a false cut"
+    show_out
+    bad=$((bad + 1))
+  fi
+fi
+
+# Removing either new validator must make its negative fixture expose a false
+# cut; otherwise the corresponding negative arm is vacuous.
+DEFECT_NO_DISPATCH="$WORK/defect-no-dispatch.py"
+sed 's/        validate_dispatch(root, lane, record, errors)/        pass/' \
+  "$SCRIPT" >"$DEFECT_NO_DISPATCH"
+if grep -qF 'validate_dispatch(root, lane, record, errors)' "$DEFECT_NO_DISPATCH"; then
+  echo "DEFECT_NO_DISPATCH: FAIL -- defect copy was not emitted"
+  bad=$((bad + 1))
+else
+  ORIGINAL=$SCRIPT
+  SCRIPT=$DEFECT_NO_DISPATCH
+  run --evidence "$ONLINE_CHECKPOINT" --image sha256:test
+  SCRIPT=$ORIGINAL
+  if [ "$RC" -eq 0 ] && grep -qF 'CERT_CUT_ALLOWED' <<<"$OUT"; then
+    echo "DEFECT_NO_DISPATCH: _OK (the twin caught a false cut)"
+    ok=$((ok + 1))
+  else
+    echo "DEFECT_NO_DISPATCH: FAIL -- defective copy did not expose a false cut"
+    show_out
+    bad=$((bad + 1))
+  fi
+fi
+
+DEFECT_NO_CONNECTOR="$WORK/defect-no-connector.py"
+sed 's/        validate_connector(root, record, errors)/        pass/' \
+  "$SCRIPT" >"$DEFECT_NO_CONNECTOR"
+if grep -qF 'validate_connector(root, record, errors)' "$DEFECT_NO_CONNECTOR"; then
+  echo "DEFECT_NO_CONNECTOR: FAIL -- defect copy was not emitted"
+  bad=$((bad + 1))
+else
+  ORIGINAL=$SCRIPT
+  SCRIPT=$DEFECT_NO_CONNECTOR
+  run --evidence "$BAD_HMA" --image sha256:test
+  SCRIPT=$ORIGINAL
+  if [ "$RC" -eq 0 ] && grep -qF 'CERT_CUT_ALLOWED' <<<"$OUT"; then
+    echo "DEFECT_NO_CONNECTOR: _OK (the twin caught a false cut)"
+    ok=$((ok + 1))
+  else
+    echo "DEFECT_NO_CONNECTOR: FAIL -- defective copy did not expose a false cut"
     show_out
     bad=$((bad + 1))
   fi

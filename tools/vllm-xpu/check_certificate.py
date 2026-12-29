@@ -19,10 +19,12 @@ The matrix is the ten P5 postures for each of the three target models and the
 same ten LMCache seats.  MTP is required for the two Qwen targets; gemma base
 has no target draft head and is reported as not applicable.  Unknown lanes,
 duplicate lanes, malformed records, missing evidence and image mismatches are
-blockers.  CERT_CUT_ALLOWED is printed only when every required lane is green,
-all green records satisfy their field contract, and --image names the digest
-carried by every green record.  Otherwise CERT_HOLD is printed and the exit
-status is nonzero.
+blockers.  Green posture records also carry the checkpoint quant method and an
+upstream dispatch proof; green LMCache records carry the resolved connector
+and its HMA compatibility.  CERT_CUT_ALLOWED is printed only when every
+required lane is green, all green records satisfy their field contract, and
+--image names the digest carried by every green record.  Otherwise CERT_HOLD
+is printed and the exit status is nonzero.
 """
 
 from __future__ import annotations
@@ -60,8 +62,19 @@ BASE_LANES = (
     "resource_proof",
 )
 STATUSES = frozenset({"green", "red", "refused", "retired"})
+ONLINE_POSTURES = {
+    "fp8_online": "fp8_per_tensor",
+    "mxfp8_online": "mxfp8",
+    "mxfp4_online": "mxfp4",
+    "mxfp8_online_mxfp8_kv": "mxfp8",
+    "mxfp4_online_mxfp4_kv": "mxfp4",
+}
+ONLINE_SHORTHANDS = frozenset(ONLINE_POSTURES.values())
+CHECKPOINT_POSTURES = frozenset({"fp8_checkpoint", "fp8_checkpoint_fp8_kv"})
 POSTURE_FIELDS = (
     "checkpoint",
+    "checkpoint_quant_method",
+    "dispatch",
     "argv",
     "image",
     "boot",
@@ -72,6 +85,7 @@ POSTURE_FIELDS = (
 LMCACHE_FIELDS = POSTURE_FIELDS + (
     "kv_transfer_config",
     "connector",
+    "connector_resolution",
     "store",
     "lookup",
     "hit",
@@ -170,6 +184,95 @@ def lane_fields(model: str, lane: str) -> tuple[str, ...]:
     return BASE_FIELDS[lane]
 
 
+def validate_dispatch(
+    root: Path, lane: str, record: dict[str, Any], errors: list[str]
+) -> None:
+    """Check the checkpoint/online-quantization dispatch proof."""
+    dispatch = record.get("dispatch")
+    if not isinstance(dispatch, dict):
+        errors.append("dispatch must be an object")
+        return
+    for field in ("requested", "resolved"):
+        value = dispatch.get(field)
+        if not isinstance(value, str) or not value.strip():
+            errors.append(f"dispatch.{field} must be a non-empty string")
+    if evidence_path(root, dispatch.get("evidence")) is None:
+        errors.append("dispatch.evidence must name an existing file below root")
+
+    posture = lane.split(":", 1)[1]
+    requested = dispatch.get("requested")
+    expected = ONLINE_POSTURES.get(posture)
+    checkpoint_method = record.get("checkpoint_quant_method")
+    if not isinstance(checkpoint_method, str) or not checkpoint_method.strip():
+        errors.append("checkpoint_quant_method must be a non-empty string")
+    elif expected is not None:
+        if requested != expected:
+            errors.append(
+                f"{posture} dispatch.requested must be {expected!r}, got {requested!r}"
+            )
+        if checkpoint_method != "none":
+            composition = dispatch.get("composition")
+            upstream_composition = (
+                expected == "mxfp4" and checkpoint_method == "modelopt_fp4"
+            )
+            if not upstream_composition:
+                errors.append(
+                    f"{posture} online quantization is incompatible with "
+                    f"checkpoint_quant_method={checkpoint_method}"
+                )
+            elif not isinstance(composition, dict):
+                errors.append(
+                    f"{posture} requires an evidenced upstream mxfp4/modelopt_fp4 "
+                    "composition object"
+                )
+            else:
+                if composition.get("online_overlay") != "mxfp4":
+                    errors.append(
+                        "dispatch.composition.online_overlay must be 'mxfp4'"
+                    )
+                if evidence_path(root, composition.get("evidence")) is None:
+                    errors.append(
+                        "dispatch.composition.evidence must name an existing file "
+                        "below root"
+                    )
+    elif isinstance(requested, str) and requested in ONLINE_SHORTHANDS:
+        errors.append(f"{posture} must not declare online quantization")
+    if posture in CHECKPOINT_POSTURES and checkpoint_method != "fp8":
+        errors.append(f"{posture} requires checkpoint_quant_method=fp8")
+
+
+def validate_connector(
+    root: Path, record: dict[str, Any], errors: list[str]
+) -> None:
+    """Check the installed LMCache connector and HMA resolution proof."""
+    config = record.get("kv_transfer_config")
+    if not isinstance(config, dict):
+        errors.append("kv_transfer_config must be an object")
+    elif config.get("kv_connector") != record.get("connector"):
+        errors.append("kv_transfer_config.kv_connector must match connector")
+
+    resolution = record.get("connector_resolution")
+    if not isinstance(resolution, dict):
+        errors.append("connector_resolution must be an object")
+        return
+    for field in ("module", "class"):
+        value = resolution.get(field)
+        if not isinstance(value, str) or not value.strip():
+            errors.append(f"connector_resolution.{field} must be a non-empty string")
+    if evidence_path(root, resolution.get("evidence")) is None:
+        errors.append(
+            "connector_resolution.evidence must name an existing file below root"
+        )
+    supports_hma = resolution.get("supports_hma")
+    hma_enabled = resolution.get("hma_enabled")
+    if not isinstance(supports_hma, bool):
+        errors.append("connector_resolution.supports_hma must be boolean")
+    if not isinstance(hma_enabled, bool):
+        errors.append("connector_resolution.hma_enabled must be boolean")
+    if hma_enabled is True and supports_hma is not True:
+        errors.append("connector_resolution.hma_enabled requires supports_hma=true")
+
+
 def validate_record(
     root: Path, model: str, lane: str, record: dict[str, Any], image: str | None
 ) -> list[str]:
@@ -195,7 +298,9 @@ def validate_record(
             errors.append("argv must be a list of strings")
         if record.get("boot") != "green":
             errors.append("boot must be green")
+        validate_dispatch(root, lane, record, errors)
     if lane.startswith("lmcache:"):
+        validate_connector(root, record, errors)
         for field in ("store", "lookup", "hit"):
             if not positive_int(record.get(field)):
                 errors.append(f"{field} must be a positive integer")
