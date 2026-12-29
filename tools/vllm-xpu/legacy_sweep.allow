@@ -56,3 +56,21 @@ results/.*/memcpy-probe/.*/xpu_memcpy_probe\.json	Intel\(R\) [A]rc\(TM\) Pro	the
 # the plan's bytes are pinned to the shipped md5 and never edited to
 # satisfy a gate; the fork's own chain reads VLLM_TEST_XPU_HOST.
 results/2026-12-27-xp09-repro/probe-src/xp09_repro_plan\.md	[A]RC_RIG	the predecessor era's rig-address variable quoted in the as-shipped plan's prose, byte-frozen evidence
+# The XP-15 off leg's as-shipped D-35 plan, banked byte-true at
+# results/2026-12-29-xp15-qwen4-offleg/probe-src/, carries the
+# predecessor era's bank leg codes in its bars-locating census (the
+# VERDICT-registry read that proves NO canonical predecessor bar
+# exists) and the donor tree's compound in its candidate section:
+# the plan's bytes are pinned to the shipped form and never edited to
+# satisfy a gate (the entry above's precedent).
+results/2026-12-29-xp15-qwen4-offleg/probe-src/xp15_offleg_plan\.md	[Rr][0-9][0-9][0-9]?|vllm[_-]g[a]udi	the predecessor era's bank leg codes and the donor tree's compound in the as-shipped plan's bars-locating census, byte-frozen evidence
+# The same bank's smoke-derive provenance comment names the
+# predecessor era's twin-derive targeted-rep incident by its leg
+# code; instrument bytes, never edited to satisfy a gate.
+results/2026-12-29-xp15-qwen4-offleg/probe-src/xp15_driversmoke_derive\.py	[Rr][0-9][0-9][0-9]?	the predecessor era's leg code in the smoke derive's provenance comment, byte-frozen evidence
+# The citation checker's allow file carries the donor tree's full file
+# path as a token (the banked plan cites it; the checker resolves
+# tokens against the repo, and the donor tree is read-only, never a
+# repo path): this entry lets that allow file carry the token, the
+# line pattern bracket-spelled per this file's own law.
+^tools/vllm-xpu/check_citations\.allow$	[v]llm[_-]g[a]udi	the citation allow file's donor-path token line, bracket-spelled here

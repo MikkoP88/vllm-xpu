@@ -1,0 +1,13 @@
+OFFLEG start 2026-12-29T00:25:10Z image=vllm-xpu:v0.36.0-106a6bd8 (the stock GA-era image; the qwen4 target posture, the bench face alone)
+OFFLEG leg offleg rc=0 end=00:38:26Z
+OFFLEG XP15_NO-DATA means_absent path=/work/qwen4-35b-a3b-fp8_tp2_target/b/bench/means.txt (law 13: a record, never a blind re-run)
+OFFLEG INSTRUMENT_OR_NO_DATA (law 13 before any re-run)
+OFFLEG summary legs=1 report_failures=2
+OFFLEG end 2026-12-29T00:38:27Z
+OFFLEG re-analyze rc=0 end=00:45:03Z (law 13 root-caused from both ends: the analyze argv passed /work the LEGS root while the leg tree lives at $LEGS/offleg -- the missing-leg-dir component class, the xp10 /work/seat1 precedent; means.txt proven present at offleg/<posture>/b/bench 270 bytes all four cells, $LEGS/<posture> proven absent; the driver fixed at source argv /work -> /work/offleg, re-shipped md5-verified; a pure post-process over the banked tree, NO boot)
+OFFLEG XP15_CELL solo mean=138.723 bar=138.628 pct=+0.069
+OFFLEG XP15_CELL agg mean=327.188 bar=328.905 pct=-0.522
+OFFLEG XP15_CELL prefill8k mean=4905.760 bar=4917.150 pct=-0.232
+OFFLEG XP15_CELL prefill32k mean=5323.560 bar=5328.530 pct=-0.093
+OFFLEG XP15_BOOT_CONTEXT boot_b_seconds=430 bar=379 context_never_gate
+OFFLEG XP15_PARITY_OK cells=4 (every rate cell within its +/-1% envelope; the tag's fused hyper-connection operations measured at par; XP-15 retires in the ledger with this measurement, no patch owed)

@@ -147,3 +147,12 @@ results/2026-12-26-xp09-flash-capture/flash_report.md
 .scratch/xp09_seat_census1_record.md
 .scratch/xp09_seat_census2.py
 .scratch/xp09_seat_census1.py
+# The XP-15 off leg's as-shipped D-35 plan, banked byte-true at
+# results/2026-12-29-xp15-qwen4-offleg/probe-src/, cites the
+# predecessor era's read-only donor tree's port file by its full path
+# in its candidate section (the donor is never a git remote;
+# components
+# enter as files with provenance -- the fork-model law). Banked
+# instrument bytes, never edited to satisfy a gate; the legacy sweep
+# allows the token line in its own allow file.
+vllm_gaudi/xpu/qwen4/ops/hc.py

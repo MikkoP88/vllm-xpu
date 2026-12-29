@@ -1,0 +1,7 @@
+2026-12-29T00:25:43Z preflight done
+2026-12-29T00:26:46Z qwen4-35b-a3b-fp8_tp2_target-b docker_run
+2026-12-29T00:33:56Z qwen4-35b-a3b-fp8_tp2_target-b booted
+2026-12-29T00:33:57Z qwen4-35b-a3b-fp8_tp2_target-b bench start
+2026-12-29T00:37:13Z qwen4-35b-a3b-fp8_tp2_target-b bench done
+2026-12-29T00:37:23Z qwen4-35b-a3b-fp8_tp2_target-b stopped
+2026-12-29T00:38:26Z chain stop

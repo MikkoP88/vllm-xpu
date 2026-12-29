@@ -1,0 +1,8 @@
+solo run=1 rate=178.855
+agg run=1 rate=320.163
+prefill8k run=1 rate=4934.752
+prefill32k run=1 rate=5351.859
+solo run=2 rate=98.591
+agg run=2 rate=334.213
+prefill8k run=2 rate=4876.776
+prefill32k run=2 rate=5295.264
