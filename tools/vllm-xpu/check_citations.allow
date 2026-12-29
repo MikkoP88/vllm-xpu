@@ -166,3 +166,8 @@ vllm_gaudi/xpu/qwen4/ops/hc.py
 # leg4). Banked instrument bytes, never edited to satisfy a gate.
 .scratch/xp15_offleg_plan.md
 qwen4-35b-a3b-fp8_tp2_target/a/battery
+
+# Frozen evidence citations to the regenerated, ignored status ledger. The
+# bank is immutable; only this source document and this exact historical
+# span are exempt. The live ledger is not padded to satisfy the gate.
+line:results/2026-12-25-p4-xp2324-ladder/VERDICT.md:docs/xpu/status.md:698

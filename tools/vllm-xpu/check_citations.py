@@ -11,7 +11,9 @@ environment variable or a flag that nothing at the tag defines. A citation
 the tag cannot know (a planned fork file, an untracked local file) is
 listed with its reason in tools/vllm-xpu/check_citations.allow; a line
 `!path` there is a citation of absence, and the gate fails when the path
-exists.
+exists. A `line:<source>:<path>:<line>` entry exempts only that exact
+beyond-end citation in that source document; it never exempts a missing path
+or another source or span.
 
 The documents are every Markdown file under docs/xpu/ and, when the
 directory exists, under results/ (the banks); `--docs` names one
@@ -233,11 +235,13 @@ class Resolver:
         docs: list[Path],
         allow: set[str],
         absent: set[str],
+        line_allow: set[str] | None = None,
     ) -> None:
         self.root = root
         self.tag = tag
         self.allow = allow
         self.absent = absent
+        self.line_allow = line_allow or set()
         self.docs = docs
         self.git_failed = False
         self._listing: list[str] | None = None
@@ -496,6 +500,9 @@ def check_lines(
     if a <= n:
         f.ok(rel, lineno, "lines", span)
         return
+    if f"line:{rel}:{span}" in r.line_allow:
+        f.ok(rel, lineno, "lines", f"{span} (allowed historical citation)")
+        return
     kind, at, _ = hit
     if kind == "tag" and at is not None:
         for other in TAG_ON_LINE_RE.findall(text_line):
@@ -613,22 +620,26 @@ def check_doc(path: Path, root: Path, r: Resolver, f: Findings) -> None:
                 last_on_line = (hit, tok)
 
 
-def load_allow(path: Path) -> tuple[set[str], set[str]] | None:
+def load_allow(path: Path) -> tuple[set[str], set[str], set[str]] | None:
     """The allow file: a token per line (comments with `#`); a token
-    written `!path` is a citation of absence and must not exist."""
+    written `!path` is a citation of absence and must not exist. A token
+    written `line:source:path:line` is an exact historical-line exemption."""
     if not path.is_file():
         return None
     tokens: set[str] = set()
     absent: set[str] = set()
+    line_allow: set[str] = set()
     for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
         line = line.strip()
         if line and not line.startswith("#"):
             token = line.split()[0]
             if token.startswith("!"):
                 absent.add(token[1:].rstrip("/"))
+            elif token.startswith("line:"):
+                line_allow.add(token)
             else:
                 tokens.add(token)
-    return tokens, absent
+    return tokens, absent, line_allow
 
 
 def default_tag(root: Path) -> str | None:
@@ -673,13 +684,13 @@ def main() -> int:
     if loaded is None:
         print(f"check_citations: allow file unreadable: {allow_path}; nothing ran")
         return 2
-    allow, absent = loaded
+    allow, absent, line_allow = loaded
     docs_files = sorted(p for d in docs_dirs for p in d.rglob("*.md"))
     if not docs_files:
         print(f"check_citations: no documents under {docs}; nothing ran")
         return 2
 
-    r = Resolver(root, tag, docs_dirs, allow, absent)
+    r = Resolver(root, tag, docs_dirs, allow, absent, line_allow)
     f = Findings(args.verbose)
     for p in docs_files:
         check_doc(p, root, r, f)

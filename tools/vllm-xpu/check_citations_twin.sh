@@ -41,6 +41,9 @@
 #   POS_ALLOW        the allow file accepts a planned path, a planned bare
 #                    tool name, a variable and a flag
 #   NEG_ALLOW_OTHER  the allow file is per token
+#   POS_LINE_ALLOW   an exact source and historical span is exempt
+#   NEG_LINE_ALLOW_SOURCE  the same span from another source still fails
+#   NEG_LINE_ALLOW_SPAN    another span in the same source still fails
 #   POS_TAGLINE      a line that fits only at a release tag named on the line
 #   NEG_TAGLINE      the same when the named tag does not hold it either
 #   NEG_TAGLINE_NOTAG  the same when the version named on the line is not a
@@ -309,6 +312,38 @@ EOF
 run --tag "$T"
 expect NEG_ALLOW_OTHER 1 \
   "ERROR docs/xpu/doc.md:3: path: vllm/config/other.py not found at v0.0.1 or in the fork"
+
+# A historical-line exemption is bound to both the citing document and the
+# exact span. It does not hide a missing path or another citation.
+mk_repo
+seq 1 10 >"$R/docs/xpu/status.md"
+allow 'line:results/bank/VERDICT.md:docs/xpu/status.md:999'
+bank <<'EOF'
+`docs/xpu/status.md:999`
+EOF
+run --tag "$T"
+expect POS_LINE_ALLOW 0 \
+  "check_citations: 0 error(s)" "!ERROR"
+
+mk_repo
+seq 1 10 >"$R/docs/xpu/status.md"
+allow 'line:docs/xpu/doc.md:docs/xpu/status.md:999'
+bank <<'EOF'
+`docs/xpu/status.md:999`
+EOF
+run --tag "$T"
+expect NEG_LINE_ALLOW_SOURCE 1 \
+  "ERROR results/bank/VERDICT.md:3: lines: docs/xpu/status.md:999 is beyond the end (10 lines) at v0.0.1"
+
+mk_repo
+seq 1 10 >"$R/docs/xpu/status.md"
+allow 'line:results/bank/VERDICT.md:docs/xpu/status.md:998'
+bank <<'EOF'
+`docs/xpu/status.md:999`
+EOF
+run --tag "$T"
+expect NEG_LINE_ALLOW_SPAN 1 \
+  "ERROR results/bank/VERDICT.md:3: lines: docs/xpu/status.md:999 is beyond the end (10 lines) at v0.0.1"
 
 mk_repo
 doc <<'EOF'
