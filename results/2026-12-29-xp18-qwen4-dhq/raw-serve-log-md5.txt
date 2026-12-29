@@ -1,0 +1,6 @@
+# The raw (pre-redaction) digest of the one masked file: the banked
+# dhqleg/qwen4-35b-a3b-fp8_tp2_target_dhq/b/serve.log was born-redacted
+# (85 address forms in four classes); its as-fetched bytes are the
+# tarball's (fetch tarball md5 0a198b413f12720b4f0463f6ffa06557) and
+# this digest is retained per the xp2324-ladder bank convention.
+2ab50fea87c0f4e0ce18cd76f09e6b3a  dhqleg/qwen4-35b-a3b-fp8_tp2_target_dhq/b/serve.log

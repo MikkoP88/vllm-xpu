@@ -1,0 +1,4 @@
+RATE_qwen4-35b-a3b-fp8_tp2_target_dhq_solo mean_tok_s=148.929 runs=2
+RATE_qwen4-35b-a3b-fp8_tp2_target_dhq_agg mean_tok_s=337.984 runs=2
+RATE_qwen4-35b-a3b-fp8_tp2_target_dhq_prefill8k mean_tok_s=4908.6 runs=2
+RATE_qwen4-35b-a3b-fp8_tp2_target_dhq_prefill32k mean_tok_s=5310.96 runs=2

@@ -156,3 +156,13 @@ results/2026-12-26-xp09-flash-capture/flash_report.md
 # instrument bytes, never edited to satisfy a gate; the legacy sweep
 # allows the token line in its own allow file.
 vllm_gaudi/xpu/qwen4/ops/hc.py
+# The XP-18 dhq leg's as-shipped D-35 plan, banked byte-true at
+# results/2026-12-29-xp18-qwen4-dhq/probe-src/, cites its amendment
+# source (the XP-15 off leg's plan) at the authoring-time scratch
+# path -- its banked copy lives at
+# results/2026-12-29-xp15-qwen4-offleg/probe-src/xp15_offleg_plan.md
+# -- and the rc1-era battery banks by their leg-relative fragment
+# (the full trees at results/2026-12-20-p0-stock-baseline/leg3 and
+# leg4). Banked instrument bytes, never edited to satisfy a gate.
+.scratch/xp15_offleg_plan.md
+qwen4-35b-a3b-fp8_tp2_target/a/battery

@@ -74,3 +74,10 @@ results/2026-12-29-xp15-qwen4-offleg/probe-src/xp15_driversmoke_derive\.py	[Rr][
 # repo path): this entry lets that allow file carry the token, the
 # line pattern bracket-spelled per this file's own law.
 ^tools/vllm-xpu/check_citations\.allow$	[v]llm[_-]g[a]udi	the citation allow file's donor-path token line, bracket-spelled here
+# The XP-18 dhq bank's analyzer derive and its emitted corrected
+# analyzer carry the predecessor era's leg code in their
+# window-artifact provenance comments (the idle-tail gate artifact
+# that forced the busiest-window pick); instrument bytes, never
+# edited to satisfy a gate.
+results/2026-12-29-xp18-qwen4-dhq/probe-src/xp18_analyze_derive\.py	[Rr][0-9][0-9][0-9]?	the predecessor era's leg code in the analyzer derive's window-artifact provenance comment, byte-frozen evidence
+results/2026-12-29-xp18-qwen4-dhq/probe-src/xp18_dhq_analyze\.py	[Rr][0-9][0-9][0-9]?	the predecessor era's leg code in the corrected analyzer's window-artifact provenance comment, byte-frozen evidence

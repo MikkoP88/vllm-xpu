@@ -1,0 +1,17 @@
+BENCH_CLIENT_OK
+NONTEXT_ASSETS_OK
+GPU_COUNT_OK n=2
+NO_REFERENCE_OK port=free
+FACES battery
+MODEL_qwen4-35b-a3b-fp8_OK
+PREFLIGHT_OK
+QUIESCE_qwen4-35b-a3b-fp8_tp2_target-a_OK
+BOOT_qwen4-35b-a3b-fp8_tp2_target-a_OK
+BATTERY_REPEAT_qwen4-35b-a3b-fp8_tp2_target-a greedy_same=9/9 differs=-
+OUTPUT_BATTERY_qwen4-35b-a3b-fp8_tp2_target-a_OK n_ok=17
+STOP_qwen4-35b-a3b-fp8_tp2_target-a_OK
+KERNEL_EVENTS_OK window=0 before=32 after=32 start=2036980207415 end=2037444086476 reboot=0
+KERNEL_RINGS dropped reason=clean
+QUIESCE_CLOSE_OK
+CHAIN_STOPPED_OK device=free
+RUNNER_SUMMARY ok=13 fail=0

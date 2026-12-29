@@ -1,0 +1,12 @@
+2026-12-29T02:56:31Z preflight done
+2026-12-29T02:57:34Z qwen4-35b-a3b-fp8_tp2_target_dhq-a docker_run
+2026-12-29T03:03:48Z qwen4-35b-a3b-fp8_tp2_target_dhq-a booted
+2026-12-29T03:03:48Z qwen4-35b-a3b-fp8_tp2_target_dhq-a battery start
+2026-12-29T03:03:58Z qwen4-35b-a3b-fp8_tp2_target_dhq-a battery done
+2026-12-29T03:04:08Z qwen4-35b-a3b-fp8_tp2_target_dhq-a stopped
+2026-12-29T03:05:11Z qwen4-35b-a3b-fp8_tp2_target_dhq-b docker_run
+2026-12-29T03:11:25Z qwen4-35b-a3b-fp8_tp2_target_dhq-b booted
+2026-12-29T03:11:26Z qwen4-35b-a3b-fp8_tp2_target_dhq-b bench start
+2026-12-29T03:14:42Z qwen4-35b-a3b-fp8_tp2_target_dhq-b bench done
+2026-12-29T03:14:52Z qwen4-35b-a3b-fp8_tp2_target_dhq-b stopped
+2026-12-29T03:15:54Z chain stop
