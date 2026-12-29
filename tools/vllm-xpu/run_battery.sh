@@ -311,6 +311,14 @@ POSTURE_TABLE=(
 # proved the logits' 0.125 grid enters at the bf16 lm_head GEMM
 # output alone, and the f32 head removes it at its only seat;
 # measurement arms, never certified lanes.
+# The XP-18 draft-head-quantization measurement posture
+# (.scratch/xp18_plan.md): the stock qwen4 target row byte-for-byte
+# with upstream's draft_lm_head_quantization fp8 knob appended to the
+# speculative config (the wiring upstream-complete at the tag: the
+# option accepted for method=mtp, quantized_lm_head_copy installs the
+# shared head's fp8 copy, XPUWorker inherits the load path) -- the
+# one-variable question against the banked XP-15 off leg; named at
+# leg time through VLLM_TEST_XPU_POSTURES, never a certified lane.
 OPTIONAL_POSTURES=(
   gemma-4-31b-it_tp2_published
   qwen3.8-27b_tp2_mxfp8_online
@@ -319,6 +327,7 @@ OPTIONAL_POSTURES=(
   qwen3.8-27b-fp8_tp2_target_mxfp4kv
   qwen3.8-27b-fp8_tp2_target_mxfp8kv_headf32
   qwen3.8-27b-fp8_tp2_target_mxfp4kv_headf32
+  qwen4-35b-a3b-fp8_tp2_target_dhq
 )
 # The faces of a posture (D-35), the units VLLM_TEST_XPU_FACES names: the
 # output battery, the non-text lane and the config census ride boot a, the
@@ -581,6 +590,18 @@ posture_spec() {
       # into small continuous gaps; the lane should stay byte-stable.
       P_MODEL=$MODEL_MOUNT/qwen3.8-27b-fp8 P_KIND=chat P_EAGER=False P_KV=mxfp4 P_SPEC=mtp:3 P_SAMPLE='{"temperature":0.7,"top_p":0.80,"top_k":20,"presence_penalty":1.5}'
       P_ARGS=(--tensor-parallel-size 2 --enable-auto-tool-choice --tool-call-parser qwen3_coder --reasoning-parser qwen3 --mm-encoder-tp-mode data --max-model-len auto --max-num-seqs 64 --kv-cache-dtype mxfp4 --speculative-config '{"method":"mtp","num_speculative_tokens":3}' --hf-overrides '{"head_dtype": "float32"}')
+      P_ENV=(VLLM_USE_RUST_FRONTEND=1)
+      ;;
+    qwen4-35b-a3b-fp8_tp2_target_dhq)
+      # The XP-18 measurement posture (.scratch/xp18_plan.md): the
+      # stock qwen4 target row byte-for-byte plus upstream's own
+      # draft-head quantization knob (vllm/config/speculative.py:535,
+      # installed through share_target_lm_head as the shared head's
+      # quantized copy -- no bf16 weight copy is made) -- the
+      # one-variable fp8 draft-head question against the banked XP-15
+      # off leg. A measurement posture, never a certified lane (law 13).
+      P_MODEL=$MODEL_MOUNT/qwen4-35b-a3b-fp8 P_KIND=chat P_EAGER=False P_KV=fp8 P_SPEC=mtp:3 P_TRC=1 P_SAMPLE='{"temperature":0.7,"top_p":0.80,"top_k":20,"presence_penalty":1.5}'
+      P_ARGS=(--tensor-parallel-size 2 --trust-remote-code --enable-prefix-caching --max-model-len auto --gpu-memory-utilization 0.96 --max-num-seqs 32 --enable-auto-tool-choice --tool-call-parser qwen4 --reasoning-parser qwen4 --kv-cache-dtype fp8 --speculative-config '{"method":"mtp","num_speculative_tokens":3,"index_share_for_mtp_iteration":true,"draft_lm_head_quantization":"fp8"}')
       P_ENV=(VLLM_USE_RUST_FRONTEND=1)
       ;;
     *) return 1 ;;

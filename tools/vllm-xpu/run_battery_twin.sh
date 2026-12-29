@@ -70,6 +70,12 @@
 #                      knob: the knob present on both measurement rows and,
 #                      in POS_MXKV's absent census, absent from the stock
 #                      rows -- the drift-catch both ways
+#   POS_DHQ           the XP-18 draft-head-quantization measurement posture,
+#                      the stock qwen4 target row with upstream's
+#                      draft_lm_head_quantization fp8 knob: the knob present
+#                      on the measurement row and, in POS_GREEN_ARGS's
+#                      census, absent from the stock qwen4 target row --
+#                      the drift-catch both ways
 #   POS_CONTROL_LOOP   a base gemma posture's text-only control answers a
 #                      loop: recorded, the lane green
 #   POS_KERNEL_REBOOT_CLEAN a reboot into a clean ring: a green window with
@@ -776,6 +782,11 @@ mk_state() {  # a fresh state: the reference engine up, the canned log of every 
     # boot-time census line
     canned_log "qwen3.8-27b-fp8_tp2_target_mxfp8kv_headf32-$b" "/models/qwen3.8-27b-fp8" False PIECEWISE mxfp8 mtp
     canned_log "qwen3.8-27b-fp8_tp2_target_mxfp4kv_headf32-$b" "/models/qwen3.8-27b-fp8" False PIECEWISE mxfp4 mtp
+    # the XP-18 measurement row: the qwen4 target's own engine line --
+    # the knob rides the serve arguments, so the stub is the target
+    # form; the knob's proof is the recorded arguments, never a
+    # boot-time census line
+    canned_log "qwen4-35b-a3b-fp8_tp2_target_dhq-$b" "/models/qwen4-35b-a3b-fp8" False PIECEWISE fp8 mtp
   done
 }
 
@@ -900,6 +911,7 @@ Q38KV8=qwen3.8-27b-fp8_tp2_target_mxfp8kv
 Q38KV4=qwen3.8-27b-fp8_tp2_target_mxfp4kv
 Q38KV8H=qwen3.8-27b-fp8_tp2_target_mxfp8kv_headf32
 Q38KV4H=qwen3.8-27b-fp8_tp2_target_mxfp4kv_headf32
+Q4DHQ=qwen4-35b-a3b-fp8_tp2_target_dhq
 NONE=NONE
 PIECEWISE=PIECEWISE
 # the defect copies derive from the bytes under test, --script's included
@@ -1219,6 +1231,13 @@ EOF
       pos_args_ok=0
     fi
   done
+  # the XP-18 drift-catch: the stock qwen4 target row must stay without
+  # the draft-head knob (a stock row that gained it would boot green over
+  # these stubs and measure the wrong posture on the hardware)
+  if grep -qF -- 'draft_lm_head_quantization' "$LEG/$Q4T/posture.txt" 2>/dev/null; then
+    echo "POS_GREEN_ARGS: FAIL -- $Q4T is served with the draft-head knob"
+    pos_args_ok=0
+  fi
   for name in $Q4P $Q4T $GMP $GMT; do
     n_trc=$(grep -l -F -- '--trust-remote-code' "$LEG/$name/b/bench/"*_cmd.txt 2>/dev/null | wc -l)
     if [ "$n_trc" -ne 8 ]; then
@@ -1746,7 +1765,7 @@ repro_n() {  # repro_n <label> <want> <count>
 repro_ok=1
 for name in $Q38P $Q38T $Q4P $Q4T $GMP $GMT; do
   case $name in
-    $GMP | $GMT) n=16 ;;
+    "$GMP" | "$GMT") n=16 ;;
     *) n=17 ;;
   esac
   for p in c d e f; do
@@ -1781,7 +1800,7 @@ POSTURES=$Q38T
 FACES=battery,repro
 echo "$Q38T-a" >"$ST/repro_fail"
 run repro_request
-POSTURES= FACES=
+POSTURES='' FACES=''
 expect NEG_REPRO_REQUEST 1 "OUTPUT_BATTERY_${Q38T}-a_OK n_ok=17" \
   "BATTERY_REPEAT_${Q38T}-a greedy_same=9/9 differs=-" \
   'REPRO_PASS_c n_ok=16 of 17' 'REPRO_PASS_d n_ok=17 of 17' \
@@ -1794,6 +1813,7 @@ echo "== DEFECT_REPRO_GATE: a runner that passes the ladder's gate on a refused 
 # be in the repository's runner exactly once, or the proof is about other
 # bytes); under the same refused request the copy stays green, its pass line
 # still naming the short count -- the gate is what the repository's runner has
+# shellcheck disable=SC2016
 n_repro=$(grep -c -F '[ "$REPRO_N_OK" -eq "$REPRO_N" ]' "$REPO_RUNNER")
 # shellcheck disable=SC2016
 sed 's/ && \[ "\$REPRO_N_OK" -eq "\$REPRO_N" \]//' "$REPO_RUNNER" >"$WORK/no_repro_gate.sh"
@@ -1805,7 +1825,7 @@ if [ "$n_repro" -eq 1 ] && ! cmp -s "$REPO_RUNNER" "$WORK/no_repro_gate.sh"; the
   SCRIPT="$WORK/no_repro_gate.sh"
   run no_repro_gate
   SCRIPT=$REPO_RUNNER
-  POSTURES= FACES=
+  POSTURES='' FACES=''
   expect DEFECT_REPRO_GATE 0 'REPRO_PASS_c n_ok=16 of 17' \
     "REPRO_LADDER_${Q38T}-a_OK n_ok=67" 'RUNNER_SUMMARY ok=16 fail=0' "!REPRO_LADDER_${Q38T}-a: FAIL"
 else
@@ -1902,7 +1922,7 @@ POSTURES=$Q38T
 FACES=seat
 echo "$Q38T-a" >"$ST/seat_fail"
 run seat_request
-POSTURES= FACES=
+POSTURES='' FACES=''
 expect NEG_SEAT_REQUEST 1 'SEAT_ARM_a1 n_ok=1 of 1' \
   'SEAT_ARM_a2 n_ok=0 of 1 reason=http_500' \
   'SEAT_ARM_churn n_ok=1 of 1' 'SEAT_ARM_a3 n_ok=1 of 1' 'SEAT_ARM_w1 n_ok=1 of 1' \
@@ -1914,6 +1934,7 @@ echo "== DEFECT_SEAT_GATE: a runner that passes the seat's gate on a refused arm
 # be in the repository's runner exactly once, or the proof is about other
 # bytes); under the same refused arm the copy stays green, its pass line
 # still naming the short count -- the gate is what the repository's runner has
+# shellcheck disable=SC2016
 n_seat=$(grep -c -F '[ "$SEAT_N_OK" -eq "$SEAT_N" ]' "$REPO_RUNNER")
 # shellcheck disable=SC2016
 sed 's/ && \[ "\$SEAT_N_OK" -eq "\$SEAT_N" \]//' "$REPO_RUNNER" >"$WORK/no_seat_gate.sh"
@@ -1925,7 +1946,7 @@ if [ "$n_seat" -eq 1 ] && ! cmp -s "$REPO_RUNNER" "$WORK/no_seat_gate.sh"; then
   SCRIPT="$WORK/no_seat_gate.sh"
   run no_seat_gate
   SCRIPT=$REPO_RUNNER
-  POSTURES= FACES=
+  POSTURES='' FACES=''
   expect DEFECT_SEAT_GATE 0 'SEAT_ARM_a2 n_ok=0 of 1 reason=http_500' \
     "SEAT_ARMS_${Q38T}-a_OK n_ok=4" 'RUNNER_SUMMARY ok=15 fail=0' "!SEAT_ARMS_${Q38T}-a: FAIL"
 else
@@ -1941,7 +1962,7 @@ POSTURES=$Q38T
 # on bash 5.2.37 + 5.1.16), so the runner never sees the override
 EXTRA_ENV=(VLLM_TEST_XPU_SEAT_ARMS=a1)
 FACES=seat run seat_arms_select
-EXTRA_ENV=() POSTURES= FACES=
+EXTRA_ENV=() POSTURES='' FACES=''
 expect POS_SEAT_ARMS_SELECT 0 'SEAT_ARM_a1 n_ok=1 of 1' \
   '!SEAT_ARM_a2' '!SEAT_ARM_churn' '!SEAT_ARM_a3' '!SEAT_ARM_w1' \
   "SEAT_ARMS_${Q38T}-a_OK n_ok=1" 'RUNNER_SUMMARY ok=15 fail=0'
@@ -1955,14 +1976,14 @@ fi
 
 echo "== NEG_SEAT_UNKNOWN_ARM: a seat arm outside the five"
 mk_state reference-model
-EXTRA_ENV=(VLLM_TEST_XPU_SEAT_ARMS=a1,typo)
+EXTRA_ENV=("VLLM_TEST_XPU_SEAT_ARMS=a1,typo")
 FACES=seat run seat_unknown_arm
 EXTRA_ENV=()
 expect NEG_SEAT_UNKNOWN_ARM 3 'PREFLIGHT: FAIL unknown_seat_arm_typo' 'RUNNER_SUMMARY ok=4 fail=1' '!PREFLIGHT_OK' '@reference_up' "@!container.$Q38P-a" '!FACES '
 
 echo "== NEG_SEAT_ARM_EMPTY: an empty arm between the commas"
 mk_state reference-model
-EXTRA_ENV=(VLLM_TEST_XPU_SEAT_ARMS=a1,,a3)
+EXTRA_ENV=("VLLM_TEST_XPU_SEAT_ARMS=a1,,a3")
 FACES=seat run seat_arm_empty
 EXTRA_ENV=()
 expect NEG_SEAT_ARM_EMPTY 3 'PREFLIGHT: FAIL unknown_seat_arm_empty' 'RUNNER_SUMMARY ok=4 fail=1' '!PREFLIGHT_OK' '@reference_up' '!FACES '
@@ -2926,6 +2947,82 @@ headf32_posture_args "$Q38KV8H" mxfp8
 headf32_posture_args "$Q38KV4H" mxfp4
 if [ "$headf32_ok" = 1 ]; then
   echo "POS_HEADF32_FILES: _OK"
+  ok=$((ok + 1))
+else
+  bad=$((bad + 1))
+fi
+
+echo "== POS_DHQ: the XP-18 draft-head-quantization measurement posture, named through VLLM_TEST_XPU_POSTURES"
+# The XP-18 measurement arm (.scratch/xp18_plan.md): the stock qwen4
+# target row with upstream's draft_lm_head_quantization fp8 knob
+# appended to the speculative config -- the one-variable question
+# against the banked XP-15 off leg. The same face set as POS_HEADF32
+# over the qwen4 target's own stub shape: the engine's config line
+# carries no draft-head field, so the knob's proof is the recorded
+# arguments (the posture file's own --speculative-config line), never
+# a boot-time census line; the args census pins the knob present on
+# the measurement row and POS_GREEN_ARGS pins it absent from the
+# stock rows -- the drift-catch both ways.
+mk_state reference-model
+POSTURES=$Q4DHQ
+FACES=battery,census,bench
+run dhq
+DHQ_EXPECTED=$(cat <<EOF
+BENCH_CLIENT_OK
+NONTEXT_ASSETS_OK
+GPU_COUNT_OK n=2
+REFERENCE_IDENTITY_OK
+FACES battery census bench
+MODEL_qwen4-35b-a3b-fp8_OK
+PREFLIGHT_OK
+REFERENCE_STOP_OK
+$(mxkv_segment "$Q4DHQ" fp8)
+KERNEL_EVENTS_OK window=0 before=0 after=0 start=1000000 end=1000000 reboot=0
+KERNEL_RINGS dropped reason=clean
+QUIESCE_CLOSE_OK
+REFERENCE_RESTORED_OK
+REFERENCE_GENERATION_OK n_ok=1
+RUNNER_SUMMARY ok=20 fail=0
+EOF
+)
+expect_exact POS_DHQ 0 "$DHQ_EXPECTED"
+dhq_ok=1
+dhq_posture_args() {  # dhq_posture_args: the measurement row's recorded arguments
+  local name=$1 args
+  args=$(sed -n '/^args:$/,/^env:$/p' "$LEG/$name/posture.txt" | tr '\n' ' ')
+  if ! grep -qxF -- 'model=/models/qwen4-35b-a3b-fp8' "$LEG/$name/posture.txt" 2>/dev/null; then
+    echo "POS_DHQ_FILES: FAIL -- $name is served without: model=/models/qwen4-35b-a3b-fp8"
+    dhq_ok=0
+  fi
+  for want in '--tensor-parallel-size 2 --trust-remote-code --enable-prefix-caching --max-model-len auto' \
+    '--gpu-memory-utilization 0.96 --max-num-seqs 32 --enable-auto-tool-choice --tool-call-parser qwen4 --reasoning-parser qwen4' \
+    '--kv-cache-dtype fp8' \
+    '--speculative-config {"method":"mtp","num_speculative_tokens":3,"index_share_for_mtp_iteration":true,"draft_lm_head_quantization":"fp8"}'; do
+    case "$args" in *"$want"*) ;; *) echo "POS_DHQ_FILES: FAIL -- $name is served without: $want"; dhq_ok=0 ;; esac
+  done
+  for absent in --enforce-eager --hf-overrides --chat-template --quantization --linear-backend; do
+    if grep -qxF -- "$absent" "$LEG/$name/posture.txt" 2>/dev/null; then
+      echo "POS_DHQ_FILES: FAIL -- $name is served with: $absent"
+      dhq_ok=0
+    fi
+  done
+  if ! grep -qxF -- 'VLLM_USE_RUST_FRONTEND=1' "$LEG/$name/posture.txt" 2>/dev/null; then
+    echo "POS_DHQ_FILES: FAIL -- $name is served without its environment entry"
+    dhq_ok=0
+  fi
+  if [ "$(recipe_count "$name" qwen)" -ne 8 ]; then
+    echo "POS_DHQ_FILES: FAIL -- $name sampled requests at the Qwen card's non-thinking recipe: $(recipe_count "$name" qwen), expected 8"
+    dhq_ok=0
+  fi
+  n_trc=$(grep -l -F -- '--trust-remote-code' "$LEG/$name/b/bench/"*_cmd.txt 2>/dev/null | wc -l)
+  if [ "$n_trc" -ne 8 ]; then
+    echo "POS_DHQ_FILES: FAIL -- $name's client carries --trust-remote-code in $n_trc of 8 runs"
+    dhq_ok=0
+  fi
+}
+dhq_posture_args "$Q4DHQ"
+if [ "$dhq_ok" = 1 ]; then
+  echo "POS_DHQ_FILES: _OK"
   ok=$((ok + 1))
 else
   bad=$((bad + 1))
