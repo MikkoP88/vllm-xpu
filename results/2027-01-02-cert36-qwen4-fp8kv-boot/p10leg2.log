@@ -1,0 +1,20 @@
+BENCH_CLIENT_OK
+NONTEXT_ASSETS_OK
+GPU_COUNT_OK n=2
+NO_REFERENCE_OK port=free
+FACES battery census
+MODEL_qwen4-35b-a3b-fp8_OK
+PREFLIGHT_OK
+QUIESCE_cert_36_qwen4-35b-a3b-fp8_posture_posture_fp8_checkpoint_fp8_kv-a_OK
+BOOT_cert_36_qwen4-35b-a3b-fp8_posture_posture_fp8_checkpoint_fp8_kv-a_OK
+BATTERY_REPEAT_cert_36_qwen4-35b-a3b-fp8_posture_posture_fp8_checkpoint_fp8_kv-a greedy_same=9/9 differs=-
+OUTPUT_BATTERY_cert_36_qwen4-35b-a3b-fp8_posture_posture_fp8_checkpoint_fp8_kv-a_OK n_ok=17
+POSTURE_FLAGS_cert_36_qwen4-35b-a3b-fp8_posture_posture_fp8_checkpoint_fp8_kv-a_OK
+ENGINE_CONFIG_cert_36_qwen4-35b-a3b-fp8_posture_posture_fp8_checkpoint_fp8_kv-a version=v0.36.1.dev84+g106a6bd85 enforce_eager=False cudagraph_mode=FULL_AND_PIECEWISE use_breakable_cudagraph=True kv_cache_dtype=fp8 speculative=mtp:3
+STRUCTURED_OUTPUTS_cert_36_qwen4-35b-a3b-fp8_posture_posture_fp8_checkpoint_fp8_kv-a backend=auto disable_any_whitespace=False
+STOP_cert_36_qwen4-35b-a3b-fp8_posture_posture_fp8_checkpoint_fp8_kv-a_OK
+KERNEL_EVENTS_OK window=0 before=32 after=32 start=2412557250983 end=2413031786022 reboot=0
+KERNEL_RINGS dropped reason=clean
+QUIESCE_CLOSE_OK
+CHAIN_STOPPED_OK device=free
+RUNNER_SUMMARY ok=14 fail=0

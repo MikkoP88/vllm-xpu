@@ -1,0 +1,14 @@
+BENCH_CLIENT_OK
+NONTEXT_ASSETS_OK
+GPU_COUNT_OK n=2
+NO_REFERENCE_OK port=free
+FACES battery census
+MODEL_qwen4-35b-a3b-fp8_OK
+PREFLIGHT_OK
+QUIESCE_cert_36_qwen4-35b-a3b-fp8_posture_posture_fp8_checkpoint_fp8_kv-a_OK
+BOOT_cert_36_qwen4-35b-a3b-fp8_posture_posture_fp8_checkpoint_fp8_kv-a: FAIL docker_run_rc=125
+KERNEL_EVENTS_OK window=0 before=32 after=32 start=2411815397651 end=2411879818270 reboot=0
+KERNEL_RINGS kept reason=fail
+QUIESCE_CLOSE_OK
+CHAIN_STOPPED_OK device=free
+RUNNER_SUMMARY ok=10 fail=1

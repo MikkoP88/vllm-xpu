@@ -1,0 +1,8 @@
+2027-01-02T11:07:03Z preflight done
+2027-01-02T11:08:06Z cert_36_qwen4-35b-a3b-fp8_posture_posture_fp8_checkpoint_fp8_kv-a docker_run
+2027-01-02T11:14:35Z cert_36_qwen4-35b-a3b-fp8_posture_posture_fp8_checkpoint_fp8_kv-a booted
+2027-01-02T11:14:36Z cert_36_qwen4-35b-a3b-fp8_posture_posture_fp8_checkpoint_fp8_kv-a battery start
+2027-01-02T11:14:47Z cert_36_qwen4-35b-a3b-fp8_posture_posture_fp8_checkpoint_fp8_kv-a battery done
+2027-01-02T11:14:57Z cert_36_qwen4-35b-a3b-fp8_posture_posture_fp8_checkpoint_fp8_kv-a stopped
+2027-01-02T11:16:00Z chain stop
+2027-01-02T11:16:00Z close done

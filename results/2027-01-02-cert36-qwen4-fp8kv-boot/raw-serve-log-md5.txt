@@ -1,0 +1,6 @@
+# The raw (pre-redaction) digest of the one masked file: the banked
+# p10leg2/cert_36_qwen4-35b-a3b-fp8_posture_posture_fp8_checkpoint_fp8_kv/a/serve.log
+# was born-redacted (29 address forms in two classes); its as-fetched
+# bytes are the fetch manifest's (per-file digests, verified 139/139
+# both ends), and this digest is retained per the xp18 bank convention.
+6170cd694fb1ffc702f12420cc9ae2df  p10leg2/cert_36_qwen4-35b-a3b-fp8_posture_posture_fp8_checkpoint_fp8_kv/a/serve.log

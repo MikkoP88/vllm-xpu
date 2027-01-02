@@ -1,0 +1,3 @@
+docker: Error response from daemon: failed to set up container networking: driver failed programming external connectivity on endpoint vllm-xpu-cert_36_qwen4-35b-a3b-fp8_posture_posture_fp8_checkpoint_fp8_kv-a (3e6a706b4112be70a66d33a3b1d494c96a8dc1e14170c666e29ee953e3113a99): Bind for 0.0.0.0:8000 failed: port is already allocated
+
+Run 'docker run --help' for more information
