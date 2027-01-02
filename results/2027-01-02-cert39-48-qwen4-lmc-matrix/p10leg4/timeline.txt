@@ -1,0 +1,23 @@
+2027-01-02T13:18:25Z preflight done
+2027-01-02T13:19:28Z cert_39_qwen4-35b-a3b-fp8_lmcache_lmcache_fp8_checkpoint-a docker_run
+2027-01-02T13:24:21Z cert_39_qwen4-35b-a3b-fp8_lmcache_lmcache_fp8_checkpoint-a container exited
+2027-01-02T13:28:24Z cert_40_qwen4-35b-a3b-fp8_lmcache_lmcache_fp8_online-a docker_run
+2027-01-02T13:33:58Z cert_40_qwen4-35b-a3b-fp8_lmcache_lmcache_fp8_online-a container exited
+2027-01-02T13:38:01Z cert_41_qwen4-35b-a3b-fp8_lmcache_lmcache_mxfp8_online-a docker_run
+2027-01-02T13:39:33Z cert_41_qwen4-35b-a3b-fp8_lmcache_lmcache_mxfp8_online-a container exited
+2027-01-02T13:43:36Z cert_42_qwen4-35b-a3b-fp8_lmcache_lmcache_mxfp4_online-a docker_run
+2027-01-02T13:45:07Z cert_42_qwen4-35b-a3b-fp8_lmcache_lmcache_mxfp4_online-a container exited
+2027-01-02T13:49:10Z cert_43_qwen4-35b-a3b-fp8_lmcache_lmcache_fp8_kv-a docker_run
+2027-01-02T13:54:19Z cert_43_qwen4-35b-a3b-fp8_lmcache_lmcache_fp8_kv-a container exited
+2027-01-02T13:58:22Z cert_44_qwen4-35b-a3b-fp8_lmcache_lmcache_mxfp8_kv-a docker_run
+2027-01-02T13:59:59Z cert_44_qwen4-35b-a3b-fp8_lmcache_lmcache_mxfp8_kv-a container exited
+2027-01-02T14:04:02Z cert_45_qwen4-35b-a3b-fp8_lmcache_lmcache_mxfp4_kv-a docker_run
+2027-01-02T14:05:38Z cert_45_qwen4-35b-a3b-fp8_lmcache_lmcache_mxfp4_kv-a container exited
+2027-01-02T14:09:41Z cert_46_qwen4-35b-a3b-fp8_lmcache_lmcache_fp8_checkpoint_fp8_kv-a docker_run
+2027-01-02T14:14:30Z cert_46_qwen4-35b-a3b-fp8_lmcache_lmcache_fp8_checkpoint_fp8_kv-a container exited
+2027-01-02T14:18:33Z cert_47_qwen4-35b-a3b-fp8_lmcache_lmcache_mxfp8_online_mxfp8_kv-a docker_run
+2027-01-02T14:20:04Z cert_47_qwen4-35b-a3b-fp8_lmcache_lmcache_mxfp8_online_mxfp8_kv-a container exited
+2027-01-02T14:24:07Z cert_48_qwen4-35b-a3b-fp8_lmcache_lmcache_mxfp4_online_mxfp4_kv-a docker_run
+2027-01-02T14:25:39Z cert_48_qwen4-35b-a3b-fp8_lmcache_lmcache_mxfp4_online_mxfp4_kv-a container exited
+2027-01-02T14:29:42Z chain stop
+2027-01-02T14:29:42Z close done

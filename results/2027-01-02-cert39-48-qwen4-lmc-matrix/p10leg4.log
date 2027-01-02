@@ -1,0 +1,33 @@
+BENCH_CLIENT_OK
+NONTEXT_ASSETS_OK
+GPU_COUNT_OK n=2
+NO_REFERENCE_OK port=free
+FACES battery census
+MODEL_qwen4-35b-a3b-fp8_OK
+MODEL_qwen4-35b-a3b-bf16_OK
+PREFLIGHT_OK
+QUIESCE_cert_39_qwen4-35b-a3b-fp8_lmcache_lmcache_fp8_checkpoint-a_OK
+BOOT_cert_39_qwen4-35b-a3b-fp8_lmcache_lmcache_fp8_checkpoint-a: FAIL container_exited
+QUIESCE_cert_40_qwen4-35b-a3b-fp8_lmcache_lmcache_fp8_online-a_OK
+BOOT_cert_40_qwen4-35b-a3b-fp8_lmcache_lmcache_fp8_online-a: FAIL container_exited
+QUIESCE_cert_41_qwen4-35b-a3b-fp8_lmcache_lmcache_mxfp8_online-a_OK
+BOOT_cert_41_qwen4-35b-a3b-fp8_lmcache_lmcache_mxfp8_online-a: FAIL container_exited
+QUIESCE_cert_42_qwen4-35b-a3b-fp8_lmcache_lmcache_mxfp4_online-a_OK
+BOOT_cert_42_qwen4-35b-a3b-fp8_lmcache_lmcache_mxfp4_online-a: FAIL container_exited
+QUIESCE_cert_43_qwen4-35b-a3b-fp8_lmcache_lmcache_fp8_kv-a_OK
+BOOT_cert_43_qwen4-35b-a3b-fp8_lmcache_lmcache_fp8_kv-a: FAIL container_exited
+QUIESCE_cert_44_qwen4-35b-a3b-fp8_lmcache_lmcache_mxfp8_kv-a_OK
+BOOT_cert_44_qwen4-35b-a3b-fp8_lmcache_lmcache_mxfp8_kv-a: FAIL container_exited
+QUIESCE_cert_45_qwen4-35b-a3b-fp8_lmcache_lmcache_mxfp4_kv-a_OK
+BOOT_cert_45_qwen4-35b-a3b-fp8_lmcache_lmcache_mxfp4_kv-a: FAIL container_exited
+QUIESCE_cert_46_qwen4-35b-a3b-fp8_lmcache_lmcache_fp8_checkpoint_fp8_kv-a_OK
+BOOT_cert_46_qwen4-35b-a3b-fp8_lmcache_lmcache_fp8_checkpoint_fp8_kv-a: FAIL container_exited
+QUIESCE_cert_47_qwen4-35b-a3b-fp8_lmcache_lmcache_mxfp8_online_mxfp8_kv-a_OK
+BOOT_cert_47_qwen4-35b-a3b-fp8_lmcache_lmcache_mxfp8_online_mxfp8_kv-a: FAIL container_exited
+QUIESCE_cert_48_qwen4-35b-a3b-fp8_lmcache_lmcache_mxfp4_online_mxfp4_kv-a_OK
+BOOT_cert_48_qwen4-35b-a3b-fp8_lmcache_lmcache_mxfp4_online_mxfp4_kv-a: FAIL container_exited
+KERNEL_EVENTS_OK window=0 before=32 after=32 start=2420438925078 end=2424472237002 reboot=0
+KERNEL_RINGS kept reason=fail
+QUIESCE_CLOSE_OK
+CHAIN_STOPPED_OK device=free
+RUNNER_SUMMARY ok=20 fail=10

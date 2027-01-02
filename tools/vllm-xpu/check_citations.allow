@@ -42,6 +42,15 @@ vllm/vllm-openai-xpu
 --rm
 --shm-size
 
+# The lmcache server CLI (the cert39-48 bank's defect-A record quotes
+# the package's own raise): lmcache 0.5.8 and 0.6.0's argparse define
+# the flag at lmcache/v1/distributed/config.py:1063; the fork's banked
+# wrapper argv carries --l1-size-gb but not this one -- the missing
+# flag IS the recorded defect, so no fork byte can resolve it. The
+# package is a wheel dependency (upstream's kv_connectors pin),
+# never a repository tree.
+--eviction-policy
+
 # A fork runner's variable of the tooling family VLLM_TEST_XPU_<THING>
 # (registry/env-registry.md); no upstream variable carries the prefix,
 # and the runners that read it land with P0

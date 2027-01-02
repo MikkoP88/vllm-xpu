@@ -1,0 +1,9 @@
+path=/models/qwen4-35b-a3b-bf16
+host_path=/models/qwen4-35b-a3b-bf16
+config_sha256=14f1a7430d1af641c545ad54bff3c0541994dc5a8061cd58245ff6f484a0b1ba
+bytes=113675731801
+safetensors_files=33
+architecture=Qwen4MoeForConditionalGeneration
+model_type=qwen4_moe
+quant_method=none
+chat_template=none
