@@ -1,0 +1,4 @@
+RATE_cert_24_qwen3.8-27b-fp8_base_prefill_decode_solo mean_tok_s=83.9235 runs=2
+RATE_cert_24_qwen3.8-27b-fp8_base_prefill_decode_agg mean_tok_s=217.5 runs=2
+RATE_cert_24_qwen3.8-27b-fp8_base_prefill_decode_prefill8k mean_tok_s=2162.16 runs=2
+RATE_cert_24_qwen3.8-27b-fp8_base_prefill_decode_prefill32k mean_tok_s=2308.16 runs=2

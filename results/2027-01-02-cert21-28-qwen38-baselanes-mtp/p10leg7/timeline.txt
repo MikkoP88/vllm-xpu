@@ -1,0 +1,40 @@
+2027-01-02T18:24:17Z preflight done
+2027-01-02T18:25:20Z cert_21_qwen3.8-27b-fp8_base_boot-a docker_run
+2027-01-02T18:28:57Z cert_21_qwen3.8-27b-fp8_base_boot-a booted
+2027-01-02T18:29:08Z cert_21_qwen3.8-27b-fp8_base_boot-a stopped
+2027-01-02T18:30:11Z cert_22_qwen3.8-27b-fp8_base_serve-a docker_run
+2027-01-02T18:33:49Z cert_22_qwen3.8-27b-fp8_base_serve-a booted
+2027-01-02T18:33:49Z cert_22_qwen3.8-27b-fp8_base_serve-a battery start
+2027-01-02T18:34:06Z cert_22_qwen3.8-27b-fp8_base_serve-a battery done
+2027-01-02T18:34:16Z cert_22_qwen3.8-27b-fp8_base_serve-a stopped
+2027-01-02T18:35:19Z cert_23_qwen3.8-27b-fp8_base_output_battery-a docker_run
+2027-01-02T18:38:57Z cert_23_qwen3.8-27b-fp8_base_output_battery-a booted
+2027-01-02T18:38:57Z cert_23_qwen3.8-27b-fp8_base_output_battery-a battery start
+2027-01-02T18:39:14Z cert_23_qwen3.8-27b-fp8_base_output_battery-a battery done
+2027-01-02T18:39:24Z cert_23_qwen3.8-27b-fp8_base_output_battery-a stopped
+2027-01-02T18:40:27Z cert_24_qwen3.8-27b-fp8_base_prefill_decode-b docker_run
+2027-01-02T18:44:10Z cert_24_qwen3.8-27b-fp8_base_prefill_decode-b booted
+2027-01-02T18:44:10Z cert_24_qwen3.8-27b-fp8_base_prefill_decode-b bench start
+2027-01-02T18:48:44Z cert_24_qwen3.8-27b-fp8_base_prefill_decode-b bench done
+2027-01-02T18:48:54Z cert_24_qwen3.8-27b-fp8_base_prefill_decode-b stopped
+2027-01-02T18:49:57Z cert_25_qwen3.8-27b-fp8_base_nontext-a docker_run
+2027-01-02T18:53:40Z cert_25_qwen3.8-27b-fp8_base_nontext-a booted
+2027-01-02T18:53:45Z cert_25_qwen3.8-27b-fp8_base_nontext-a non-text done
+2027-01-02T18:53:55Z cert_25_qwen3.8-27b-fp8_base_nontext-a stopped
+2027-01-02T18:54:57Z cert_26_qwen3.8-27b-fp8_base_guided-c docker_run
+2027-01-02T18:58:35Z cert_26_qwen3.8-27b-fp8_base_guided-c booted
+2027-01-02T18:58:36Z cert_26_qwen3.8-27b-fp8_base_guided-c guided start
+2027-01-02T18:58:38Z cert_26_qwen3.8-27b-fp8_base_guided-c guided done
+2027-01-02T18:58:48Z cert_26_qwen3.8-27b-fp8_base_guided-c stopped
+2027-01-02T18:59:51Z cert_27_qwen3.8-27b-fp8_base_resource_proof-a docker_run
+2027-01-02T19:03:29Z cert_27_qwen3.8-27b-fp8_base_resource_proof-a booted
+2027-01-02T19:03:30Z cert_27_qwen3.8-27b-fp8_base_resource_proof-a battery start
+2027-01-02T19:03:46Z cert_27_qwen3.8-27b-fp8_base_resource_proof-a battery done
+2027-01-02T19:03:56Z cert_27_qwen3.8-27b-fp8_base_resource_proof-a stopped
+2027-01-02T19:04:59Z cert_28_qwen3.8-27b-fp8_mtp_mtp-a docker_run
+2027-01-02T19:08:42Z cert_28_qwen3.8-27b-fp8_mtp_mtp-a booted
+2027-01-02T19:08:43Z cert_28_qwen3.8-27b-fp8_mtp_mtp-a battery start
+2027-01-02T19:09:00Z cert_28_qwen3.8-27b-fp8_mtp_mtp-a battery done
+2027-01-02T19:09:10Z cert_28_qwen3.8-27b-fp8_mtp_mtp-a stopped
+2027-01-02T19:10:13Z chain stop
+2027-01-02T19:10:13Z close done
