@@ -1,0 +1,8 @@
+0141ad748bacf141515ad9fb97238179  p10leg8/cert_58_gemma-4-31b_posture_posture_fp8_online/a/serve.log
+419e853aac2dca29c1b6210e07f96203  p10leg8/cert_59_gemma-4-31b_posture_posture_mxfp8_online/a/serve.log
+56a454a26bb90c4232205a9ba12b8e72  p10leg8/cert_60_gemma-4-31b_posture_posture_mxfp4_online/a/serve.log
+a22e949517391d2452801b5960939918  p10leg8/cert_61_gemma-4-31b_posture_posture_fp8_kv/a/serve.log
+e042dc7e6d70414bc7c823701e34ce73  p10leg8/cert_62_gemma-4-31b_posture_posture_mxfp8_kv/a/serve.log
+e9b0e857cc2e55d858c1a747b090b53a  p10leg8/cert_63_gemma-4-31b_posture_posture_mxfp4_kv/a/serve.log
+dc0606bebf14520c8c454e6f7d1293ec  p10leg8/cert_65_gemma-4-31b_posture_posture_mxfp8_online_mxfp8_kv/a/serve.log
+56c09829f95cb57488c2805656febae0  p10leg8/cert_66_gemma-4-31b_posture_posture_mxfp4_online_mxfp4_kv/a/serve.log

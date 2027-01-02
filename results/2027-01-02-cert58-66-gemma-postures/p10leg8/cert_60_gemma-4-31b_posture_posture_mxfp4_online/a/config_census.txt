@@ -1,0 +1,8 @@
+version=v0.36.1.dev84+g106a6bd85
+enforce_eager=True
+cudagraph_mode=NONE
+use_breakable_cudagraph=False
+kv_cache_dtype=auto
+speculative=none
+structured_outputs_backend=auto
+disable_any_whitespace=False

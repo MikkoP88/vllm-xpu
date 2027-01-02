@@ -1,0 +1,28 @@
+2027-01-02T19:35:52Z preflight done
+2027-01-02T19:36:55Z cert_58_gemma-4-31b_posture_posture_fp8_online-a docker_run
+2027-01-02T19:39:57Z cert_58_gemma-4-31b_posture_posture_fp8_online-a booted
+2027-01-02T19:39:58Z cert_58_gemma-4-31b_posture_posture_fp8_online-a battery start
+2027-01-02T19:45:12Z cert_58_gemma-4-31b_posture_posture_fp8_online-a battery done
+2027-01-02T19:45:19Z cert_58_gemma-4-31b_posture_posture_fp8_online-a stopped
+2027-01-02T19:46:22Z cert_59_gemma-4-31b_posture_posture_mxfp8_online-a docker_run
+2027-01-02T19:49:04Z cert_59_gemma-4-31b_posture_posture_mxfp8_online-a booted
+2027-01-02T19:49:05Z cert_59_gemma-4-31b_posture_posture_mxfp8_online-a battery start
+2027-01-02T19:55:40Z cert_59_gemma-4-31b_posture_posture_mxfp8_online-a battery done
+2027-01-02T19:55:48Z cert_59_gemma-4-31b_posture_posture_mxfp8_online-a stopped
+2027-01-02T19:56:51Z cert_60_gemma-4-31b_posture_posture_mxfp4_online-a docker_run
+2027-01-02T19:59:28Z cert_60_gemma-4-31b_posture_posture_mxfp4_online-a booted
+2027-01-02T19:59:29Z cert_60_gemma-4-31b_posture_posture_mxfp4_online-a battery start
+2027-01-02T20:05:24Z cert_60_gemma-4-31b_posture_posture_mxfp4_online-a battery done
+2027-01-02T20:05:32Z cert_60_gemma-4-31b_posture_posture_mxfp4_online-a stopped
+2027-01-02T20:06:35Z cert_61_gemma-4-31b_posture_posture_fp8_kv-a docker_run
+2027-01-02T20:09:22Z cert_61_gemma-4-31b_posture_posture_fp8_kv-a container exited
+2027-01-02T20:13:25Z cert_62_gemma-4-31b_posture_posture_mxfp8_kv-a docker_run
+2027-01-02T20:15:57Z cert_62_gemma-4-31b_posture_posture_mxfp8_kv-a container exited
+2027-01-02T20:20:00Z cert_63_gemma-4-31b_posture_posture_mxfp4_kv-a docker_run
+2027-01-02T20:22:32Z cert_63_gemma-4-31b_posture_posture_mxfp4_kv-a container exited
+2027-01-02T20:26:35Z cert_65_gemma-4-31b_posture_posture_mxfp8_online_mxfp8_kv-a docker_run
+2027-01-02T20:29:07Z cert_65_gemma-4-31b_posture_posture_mxfp8_online_mxfp8_kv-a container exited
+2027-01-02T20:33:10Z cert_66_gemma-4-31b_posture_posture_mxfp4_online_mxfp4_kv-a docker_run
+2027-01-02T20:35:42Z cert_66_gemma-4-31b_posture_posture_mxfp4_online_mxfp4_kv-a container exited
+2027-01-02T20:39:45Z chain stop
+2027-01-02T20:39:45Z close done
