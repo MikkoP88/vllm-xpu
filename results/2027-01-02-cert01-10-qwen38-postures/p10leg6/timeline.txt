@@ -1,0 +1,32 @@
+2027-01-02T16:59:51Z preflight done
+2027-01-02T17:00:54Z cert_01_qwen3.8-27b-fp8_posture_posture_fp8_checkpoint-a docker_run
+2027-01-02T17:04:42Z cert_01_qwen3.8-27b-fp8_posture_posture_fp8_checkpoint-a booted
+2027-01-02T17:04:42Z cert_01_qwen3.8-27b-fp8_posture_posture_fp8_checkpoint-a battery start
+2027-01-02T17:04:59Z cert_01_qwen3.8-27b-fp8_posture_posture_fp8_checkpoint-a battery done
+2027-01-02T17:05:09Z cert_01_qwen3.8-27b-fp8_posture_posture_fp8_checkpoint-a stopped
+2027-01-02T17:06:12Z cert_02_qwen3.8-27b-fp8_posture_posture_fp8_online-a docker_run
+2027-01-02T17:10:15Z cert_02_qwen3.8-27b-fp8_posture_posture_fp8_online-a booted
+2027-01-02T17:10:15Z cert_02_qwen3.8-27b-fp8_posture_posture_fp8_online-a battery start
+2027-01-02T17:10:32Z cert_02_qwen3.8-27b-fp8_posture_posture_fp8_online-a battery done
+2027-01-02T17:10:42Z cert_02_qwen3.8-27b-fp8_posture_posture_fp8_online-a stopped
+2027-01-02T17:11:44Z cert_03_qwen3.8-27b-fp8_posture_posture_mxfp8_online-a docker_run
+2027-01-02T17:13:16Z cert_03_qwen3.8-27b-fp8_posture_posture_mxfp8_online-a container exited
+2027-01-02T17:17:19Z cert_04_qwen3.8-27b-fp8_posture_posture_mxfp4_online-a docker_run
+2027-01-02T17:18:50Z cert_04_qwen3.8-27b-fp8_posture_posture_mxfp4_online-a container exited
+2027-01-02T17:22:53Z cert_05_qwen3.8-27b-fp8_posture_posture_fp8_kv-a docker_run
+2027-01-02T17:25:51Z cert_05_qwen3.8-27b-fp8_posture_posture_fp8_kv-a container exited
+2027-01-02T17:29:54Z cert_06_qwen3.8-27b-fp8_posture_posture_mxfp8_kv-a docker_run
+2027-01-02T17:32:56Z cert_06_qwen3.8-27b-fp8_posture_posture_mxfp8_kv-a container exited
+2027-01-02T17:36:59Z cert_07_qwen3.8-27b-fp8_posture_posture_mxfp4_kv-a docker_run
+2027-01-02T17:40:02Z cert_07_qwen3.8-27b-fp8_posture_posture_mxfp4_kv-a container exited
+2027-01-02T17:44:05Z cert_08_qwen3.8-27b-fp8_posture_posture_fp8_checkpoint_fp8_kv-a docker_run
+2027-01-02T17:47:42Z cert_08_qwen3.8-27b-fp8_posture_posture_fp8_checkpoint_fp8_kv-a booted
+2027-01-02T17:47:43Z cert_08_qwen3.8-27b-fp8_posture_posture_fp8_checkpoint_fp8_kv-a battery start
+2027-01-02T17:48:00Z cert_08_qwen3.8-27b-fp8_posture_posture_fp8_checkpoint_fp8_kv-a battery done
+2027-01-02T17:48:10Z cert_08_qwen3.8-27b-fp8_posture_posture_fp8_checkpoint_fp8_kv-a stopped
+2027-01-02T17:49:13Z cert_09_qwen3.8-27b-fp8_posture_posture_mxfp8_online_mxfp8_kv-a docker_run
+2027-01-02T17:50:44Z cert_09_qwen3.8-27b-fp8_posture_posture_mxfp8_online_mxfp8_kv-a container exited
+2027-01-02T17:54:47Z cert_10_qwen3.8-27b-fp8_posture_posture_mxfp4_online_mxfp4_kv-a docker_run
+2027-01-02T17:56:19Z cert_10_qwen3.8-27b-fp8_posture_posture_mxfp4_online_mxfp4_kv-a container exited
+2027-01-02T18:00:22Z chain stop
+2027-01-02T18:00:22Z close done

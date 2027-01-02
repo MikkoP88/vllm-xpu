@@ -1,0 +1,51 @@
+BENCH_CLIENT_OK
+NONTEXT_ASSETS_OK
+GPU_COUNT_OK n=2
+NO_REFERENCE_OK port=free
+FACES battery census
+MODEL_qwen3.8-27b-fp8_OK
+MODEL_qwen3.8-27b_OK
+PREFLIGHT_OK
+QUIESCE_cert_01_qwen3.8-27b-fp8_posture_posture_fp8_checkpoint-a_OK
+BOOT_cert_01_qwen3.8-27b-fp8_posture_posture_fp8_checkpoint-a_OK
+BATTERY_REPEAT_cert_01_qwen3.8-27b-fp8_posture_posture_fp8_checkpoint-a greedy_same=9/9 differs=-
+OUTPUT_BATTERY_cert_01_qwen3.8-27b-fp8_posture_posture_fp8_checkpoint-a_OK n_ok=17
+POSTURE_FLAGS_cert_01_qwen3.8-27b-fp8_posture_posture_fp8_checkpoint-a_OK
+ENGINE_CONFIG_cert_01_qwen3.8-27b-fp8_posture_posture_fp8_checkpoint-a version=v0.36.1.dev84+g106a6bd85 enforce_eager=False cudagraph_mode=FULL_AND_PIECEWISE use_breakable_cudagraph=True kv_cache_dtype=auto speculative=mtp:3
+STRUCTURED_OUTPUTS_cert_01_qwen3.8-27b-fp8_posture_posture_fp8_checkpoint-a backend=auto disable_any_whitespace=False
+STOP_cert_01_qwen3.8-27b-fp8_posture_posture_fp8_checkpoint-a_OK
+QUIESCE_cert_02_qwen3.8-27b-fp8_posture_posture_fp8_online-a_OK
+BOOT_cert_02_qwen3.8-27b-fp8_posture_posture_fp8_online-a_OK
+BATTERY_REPEAT_cert_02_qwen3.8-27b-fp8_posture_posture_fp8_online-a greedy_same=9/9 differs=-
+OUTPUT_BATTERY_cert_02_qwen3.8-27b-fp8_posture_posture_fp8_online-a_OK n_ok=17
+POSTURE_FLAGS_cert_02_qwen3.8-27b-fp8_posture_posture_fp8_online-a_OK
+ENGINE_CONFIG_cert_02_qwen3.8-27b-fp8_posture_posture_fp8_online-a version=v0.36.1.dev84+g106a6bd85 enforce_eager=False cudagraph_mode=FULL_AND_PIECEWISE use_breakable_cudagraph=True kv_cache_dtype=auto speculative=mtp:3
+STRUCTURED_OUTPUTS_cert_02_qwen3.8-27b-fp8_posture_posture_fp8_online-a backend=auto disable_any_whitespace=False
+STOP_cert_02_qwen3.8-27b-fp8_posture_posture_fp8_online-a_OK
+QUIESCE_cert_03_qwen3.8-27b-fp8_posture_posture_mxfp8_online-a_OK
+BOOT_cert_03_qwen3.8-27b-fp8_posture_posture_mxfp8_online-a: FAIL container_exited
+QUIESCE_cert_04_qwen3.8-27b-fp8_posture_posture_mxfp4_online-a_OK
+BOOT_cert_04_qwen3.8-27b-fp8_posture_posture_mxfp4_online-a: FAIL container_exited
+QUIESCE_cert_05_qwen3.8-27b-fp8_posture_posture_fp8_kv-a_OK
+BOOT_cert_05_qwen3.8-27b-fp8_posture_posture_fp8_kv-a: FAIL container_exited
+QUIESCE_cert_06_qwen3.8-27b-fp8_posture_posture_mxfp8_kv-a_OK
+BOOT_cert_06_qwen3.8-27b-fp8_posture_posture_mxfp8_kv-a: FAIL container_exited
+QUIESCE_cert_07_qwen3.8-27b-fp8_posture_posture_mxfp4_kv-a_OK
+BOOT_cert_07_qwen3.8-27b-fp8_posture_posture_mxfp4_kv-a: FAIL container_exited
+QUIESCE_cert_08_qwen3.8-27b-fp8_posture_posture_fp8_checkpoint_fp8_kv-a_OK
+BOOT_cert_08_qwen3.8-27b-fp8_posture_posture_fp8_checkpoint_fp8_kv-a_OK
+BATTERY_REPEAT_cert_08_qwen3.8-27b-fp8_posture_posture_fp8_checkpoint_fp8_kv-a greedy_same=9/9 differs=-
+OUTPUT_BATTERY_cert_08_qwen3.8-27b-fp8_posture_posture_fp8_checkpoint_fp8_kv-a_OK n_ok=17
+POSTURE_FLAGS_cert_08_qwen3.8-27b-fp8_posture_posture_fp8_checkpoint_fp8_kv-a_OK
+ENGINE_CONFIG_cert_08_qwen3.8-27b-fp8_posture_posture_fp8_checkpoint_fp8_kv-a version=v0.36.1.dev84+g106a6bd85 enforce_eager=False cudagraph_mode=FULL_AND_PIECEWISE use_breakable_cudagraph=True kv_cache_dtype=fp8 speculative=mtp:3
+STRUCTURED_OUTPUTS_cert_08_qwen3.8-27b-fp8_posture_posture_fp8_checkpoint_fp8_kv-a backend=auto disable_any_whitespace=False
+STOP_cert_08_qwen3.8-27b-fp8_posture_posture_fp8_checkpoint_fp8_kv-a_OK
+QUIESCE_cert_09_qwen3.8-27b-fp8_posture_posture_mxfp8_online_mxfp8_kv-a_OK
+BOOT_cert_09_qwen3.8-27b-fp8_posture_posture_mxfp8_online_mxfp8_kv-a: FAIL container_exited
+QUIESCE_cert_10_qwen3.8-27b-fp8_posture_posture_mxfp4_online_mxfp4_kv-a_OK
+BOOT_cert_10_qwen3.8-27b-fp8_posture_posture_mxfp4_online_mxfp4_kv-a: FAIL container_exited
+KERNEL_EVENTS_OK window=0 before=32 after=32 start=2433724388875 end=2437109079364 reboot=0
+KERNEL_RINGS kept reason=fail
+QUIESCE_CLOSE_OK
+CHAIN_STOPPED_OK device=free
+RUNNER_SUMMARY ok=32 fail=7
