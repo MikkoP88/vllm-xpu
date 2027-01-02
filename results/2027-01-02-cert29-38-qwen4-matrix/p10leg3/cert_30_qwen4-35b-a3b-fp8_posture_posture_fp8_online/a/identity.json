@@ -1,0 +1,1 @@
+{"object":"list","data":[{"id":"/models/qwen4-35b-a3b-bf16","object":"model","created":1798891771,"owned_by":"vllm-frontend-rs","root":"/models/qwen4-35b-a3b-bf16","parent":null,"max_model_len":486336}]}

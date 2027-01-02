@@ -1,0 +1,27 @@
+2027-01-02T11:52:43Z preflight done
+2027-01-02T11:53:46Z cert_29_qwen4-35b-a3b-fp8_posture_posture_fp8_checkpoint-a docker_run
+2027-01-02T12:00:25Z cert_29_qwen4-35b-a3b-fp8_posture_posture_fp8_checkpoint-a booted
+2027-01-02T12:00:26Z cert_29_qwen4-35b-a3b-fp8_posture_posture_fp8_checkpoint-a battery start
+2027-01-02T12:00:38Z cert_29_qwen4-35b-a3b-fp8_posture_posture_fp8_checkpoint-a battery done
+2027-01-02T12:00:48Z cert_29_qwen4-35b-a3b-fp8_posture_posture_fp8_checkpoint-a stopped
+2027-01-02T12:01:50Z cert_30_qwen4-35b-a3b-fp8_posture_posture_fp8_online-a docker_run
+2027-01-02T12:09:31Z cert_30_qwen4-35b-a3b-fp8_posture_posture_fp8_online-a booted
+2027-01-02T12:09:31Z cert_30_qwen4-35b-a3b-fp8_posture_posture_fp8_online-a battery start
+2027-01-02T12:09:42Z cert_30_qwen4-35b-a3b-fp8_posture_posture_fp8_online-a battery done
+2027-01-02T12:09:52Z cert_30_qwen4-35b-a3b-fp8_posture_posture_fp8_online-a stopped
+2027-01-02T12:10:55Z cert_31_qwen4-35b-a3b-fp8_posture_posture_mxfp8_online-a docker_run
+2027-01-02T12:12:26Z cert_31_qwen4-35b-a3b-fp8_posture_posture_mxfp8_online-a container exited
+2027-01-02T12:16:29Z cert_32_qwen4-35b-a3b-fp8_posture_posture_mxfp4_online-a docker_run
+2027-01-02T12:18:01Z cert_32_qwen4-35b-a3b-fp8_posture_posture_mxfp4_online-a container exited
+2027-01-02T12:22:04Z cert_33_qwen4-35b-a3b-fp8_posture_posture_fp8_kv-a docker_run
+2027-01-02T12:27:28Z cert_33_qwen4-35b-a3b-fp8_posture_posture_fp8_kv-a container exited
+2027-01-02T12:31:31Z cert_34_qwen4-35b-a3b-fp8_posture_posture_mxfp8_kv-a docker_run
+2027-01-02T12:33:07Z cert_34_qwen4-35b-a3b-fp8_posture_posture_mxfp8_kv-a container exited
+2027-01-02T12:37:10Z cert_35_qwen4-35b-a3b-fp8_posture_posture_mxfp4_kv-a docker_run
+2027-01-02T12:38:47Z cert_35_qwen4-35b-a3b-fp8_posture_posture_mxfp4_kv-a container exited
+2027-01-02T12:42:50Z cert_37_qwen4-35b-a3b-fp8_posture_posture_mxfp8_online_mxfp8_kv-a docker_run
+2027-01-02T12:44:21Z cert_37_qwen4-35b-a3b-fp8_posture_posture_mxfp8_online_mxfp8_kv-a container exited
+2027-01-02T12:48:24Z cert_38_qwen4-35b-a3b-fp8_posture_posture_mxfp4_online_mxfp4_kv-a docker_run
+2027-01-02T12:49:56Z cert_38_qwen4-35b-a3b-fp8_posture_posture_mxfp4_online_mxfp4_kv-a container exited
+2027-01-02T12:53:59Z chain stop
+2027-01-02T12:53:59Z close done

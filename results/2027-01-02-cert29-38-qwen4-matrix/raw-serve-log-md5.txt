@@ -1,0 +1,9 @@
+d796a16cdec658b032f24a5ecd601d71  p10leg3/cert_29_qwen4-35b-a3b-fp8_posture_posture_fp8_checkpoint/a/serve.log
+0e7a6d8619ed23e0096a01488e8ba1b9  p10leg3/cert_30_qwen4-35b-a3b-fp8_posture_posture_fp8_online/a/serve.log
+c5d4de5ed38b0dfa33740cc9bf1aa3df  p10leg3/cert_31_qwen4-35b-a3b-fp8_posture_posture_mxfp8_online/a/serve.log
+cc82279c440fdb7bc98b248a02e697b7  p10leg3/cert_32_qwen4-35b-a3b-fp8_posture_posture_mxfp4_online/a/serve.log
+1127a4aee624f18b8df308d07ec59eb7  p10leg3/cert_33_qwen4-35b-a3b-fp8_posture_posture_fp8_kv/a/serve.log
+aa96c2e4fbb291d9c2de374b2dc58872  p10leg3/cert_34_qwen4-35b-a3b-fp8_posture_posture_mxfp8_kv/a/serve.log
+bd495bf99184483bda39b857e4aef46a  p10leg3/cert_35_qwen4-35b-a3b-fp8_posture_posture_mxfp4_kv/a/serve.log
+37d4d413df1848e7724e5011a5b93a5c  p10leg3/cert_37_qwen4-35b-a3b-fp8_posture_posture_mxfp8_online_mxfp8_kv/a/serve.log
+f8920eae1e2647d8fdfb282f64a1816a  p10leg3/cert_38_qwen4-35b-a3b-fp8_posture_posture_mxfp4_online_mxfp4_kv/a/serve.log

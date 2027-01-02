@@ -1,0 +1,43 @@
+BENCH_CLIENT_OK
+NONTEXT_ASSETS_OK
+GPU_COUNT_OK n=2
+NO_REFERENCE_OK port=free
+FACES battery census
+MODEL_qwen4-35b-a3b-fp8_OK
+MODEL_qwen4-35b-a3b-bf16_OK
+PREFLIGHT_OK
+QUIESCE_cert_29_qwen4-35b-a3b-fp8_posture_posture_fp8_checkpoint-a_OK
+BOOT_cert_29_qwen4-35b-a3b-fp8_posture_posture_fp8_checkpoint-a_OK
+BATTERY_REPEAT_cert_29_qwen4-35b-a3b-fp8_posture_posture_fp8_checkpoint-a greedy_same=9/9 differs=-
+OUTPUT_BATTERY_cert_29_qwen4-35b-a3b-fp8_posture_posture_fp8_checkpoint-a_OK n_ok=17
+POSTURE_FLAGS_cert_29_qwen4-35b-a3b-fp8_posture_posture_fp8_checkpoint-a_OK
+ENGINE_CONFIG_cert_29_qwen4-35b-a3b-fp8_posture_posture_fp8_checkpoint-a version=v0.36.1.dev84+g106a6bd85 enforce_eager=False cudagraph_mode=FULL_AND_PIECEWISE use_breakable_cudagraph=True kv_cache_dtype=auto speculative=mtp:3
+STRUCTURED_OUTPUTS_cert_29_qwen4-35b-a3b-fp8_posture_posture_fp8_checkpoint-a backend=auto disable_any_whitespace=False
+STOP_cert_29_qwen4-35b-a3b-fp8_posture_posture_fp8_checkpoint-a_OK
+QUIESCE_cert_30_qwen4-35b-a3b-fp8_posture_posture_fp8_online-a_OK
+BOOT_cert_30_qwen4-35b-a3b-fp8_posture_posture_fp8_online-a_OK
+BATTERY_REPEAT_cert_30_qwen4-35b-a3b-fp8_posture_posture_fp8_online-a greedy_same=9/9 differs=-
+OUTPUT_BATTERY_cert_30_qwen4-35b-a3b-fp8_posture_posture_fp8_online-a_OK n_ok=17
+POSTURE_FLAGS_cert_30_qwen4-35b-a3b-fp8_posture_posture_fp8_online-a_OK
+ENGINE_CONFIG_cert_30_qwen4-35b-a3b-fp8_posture_posture_fp8_online-a version=v0.36.1.dev84+g106a6bd85 enforce_eager=False cudagraph_mode=FULL_AND_PIECEWISE use_breakable_cudagraph=True kv_cache_dtype=auto speculative=mtp:3
+STRUCTURED_OUTPUTS_cert_30_qwen4-35b-a3b-fp8_posture_posture_fp8_online-a backend=auto disable_any_whitespace=False
+STOP_cert_30_qwen4-35b-a3b-fp8_posture_posture_fp8_online-a_OK
+QUIESCE_cert_31_qwen4-35b-a3b-fp8_posture_posture_mxfp8_online-a_OK
+BOOT_cert_31_qwen4-35b-a3b-fp8_posture_posture_mxfp8_online-a: FAIL container_exited
+QUIESCE_cert_32_qwen4-35b-a3b-fp8_posture_posture_mxfp4_online-a_OK
+BOOT_cert_32_qwen4-35b-a3b-fp8_posture_posture_mxfp4_online-a: FAIL container_exited
+QUIESCE_cert_33_qwen4-35b-a3b-fp8_posture_posture_fp8_kv-a_OK
+BOOT_cert_33_qwen4-35b-a3b-fp8_posture_posture_fp8_kv-a: FAIL container_exited
+QUIESCE_cert_34_qwen4-35b-a3b-fp8_posture_posture_mxfp8_kv-a_OK
+BOOT_cert_34_qwen4-35b-a3b-fp8_posture_posture_mxfp8_kv-a: FAIL container_exited
+QUIESCE_cert_35_qwen4-35b-a3b-fp8_posture_posture_mxfp4_kv-a_OK
+BOOT_cert_35_qwen4-35b-a3b-fp8_posture_posture_mxfp4_kv-a: FAIL container_exited
+QUIESCE_cert_37_qwen4-35b-a3b-fp8_posture_posture_mxfp8_online_mxfp8_kv-a_OK
+BOOT_cert_37_qwen4-35b-a3b-fp8_posture_posture_mxfp8_online_mxfp8_kv-a: FAIL container_exited
+QUIESCE_cert_38_qwen4-35b-a3b-fp8_posture_posture_mxfp4_online_mxfp4_kv-a_OK
+BOOT_cert_38_qwen4-35b-a3b-fp8_posture_posture_mxfp4_online_mxfp4_kv-a: FAIL container_exited
+KERNEL_EVENTS_OK window=0 before=32 after=32 start=2415297064793 end=2418728791263 reboot=0
+KERNEL_RINGS kept reason=fail
+QUIESCE_CLOSE_OK
+CHAIN_STOPPED_OK device=free
+RUNNER_SUMMARY ok=27 fail=7
