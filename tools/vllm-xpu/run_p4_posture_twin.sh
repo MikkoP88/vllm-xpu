@@ -808,8 +808,9 @@ expect NEG_QUIESCE_STUCK 1 \
   "KERNEL_EVENTS_OK window=0 before=0 after=0 start=1000000 end=1000000 reboot=0" \
   "KERNEL_RINGS kept reason=fail" \
   "QUIESCE_CLOSE: FAIL timeout" \
-  "CHAIN_STOPPED_OK device=free" \
-  "RUNNER_SUMMARY ok=4 fail=6"
+  "CHAIN_STOPPED: FAIL device=not_free" \
+  "!CHAIN_STOPPED_OK" \
+  "RUNNER_SUMMARY ok=3 fail=7"
 
 mk_state
 touch "$ST/run7n_hang"
@@ -915,7 +916,9 @@ expect NEG_MEM_UNREADABLE 1 \
   "KERNEL_EVENTS_OK window=0 before=0 after=0 start=1000000 end=1000000 reboot=0" \
   "KERNEL_RINGS kept reason=fail" \
   "QUIESCE_CLOSE: FAIL timeout" \
-  "RUNNER_SUMMARY ok=4 fail=6"
+  "CHAIN_STOPPED: FAIL device=not_free" \
+  "!CHAIN_STOPPED_OK" \
+  "RUNNER_SUMMARY ok=3 fail=7"
 if grep -q 'used0=na' "$LEGS/neg_mem_unreadable/quiesce.log"; then
   echo "NEG_MEM_UNREADABLE_LOG: _OK"
   ok=$((ok + 1))
@@ -938,8 +941,9 @@ expect NEG_CLOSE_STUCK 1 \
   "KERNEL_EVENTS_OK window=0 before=0 after=0 start=1000000 end=1000000 reboot=0" \
   "KERNEL_RINGS kept reason=fail" \
   "QUIESCE_CLOSE: FAIL timeout" \
-  "CHAIN_STOPPED_OK device=free" \
-  "RUNNER_SUMMARY ok=11 fail=5"
+  "CHAIN_STOPPED: FAIL device=not_free" \
+  "!CHAIN_STOPPED_OK" \
+  "RUNNER_SUMMARY ok=10 fail=6"
 
 # ---- the defect arms: copies of the runner, one check deleted each ---
 defect_arm() {  # defect_arm <label> <sed> <count pattern> <rc> <line>...

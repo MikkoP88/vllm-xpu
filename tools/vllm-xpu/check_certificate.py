@@ -15,13 +15,19 @@ Usage:
     python tools/vllm-xpu/check_certificate.py --root . \
         --evidence results/<bank>/certificate.jsonl --image sha256:<digest>
 
-The matrix is the ten P5 postures for each of the three target models and the
-same ten LMCache seats.  MTP is required for the two Qwen targets; gemma base
+The matrix is the ten P5 postures for each of the two Qwen targets, the same
+ten LMCache seats, and eight postures for gemma-4-31b.  Upstream lists Gemma 4
+only as BF16/Online FP8 and no FP8 Gemma checkpoint exists, so the two Gemma
+FP8-checkpoint postures and their LMCache seats are not applicable: the
+enumeration names every one of them with that reason instead of silently
+dropping them.  MTP is required for the two Qwen targets; gemma base
 has no target draft head and is reported as not applicable.  Unknown lanes,
 duplicate lanes, malformed records, missing evidence and image mismatches are
-blockers.  Green posture records also carry the checkpoint quant method and an
-upstream dispatch proof; green LMCache records carry the resolved connector
-and its HMA compatibility.  CERT_CUT_ALLOWED is printed only when every
+blockers.  Green posture records also carry the checkpoint quant method, an
+upstream dispatch proof, and resolved runtime quantization (including explicit
+null for both the KV-only model method and the runtime model quantization);
+green LMCache records carry the resolved connector and its HMA
+compatibility.  CERT_CUT_ALLOWED is printed only when every
 required lane is green, all green records satisfy their field contract, and
 --image names the digest carried by every green record.  Otherwise CERT_HOLD
 is printed and the exit status is nonzero.
@@ -35,10 +41,11 @@ import sys
 from pathlib import Path
 from typing import Any
 
+GEMMA = "gemma-4-31b"
 MODELS = (
     "qwen3.8-27b-fp8",
     "qwen4-35b-a3b-fp8",
-    "gemma-4-31b",
+    GEMMA,
 )
 POSTURES = (
     "fp8_checkpoint",
@@ -71,10 +78,33 @@ ONLINE_POSTURES = {
 }
 ONLINE_SHORTHANDS = frozenset(ONLINE_POSTURES.values())
 CHECKPOINT_POSTURES = frozenset({"fp8_checkpoint", "fp8_checkpoint_fp8_kv"})
+KV_ONLY_POSTURES = frozenset({"fp8_kv", "mxfp8_kv", "mxfp4_kv"})
+KV_POSTURES = {
+    "fp8_kv": "fp8",
+    "mxfp8_kv": "mxfp8",
+    "mxfp4_kv": "mxfp4",
+    "fp8_checkpoint_fp8_kv": "fp8",
+    "mxfp8_online_mxfp8_kv": "mxfp8",
+    "mxfp4_online_mxfp4_kv": "mxfp4",
+}
+# Upstream lists Gemma 4 only as BF16/Online FP8
+# (docs/models/hardware_supported_models/xpu.md) and every mounted gemma
+# checkpoint is unquantized (the 2026-12-29 census), so no FP8 Gemma
+# checkpoint exists: these four lanes are structurally impossible and are
+# enumerated as not applicable rather than silently dropped.
+_NOT_APPLICABLE_POSTURES = tuple(
+    posture for posture in POSTURES if posture in CHECKPOINT_POSTURES
+)
+NOT_APPLICABLE_LANES: dict[tuple[str, str], str] = {
+    (GEMMA, f"{kind}:{posture}"): "no_fp8_checkpoint_upstream"
+    for posture in _NOT_APPLICABLE_POSTURES
+    for kind in ("posture", "lmcache")
+}
 POSTURE_FIELDS = (
     "checkpoint",
     "checkpoint_quant_method",
     "dispatch",
+    "runtime_quantization",
     "argv",
     "image",
     "boot",
@@ -130,11 +160,19 @@ BASE_FIELDS = {
 
 
 def required_lanes(model: str) -> tuple[str, ...]:
-    """Return the complete, ordered certificate lane set for one model."""
-    lanes = [f"posture:{posture}" for posture in POSTURES]
-    lanes += [f"lmcache:{posture}" for posture in POSTURES]
+    """Return the complete, ordered required lane set for one model."""
+    lanes = [
+        f"posture:{posture}"
+        for posture in POSTURES
+        if (model, f"posture:{posture}") not in NOT_APPLICABLE_LANES
+    ]
+    lanes += [
+        f"lmcache:{posture}"
+        for posture in POSTURES
+        if (model, f"lmcache:{posture}") not in NOT_APPLICABLE_LANES
+    ]
     lanes += list(BASE_LANES)
-    if model != "gemma-4-31b":
+    if model != GEMMA:
         lanes.append("mtp")
     return tuple(lanes)
 
@@ -142,6 +180,11 @@ def required_lanes(model: str) -> tuple[str, ...]:
 def all_required_lanes() -> tuple[tuple[str, str], ...]:
     """Return every required (model, lane) pair in stable order."""
     return tuple((model, lane) for model in MODELS for lane in required_lanes(model))
+
+
+def all_not_applicable_lanes() -> tuple[tuple[str, str], ...]:
+    """Return every structurally impossible (model, lane) pair in order."""
+    return tuple(NOT_APPLICABLE_LANES)
 
 
 def present(value: Any) -> bool:
@@ -192,14 +235,17 @@ def validate_dispatch(
     if not isinstance(dispatch, dict):
         errors.append("dispatch must be an object")
         return
+    posture = lane.split(":", 1)[1]
     for field in ("requested", "resolved"):
         value = dispatch.get(field)
-        if not isinstance(value, str) or not value.strip():
+        if field == "resolved" and posture in KV_ONLY_POSTURES:
+            if value is not None:
+                errors.append(f"dispatch.resolved must be null for {posture}")
+        elif not isinstance(value, str) or not value.strip():
             errors.append(f"dispatch.{field} must be a non-empty string")
     if evidence_path(root, dispatch.get("evidence")) is None:
         errors.append("dispatch.evidence must name an existing file below root")
 
-    posture = lane.split(":", 1)[1]
     requested = dispatch.get("requested")
     expected = ONLINE_POSTURES.get(posture)
     checkpoint_method = record.get("checkpoint_quant_method")
@@ -227,9 +273,7 @@ def validate_dispatch(
                 )
             else:
                 if composition.get("online_overlay") != "mxfp4":
-                    errors.append(
-                        "dispatch.composition.online_overlay must be 'mxfp4'"
-                    )
+                    errors.append("dispatch.composition.online_overlay must be 'mxfp4'")
                 if evidence_path(root, composition.get("evidence")) is None:
                     errors.append(
                         "dispatch.composition.evidence must name an existing file "
@@ -241,9 +285,61 @@ def validate_dispatch(
         errors.append(f"{posture} requires checkpoint_quant_method=fp8")
 
 
-def validate_connector(
-    root: Path, record: dict[str, Any], errors: list[str]
+def validate_runtime_quantization(
+    root: Path, lane: str, record: dict[str, Any], errors: list[str]
 ) -> None:
+    """Check resolved upstream runtime values, including explicit JSON nulls."""
+    runtime = record.get("runtime_quantization")
+    if not isinstance(runtime, dict):
+        errors.append("runtime_quantization must be an object")
+        return
+    for field in ("model_quantization", "kv_cache_dtype"):
+        if field not in runtime:
+            errors.append(f"runtime_quantization.{field} is required")
+            continue
+        value = runtime[field]
+        if field == "model_quantization" and value is None:
+            continue
+        if not isinstance(value, str) or not value.strip():
+            errors.append(f"runtime_quantization.{field} must be a string or null")
+    if evidence_path(root, runtime.get("evidence")) is None:
+        errors.append(
+            "runtime_quantization.evidence must name an existing file below root"
+        )
+
+    posture = lane.split(":", 1)[1]
+    dispatch = record.get("dispatch")
+    if not isinstance(dispatch, dict):
+        return
+    checkpoint_method = record.get("checkpoint_quant_method")
+    if posture in CHECKPOINT_POSTURES:
+        expected_model: str | None = "fp8"
+    elif (
+        checkpoint_method == "modelopt_fp4" and ONLINE_POSTURES.get(posture) == "mxfp4"
+    ):
+        expected_model = "modelopt_fp4"
+    elif checkpoint_method == "none":
+        expected_model = ONLINE_POSTURES.get(posture)
+    else:
+        # validate_dispatch already reports the incompatible checkpoint method.
+        return
+    if (
+        "model_quantization" in runtime
+        and runtime["model_quantization"] != expected_model
+    ):
+        errors.append(
+            "runtime_quantization.model_quantization must be "
+            f"{expected_model!r}, got {runtime['model_quantization']!r}"
+        )
+    expected_kv = KV_POSTURES.get(posture, "auto")
+    if "kv_cache_dtype" in runtime and runtime["kv_cache_dtype"] != expected_kv:
+        errors.append(
+            f"runtime_quantization.kv_cache_dtype must be {expected_kv!r}, "
+            f"got {runtime['kv_cache_dtype']!r}"
+        )
+
+
+def validate_connector(root: Path, record: dict[str, Any], errors: list[str]) -> None:
     """Check the installed LMCache connector and HMA resolution proof."""
     config = record.get("kv_transfer_config")
     if not isinstance(config, dict):
@@ -299,6 +395,7 @@ def validate_record(
         if record.get("boot") != "green":
             errors.append("boot must be green")
         validate_dispatch(root, lane, record, errors)
+        validate_runtime_quantization(root, lane, record, errors)
     if lane.startswith("lmcache:"):
         validate_connector(root, record, errors)
         for field in ("store", "lookup", "hit"):
@@ -338,6 +435,13 @@ def read_records(
         if not isinstance(model, str) or not isinstance(lane, str):
             errors.append(f"line {lineno}: model and lane must be strings")
             continue
+        if (model, lane) in NOT_APPLICABLE_LANES:
+            errors.append(
+                f"line {lineno}: {model}/{lane}: not-applicable lane "
+                f"({NOT_APPLICABLE_LANES[(model, lane)]}) accepts no "
+                "evidence record"
+            )
+            continue
         if model not in MODELS or (model, lane) not in required:
             errors.append(f"line {lineno}: unknown model/lane {model!r}/{lane!r}")
             continue
@@ -359,13 +463,24 @@ def print_matrix() -> None:
     """Print the complete required matrix without claiming any result."""
     for model in MODELS:
         for posture in POSTURES:
-            fields = ",".join(POSTURE_FIELDS)
-            print(f"POSTURE {model} {posture} required_fields={fields}")
-            fields = ",".join(LMCACHE_FIELDS)
-            print(f"LMCACHE {model} {posture} required_fields={fields}")
+            for kind, fields in (
+                ("posture", POSTURE_FIELDS),
+                ("lmcache", LMCACHE_FIELDS),
+            ):
+                lane = f"{kind}:{posture}"
+                if (model, lane) in NOT_APPLICABLE_LANES:
+                    print(
+                        f"{kind.upper()} {model} {posture} not_applicable "
+                        f"{NOT_APPLICABLE_LANES[(model, lane)]}"
+                    )
+                else:
+                    print(
+                        f"{kind.upper()} {model} {posture} "
+                        f"required_fields={','.join(fields)}"
+                    )
         for lane in BASE_LANES:
             print(f"LANE {model} {lane} required_fields={','.join(BASE_FIELDS[lane])}")
-        if model == "gemma-4-31b":
+        if model == GEMMA:
             print("MTP gemma-4-31b not_applicable no_target_draft_head")
         else:
             print(f"MTP {model} mtp required_fields={','.join(BASE_FIELDS['mtp'])}")
@@ -404,6 +519,11 @@ def main(argv: list[str] | None = None) -> int:
         print(f"LANE {model} {lane} {status} evidence={evidence}")
         if status != "green":
             blockers.append(f"{model}/{lane}: {status}")
+    for model, lane in all_not_applicable_lanes():
+        print(
+            f"LANE {model} {lane} not_applicable "
+            f"reason={NOT_APPLICABLE_LANES[(model, lane)]}"
+        )
     if args.image is None:
         blockers.append("image: --image is required")
     for error in errors:
@@ -412,13 +532,14 @@ def main(argv: list[str] | None = None) -> int:
         print(f"BLOCKER {blocker}")
     print(
         "CERT_LANES={} CERT_GREEN={} CERT_RED={} CERT_REFUSED={} "
-        "CERT_RETIRED={} CERT_MISSING={}".format(
+        "CERT_RETIRED={} CERT_MISSING={} CERT_NOT_APPLICABLE={}".format(
             len(all_required_lanes()),
             counts["green"],
             counts["red"],
             counts["refused"],
             counts["retired"],
             counts["missing"],
+            len(all_not_applicable_lanes()),
         )
     )
     if not blockers and counts["green"] == len(all_required_lanes()):

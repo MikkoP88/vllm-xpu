@@ -4,8 +4,8 @@
 #
 # Runs the real build-spike runner end to end on this machine, over stubs
 # of the three things it touches outside its leg directory: the container
-# runtime, the HTTP client (which answers as the reference engine and as
-# each fork engine, one on the port at a time), and the device monitor
+# runtime, the HTTP client (which answers as each fork engine, one on the
+# port at a time), and the device monitor
 # (which reports the memory the stub engines hold). The stubs are built at
 # run time from the fragments below, live on PATH ahead of the real tools,
 # and keep their state in the scratch directory. Every check of the runner
@@ -26,8 +26,7 @@
 # the one-second bound of a probe that never returns; a knob is a file in the
 # stubs' state, named in the arm):
 #   POS_GREEN          every posture boots, generates once, is censused,
-#                      and stops; the ladder is complete; the reference
-#                      engine is restored and generates: the exact bytes
+#                      and stops; the ladder is complete; the device is free: the exact bytes
 #   POS_DETERMINISTIC  a second POS_GREEN run prints the same bytes
 #   POS_GREEN_ARGS    (with POS_GREEN) every posture is served with the
 #                      arguments its name claims
@@ -40,8 +39,6 @@
 #   NEG_IMAGE_MISSING  the image is absent
 #   NEG_GPU_COUNT      one card
 #   NEG_FORK_RUNNING   a fork container is already running
-#   NEG_REFERENCE_DOWN the reference engine is not running
-#   NEG_REFERENCE_ID   the reference names another model
 #   NEG_POSTURE        an unknown posture name
 #   NEG_POLL_ZERO      a poll interval of zero (a division by zero)
 #   NEG_MODEL_ABSENT   a checkpoint without config.json
@@ -52,7 +49,6 @@
 #   NEG_GEN_EMPTY      a 200 with no text and no tokens
 #   NEG_SERVE_LOG      the serve log cannot be read (the census is blind)
 #   NEG_STOP_FAIL      the stop of a posture's container fails
-#   NEG_REF_STOP_FAIL  the reference engine does not stop
 #   NEG_QUIESCE_STUCK  a card never frees its memory
 #   NEG_MEM_UNREADABLE the monitor's memory read fails (never read as zero)
 #   NEG_PROBE_HANG     the probe never returns (the bound fires)
@@ -68,10 +64,7 @@
 #                      is the window
 #   NEG_KERNEL_CLOSE_UNREADABLE the close's read of the kernel log fails
 #   NEG_TOOLCHAIN      the toolchain listing fails
-#   NEG_RESTORE_FAIL   the restore command fails
-#   NEG_RESTORE_ID     the restore returns 0 but the identity is absent
-#   NEG_REF_GEN_EMPTY  the restored reference answers an empty generation
-#   CHAIN_CONTINUE     the chain leaves the last engine up; no probe, no restore
+#   CHAIN_CONTINUE     the chain leaves the last engine up; no probe
 #   DEFECT_SEEN        a copy of the runner with the generation gate's two
 #                      checks deleted passes the empty answer: the twin's
 #                      NEG_GEN_EMPTY expectation cannot be met by those bytes
@@ -139,8 +132,8 @@ resolve() {  # a container id or name to its posture name, or itself
   n=$(cat "$ST/idmap.$1" 2>/dev/null) || true
   echo "${n:-$1}"
 }
-busy() {  # an engine holds the device: the reference, a fork container, the probe
-  [ -e "$ST/reference_up" ] || ls "$ST"/container.* >/dev/null 2>&1 || [ -e "$ST/probe_running" ]
+busy() {  # a fork container, the probe, or an unnamed port holder
+  ls "$ST"/container.* >/dev/null 2>&1 || [ -e "$ST/probe_running" ] || [ -e "$ST/port_held_id" ]
 }
 mounted() {  # a path is under a mount's container side (the second field of host:container[:mode])
   local m target
@@ -234,11 +227,6 @@ case "$cmd" in
       case "$a" in -f | --format) continue ;; esac
       if [ "${a#*\{}" != "$a" ]; then fmt=$a; else target=$a; fi
     done
-    if [ "$target" = "$(cat "$ST/reference_name")" ]; then
-      if [ -e "$ST/reference_up" ]; then echo "reference-image running 2026-01-01T00:00:00Z"
-      else echo "reference-image exited 2026-01-01T00:00:00Z"; fi
-      exit 0
-    fi
     target=$(resolve "$target")
     if [ -e "$ST/container.$target" ]; then echo true; else echo false; fi
     ;;
@@ -251,14 +239,12 @@ case "$cmd" in
     # The runner stops by container id; the knob names the posture.
     target=$(resolve "${@: -1}")
     if [ -e "$ST/stop_fail" ] && grep -q "^$target$" "$ST/stop_fail"; then exit 1; fi
-    if [ "$target" = "$(cat "$ST/reference_name")" ]; then rm -f "$ST/reference_up"; exit 0; fi
     target=${target#vllm-xpu-}
     rm -f "$ST/container.$target"
     ;;
   rm)
     for target in "$@"; do
       [ "$target" = -f ] && continue
-      if [ "$target" = "$(cat "$ST/reference_name")" ]; then continue; fi
       target=$(resolve "$target")
       target=${target#vllm-xpu-}
       [ "$target" = allreduce-probe ] && rm -f "$ST/probe_running"
@@ -307,7 +293,7 @@ current=$(cat "$ST/last_container" 2>/dev/null) || current=''
 up=0
 ls "$ST"/container.* >/dev/null 2>&1 && up=1
 if [ "$up" = 1 ]; then model=$(cat "$ST/served_model")
-elif [ -e "$ST/reference_up" ]; then model=$(cat "$ST/reference_model")
+elif [ -e "$ST/port_held_id" ]; then model=$(cat "$ST/port_held_id")
 else model=''; fi
 fail=0
 case "$url" in
@@ -319,7 +305,7 @@ case "$url" in
     ;;
   */v1/chat/completions)
     if [ -z "$model" ]; then fail=1
-    elif { [ "$up" = 1 ] && grep -q "^$current$" "$ST/gen_fail" 2>/dev/null; } || { [ "$up" = 0 ] && [ -e "$ST/gen_fail_reference" ]; }; then
+    elif [ "$up" = 1 ] && grep -q "^$current$" "$ST/gen_fail" 2>/dev/null; then
       body='{"choices":[{"message":{"content":"","reasoning_content":""}}],"usage":{"completion_tokens":0}}'
     elif [ "$up" = 1 ] && grep -q "^$current$" "$ST/gen_reasoning" 2>/dev/null; then
       body='{"choices":[{"message":{"content":null,"reasoning":"2, 3, 5 done."}}],"usage":{"completion_tokens":8}}'
@@ -327,7 +313,7 @@ case "$url" in
     ;;
   */v1/completions)
     if [ -z "$model" ]; then fail=1
-    elif { [ "$up" = 1 ] && grep -q "^$current$" "$ST/gen_fail" 2>/dev/null; } || { [ "$up" = 0 ] && [ -e "$ST/gen_fail_reference" ]; }; then
+    elif [ "$up" = 1 ] && grep -q "^$current$" "$ST/gen_fail" 2>/dev/null; then
       body='{"choices":[{"text":""}],"usage":{"completion_tokens":0}}'
     else body='{"choices":[{"text":" Helsinki."}],"usage":{"completion_tokens":3}}'; fi
     ;;
@@ -347,7 +333,7 @@ EOF
 set -uo pipefail
 ST=${STUB_STATE:?}
 used=100
-if [ -e "$ST/reference_up" ] || ls "$ST"/container.* >/dev/null 2>&1 || [ -e "$ST/probe_running" ] || [ -e "$ST/mem_stuck" ]; then used=32000; fi
+if ls "$ST"/container.* >/dev/null 2>&1 || [ -e "$ST/probe_running" ] || [ -e "$ST/port_held_id" ] || [ -e "$ST/mem_stuck" ]; then used=32000; fi
 case "${1:-}" in
   --query-gpu=*)
     echo "index, name, memory.used (MiB), memory.total (MiB)"
@@ -373,15 +359,6 @@ ST=${STUB_STATE:?}
 cat "$ST/dmesg_lines" 2>/dev/null
 exit 0
 EOF
-  cat >"$BIN/restore" <<'EOF'
-#!/bin/bash
-# the host's clean restore command, as the twin writes it
-ST=${STUB_STATE:?}
-[ -e "$ST/restore_fail" ] && exit 1
-[ -e "$ST/restore_no_identity" ] && exit 0
-touch "$ST/reference_up"
-exit 0
-EOF
   chmod +x "$BIN"/*
 }
 
@@ -405,14 +382,11 @@ canned_log() {  # canned_log <posture> <model> <enforce_eager> <cudagraph_mode> 
   printf "INFO 01-01 00:00:00 [vllm.v1.engine.core] Initializing a V1 LLM engine (v0.36.0rc1) with config: model='%s', speculative_config=None, tokenizer='%s', skip_tokenizer_init=False, tokenizer_mode=auto, revision=None, tokenizer_revision=None, trust_remote_code=False, dtype=torch.bfloat16, max_seq_len=32768, download_dir=None, load_format=auto, tensor_parallel_size=2, pipeline_parallel_size=1, data_parallel_size=1, decode_context_parallel_size=1, dcp_comm_backend=na, disable_custom_all_reduce=False, quantization=None, quantization_config=None, enforce_eager=%s, aux_output_config=None, kv_cache_dtype=%s, device_config=xpu, structured_outputs_config=None, observability_config=None, seed=0, served_model_name=None, enable_prefix_caching=True, enable_chunked_prefill=True, pooler_config=None, compilation_config={'custom_ops': [], 'cudagraph_mode': <CUDAGraphMode.%s: '%s'>, 'use_breakable_cudagraph': None}, kernel_config=None\n" "$2" "$2" "$3" "$5" "$4" "$4" >"$ST/canned/$1.log"
 }
 
-mk_state() {  # a fresh state: the reference engine up, the canned logs in place, every knob cleared
+mk_state() {  # a fresh state: no engine, the canned logs in place, every knob cleared
   NO_IMAGE='' LEG_FILE='' POSTURES=''
-  PROBE_TIMEOUT=600 CHAIN=restore EXTRA_ENV=()
+  PROBE_TIMEOUT=600 CHAIN=stop EXTRA_ENV=()
   rm -rf "$ST"
   mkdir -p "$ST"
-  touch "$ST/reference_up"
-  echo reference-stub >"$ST/reference_name"
-  echo "$1" >"$ST/reference_model"
   echo '[    1.000000] stub kernel: the buffer at the preflight' >"$ST/dmesg_lines"
   canned_log qwen3.8-27b-fp8_tp2_eager "/models/qwen3.8-27b-fp8" True NONE auto
   canned_log qwen3.8-27b-fp8_tp2_graph_autolen "/models/qwen3.8-27b-fp8" False PIECEWISE auto
@@ -435,9 +409,6 @@ run() {  # run [name of a fresh leg directory]: the runner's output in $OUT, its
   [ "${LEG_FILE:-}" = 1 ] && { mkdir -p "$LEG"; touch "$LEG/stale.txt"; }
   local env=(env PATH="$BIN:$PATH"
     VLLM_TEST_XPU_OUT="$LEG"
-    VLLM_TEST_XPU_REFERENCE_CONTAINER=reference-stub
-    VLLM_TEST_XPU_REFERENCE_MODEL=reference-model
-    VLLM_TEST_XPU_RESTORE="bash $BIN/restore"
     VLLM_TEST_XPU_MODEL_ROOT="$MODELS"
     VLLM_TEST_XPU_POLL_INTERVAL=1
     VLLM_TEST_XPU_BOOT_TIMEOUT=1
@@ -446,9 +417,15 @@ run() {  # run [name of a fresh leg directory]: the runner's output in $OUT, its
     VLLM_TEST_XPU_SETTLE_KILL=0
     VLLM_TEST_XPU_PROBE_TIMEOUT="${PROBE_TIMEOUT:-600}"
     VLLM_TEST_XPU_POSTURES="${POSTURES:-}"
-    VLLM_TEST_XPU_CHAIN="${CHAIN:-restore}")
+    VLLM_TEST_XPU_CHAIN="${CHAIN:-stop}")
   [ "${NO_IMAGE:-}" = 1 ] || env+=(VLLM_TEST_XPU_IMAGE=twin-image:stub)
   env+=("${EXTRA_ENV[@]}" "$SCRIPT")
+  # a copy written by redirection is executable on the MSYS substrate (a new
+  # NTFS file maps to 755) and not on Linux (umask 022 -> 644: env: ...
+  # Permission denied, exit 126); the twin sets the bit on its own copy here,
+  # as the head does for its stubs -- the repo runner is 755 already, so this
+  # never touches it
+  [ -x "$SCRIPT" ] || chmod +x "$SCRIPT"
   OUT=$("${env[@]}" 2>&1)
   RC=$?
 }
@@ -524,7 +501,7 @@ REPO_RUNNER=$SCRIPT
 # the timings, the container ids, and the logs are in the leg directory.
 GREEN_EXPECTED=$(cat <<EOF
 GPU_COUNT_OK n=2
-REFERENCE_IDENTITY_OK
+NO_REFERENCE_OK port=free
 MODEL_${EAGER}_OK
 MODEL_${GRAPH}_OK
 MODEL_${QWEN4}_OK
@@ -532,7 +509,6 @@ MODEL_${QWEN4_EAGER}_OK
 MODEL_${QWEN4_96}_OK
 MODEL_${GEMMA}_OK
 PREFLIGHT_OK
-REFERENCE_STOP_OK
 QUIESCE_${EAGER}_OK
 BOOT_${EAGER}_OK
 GENERATE_${EAGER}_OK n_ok=1
@@ -574,9 +550,8 @@ ALLREDUCE_PROBE_OK sizes=8
 ALLREDUCE_CLIFF_OK n_ge20mib=5
 KERNEL_EVENTS_OK window=0 before=0 after=0 start=1000000 end=1000000 reboot=0
 QUIESCE_CLOSE_OK
-REFERENCE_RESTORED_OK
-REFERENCE_GENERATION_OK n_ok=1
-RUNNER_SUMMARY ok=47 fail=0
+CHAIN_STOPPED_OK device=free
+RUNNER_SUMMARY ok=45 fail=0
 EOF
 )
 
@@ -593,10 +568,10 @@ expect_exact() {  # expect_exact <label> <status> <expected stdout>: the status 
 }
 
 echo "== POS_GREEN: the whole runner, clean"
-mk_state reference-model
+mk_state
 run green
 expect_exact POS_GREEN 0 "$GREEN_EXPECTED"
-expect POS_GREEN_STATE 0 '@reference_up' "@!container.$EAGER" "@!container.$GEMMA" '@!probe_running'
+expect POS_GREEN_STATE 0 "@!container.$EAGER" "@!container.$GEMMA" '@!probe_running'
 # every posture's container line mounts the model root read-only at /models,
 # the path the engine serves from (the second host launch's defect)
 n_mounted=$(grep -l -F -- "--volume $MODELS:/models:ro" "$LEG"/*/docker_run.txt 2>/dev/null | wc -l)
@@ -643,190 +618,173 @@ else
 fi
 
 echo "== POS_DETERMINISTIC: a second run, the same bytes"
-mk_state reference-model
+mk_state
 run green_again
 expect_exact POS_DETERMINISTIC 0 "$GREEN_EXPECTED"
 
 echo "== NEG_IMAGE_UNSET: a required input missing"
-mk_state reference-model
+mk_state
 NO_IMAGE=1
 run image_unset
-expect NEG_IMAGE_UNSET 3 'PREFLIGHT: FAIL VLLM_TEST_XPU_IMAGE_unset' 'RUNNER_SUMMARY ok=0 fail=1' '!PREFLIGHT_OK' '@reference_up' "@!container.$EAGER"
+expect NEG_IMAGE_UNSET 3 'PREFLIGHT: FAIL VLLM_TEST_XPU_IMAGE_unset' 'RUNNER_SUMMARY ok=0 fail=1' '!PREFLIGHT_OK' "@!container.$EAGER"
 
 echo "== NEG_OUT_NOT_EMPTY: the leg directory holds a file"
-mk_state reference-model
+mk_state
 LEG_FILE=1
 run out_not_empty
-expect NEG_OUT_NOT_EMPTY 3 'PREFLIGHT: FAIL OUT_not_empty' 'RUNNER_SUMMARY ok=0 fail=1' '!PREFLIGHT_OK' '@reference_up'
+expect NEG_OUT_NOT_EMPTY 3 'PREFLIGHT: FAIL OUT_not_empty' 'RUNNER_SUMMARY ok=0 fail=1' '!PREFLIGHT_OK'
 
 echo "== NEG_IMAGE_MISSING: the image is absent"
-mk_state reference-model
+mk_state
 touch "$ST/image_missing"
 run image_missing
-expect NEG_IMAGE_MISSING 3 'PREFLIGHT: FAIL image_absent' 'RUNNER_SUMMARY ok=0 fail=1' '!PREFLIGHT_OK' '@reference_up'
+expect NEG_IMAGE_MISSING 3 'PREFLIGHT: FAIL image_absent' 'RUNNER_SUMMARY ok=0 fail=1' '!PREFLIGHT_OK'
 
 echo "== NEG_GPU_COUNT: one card"
-mk_state reference-model
+mk_state
 touch "$ST/gpu_count_1"
 run gpu_count_1
-expect NEG_GPU_COUNT 3 'PREFLIGHT: FAIL gpu_count_1' 'RUNNER_SUMMARY ok=0 fail=1' '!PREFLIGHT_OK' '@reference_up'
+expect NEG_GPU_COUNT 3 'PREFLIGHT: FAIL gpu_count_1' 'RUNNER_SUMMARY ok=0 fail=1' '!PREFLIGHT_OK'
 
 echo "== NEG_FORK_RUNNING: a fork container is already running"
-mk_state reference-model
+mk_state
 touch "$ST/container.leftover"
 run fork_running
-expect NEG_FORK_RUNNING 3 'PREFLIGHT: FAIL fork_container_running' 'RUNNER_SUMMARY ok=1 fail=1' '!PREFLIGHT_OK' '@reference_up' '@container.leftover'
-
-echo "== NEG_REFERENCE_DOWN: the reference engine is not running"
-mk_state reference-model
-rm -f "$ST/reference_up"
-run reference_down
-expect NEG_REFERENCE_DOWN 3 'PREFLIGHT: FAIL reference_not_running' 'RUNNER_SUMMARY ok=1 fail=1' '!PREFLIGHT_OK'
-
-echo "== NEG_REFERENCE_ID: the reference names another model"
-mk_state other-model
-run reference_id
-expect NEG_REFERENCE_ID 3 'PREFLIGHT: FAIL reference_identity_got_other-model' 'RUNNER_SUMMARY ok=1 fail=1' '!PREFLIGHT_OK' '@reference_up'
+expect NEG_FORK_RUNNING 3 'PREFLIGHT: FAIL fork_container_running' 'RUNNER_SUMMARY ok=1 fail=1' '!PREFLIGHT_OK' '@container.leftover'
 
 echo "== NEG_POSTURE: an unknown posture name"
-mk_state reference-model
+mk_state
 POSTURES=bogus
 run posture_unknown
-expect NEG_POSTURE 3 'PREFLIGHT: FAIL unknown_posture_bogus' 'RUNNER_SUMMARY ok=2 fail=1' '!PREFLIGHT_OK' '@reference_up'
+expect NEG_POSTURE 3 'PREFLIGHT: FAIL unknown_posture_bogus' 'RUNNER_SUMMARY ok=2 fail=1' '!PREFLIGHT_OK'
 
 echo "== NEG_POLL_ZERO: a poll interval of zero"
-mk_state reference-model
+mk_state
 EXTRA_ENV=(VLLM_TEST_XPU_POLL_INTERVAL=0)
 run poll_zero
-expect NEG_POLL_ZERO 3 'PREFLIGHT: FAIL POLL_INTERVAL_0' 'RUNNER_SUMMARY ok=0 fail=1' '@reference_up'
+expect NEG_POLL_ZERO 3 'PREFLIGHT: FAIL POLL_INTERVAL_0' 'RUNNER_SUMMARY ok=0 fail=1'
 
 echo "== NEG_MODEL_ABSENT: a checkpoint without config.json"
 # the qwen4 checkpoint serves three postures: every one is skipped, each
 # with its census line and its generation line red
-mk_state reference-model
+mk_state
 rm -f "$MODELS/qwen4-35b-a3b-fp8/config.json"
 run model_absent
 expect NEG_MODEL_ABSENT 1 "MODEL_${QWEN4}: FAIL config_absent" "GENERATE_${QWEN4}: FAIL skipped_model_absent" \
   "MODEL_${QWEN4_EAGER}: FAIL config_absent" "GENERATE_${QWEN4_EAGER}: FAIL skipped_model_absent" \
   "MODEL_${QWEN4_96}: FAIL config_absent" "GENERATE_${QWEN4_96}: FAIL skipped_model_absent" \
-  'RUNNER_SUMMARY ok=29 fail=6' "!BOOT_${QWEN4}_OK" "!QUIESCE_${QWEN4}_OK" "!QUIESCE_${QWEN4}: FAIL" \
-  "BOOT_${EAGER}_OK" 'REFERENCE_RESTORED_OK'
+  'RUNNER_SUMMARY ok=27 fail=6' "!BOOT_${QWEN4}_OK" "!QUIESCE_${QWEN4}_OK" "!QUIESCE_${QWEN4}: FAIL" \
+  "BOOT_${EAGER}_OK"
 mk_models
 
 echo "== NEG_FLAG_DRIFT: the graph posture reports enforce_eager=True"
-mk_state reference-model
+mk_state
 canned_log "$GRAPH" "/models/qwen3.8-27b-fp8" True PIECEWISE auto
 run flag_drift
-expect NEG_FLAG_DRIFT 1 "POSTURE_FLAGS_${GRAPH}: FAIL enforce_eager=True expected=False" "GRAPH_MODE_${GRAPH} version=v0.36.0rc1 enforce_eager=True cudagraph_mode=${PIECEWISE} use_breakable_cudagraph=None kv_cache_dtype=auto" 'RUNNER_SUMMARY ok=46 fail=1' "GENERATE_${GRAPH}_OK n_ok=1"
+expect NEG_FLAG_DRIFT 1 "POSTURE_FLAGS_${GRAPH}: FAIL enforce_eager=True expected=False" "GRAPH_MODE_${GRAPH} version=v0.36.0rc1 enforce_eager=True cudagraph_mode=${PIECEWISE} use_breakable_cudagraph=None kv_cache_dtype=auto" 'RUNNER_SUMMARY ok=44 fail=1' "GENERATE_${GRAPH}_OK n_ok=1"
 
 echo "== NEG_DOCKER_RUN: the container runtime refuses the boot"
-mk_state reference-model
+mk_state
 echo "$EAGER" >"$ST/run_fail"
 run docker_run_refused
-expect NEG_DOCKER_RUN 1 "BOOT_${EAGER}: FAIL docker_run_rc=125" 'RUNNER_SUMMARY ok=43 fail=1' "!GENERATE_${EAGER}" "!STOP_${EAGER}" "QUIESCE_${EAGER}_OK" "BOOT_${GRAPH}_OK" 'REFERENCE_RESTORED_OK'
+expect NEG_DOCKER_RUN 1 "BOOT_${EAGER}: FAIL docker_run_rc=125" 'RUNNER_SUMMARY ok=41 fail=1' "!GENERATE_${EAGER}" "!STOP_${EAGER}" "QUIESCE_${EAGER}_OK" "BOOT_${GRAPH}_OK"
 
 echo "== NEG_BOOT_TIMEOUT: the identity never answers"
-mk_state reference-model
+mk_state
 echo "$QWEN4" >"$ST/boot_fail"
 run boot_timeout
-expect NEG_BOOT_TIMEOUT 1 "BOOT_${QWEN4}: FAIL timeout" 'RUNNER_SUMMARY ok=43 fail=1' "!GENERATE_${QWEN4}" "BOOT_${QWEN4_EAGER}_OK" 'REFERENCE_RESTORED_OK' "@!container.$QWEN4"
+expect NEG_BOOT_TIMEOUT 1 "BOOT_${QWEN4}: FAIL timeout" 'RUNNER_SUMMARY ok=41 fail=1' "!GENERATE_${QWEN4}" "BOOT_${QWEN4_EAGER}_OK" "@!container.$QWEN4"
 
 echo "== NEG_BOOT_EXITED: the container exits on its own"
-mk_state reference-model
+mk_state
 echo "$QWEN4_96" >"$ST/exit_early"
 run boot_exited
 # both verdict forms of the posture are pinned absent: a boot that exited by
 # itself generates nothing, and the leg continues with the next posture
-expect NEG_BOOT_EXITED 1 "BOOT_${QWEN4_96}: FAIL container_exited" 'RUNNER_SUMMARY ok=43 fail=1' \
-  "!GENERATE_${QWEN4_96}: FAIL" "!GENERATE_${QWEN4_96}_OK" "BOOT_${GEMMA}_OK" 'REFERENCE_RESTORED_OK' "@!exited.$QWEN4_96"
+expect NEG_BOOT_EXITED 1 "BOOT_${QWEN4_96}: FAIL container_exited" 'RUNNER_SUMMARY ok=41 fail=1' \
+  "!GENERATE_${QWEN4_96}: FAIL" "!GENERATE_${QWEN4_96}_OK" "BOOT_${GEMMA}_OK" "@!exited.$QWEN4_96"
 
 echo "== NEG_GEN_EMPTY: a 200 with no text and no tokens"
-mk_state reference-model
+mk_state
 echo "$GRAPH" >"$ST/gen_fail"
 run gen_empty
-expect NEG_GEN_EMPTY 1 "GENERATE_${GRAPH}: FAIL empty_text tokens=0" 'RUNNER_SUMMARY ok=46 fail=1' "POSTURE_FLAGS_${GRAPH}_OK" "STOP_${GRAPH}_OK" 'REFERENCE_RESTORED_OK'
+expect NEG_GEN_EMPTY 1 "GENERATE_${GRAPH}: FAIL empty_text tokens=0" 'RUNNER_SUMMARY ok=44 fail=1' "POSTURE_FLAGS_${GRAPH}_OK" "STOP_${GRAPH}_OK"
 
 echo "== NEG_SERVE_LOG: the serve log cannot be read"
-mk_state reference-model
+mk_state
 echo "$QWEN4" >"$ST/logs_fail"
 run serve_log
-expect NEG_SERVE_LOG 1 "SERVE_LOG_${QWEN4}: FAIL docker_logs_failed" "POSTURE_FLAGS_${QWEN4}: FAIL enforce_eager=na expected=False" "GRAPH_MODE_${QWEN4} version=na enforce_eager=na cudagraph_mode=na use_breakable_cudagraph=na kv_cache_dtype=na" 'RUNNER_SUMMARY ok=46 fail=2' "GENERATE_${QWEN4}_OK n_ok=1" 'REFERENCE_RESTORED_OK'
+expect NEG_SERVE_LOG 1 "SERVE_LOG_${QWEN4}: FAIL docker_logs_failed" "POSTURE_FLAGS_${QWEN4}: FAIL enforce_eager=na expected=False" "GRAPH_MODE_${QWEN4} version=na enforce_eager=na cudagraph_mode=na use_breakable_cudagraph=na kv_cache_dtype=na" 'RUNNER_SUMMARY ok=44 fail=2' "GENERATE_${QWEN4}_OK n_ok=1"
 
 echo "== NEG_STOP_FAIL: the stop of a posture's container fails"
-mk_state reference-model
+mk_state
 echo "$QWEN4" >"$ST/stop_fail"
 run stop_fail
-expect NEG_STOP_FAIL 1 "STOP_${QWEN4}: FAIL rc=1" 'RUNNER_SUMMARY ok=46 fail=1' 'REFERENCE_RESTORED_OK' "@!container.$QWEN4"
-
-echo "== NEG_REF_STOP_FAIL: the reference engine does not stop"
-mk_state reference-model
-echo reference-stub >"$ST/stop_fail"
-run ref_stop_fail
-expect NEG_REF_STOP_FAIL 1 'REFERENCE_STOP: FAIL rc=1' "QUIESCE_${EAGER}: FAIL timeout" 'QUIESCE_CLOSE: FAIL timeout' 'RUNNER_SUMMARY ok=12 fail=3' "!BOOT_${EAGER}" '!ALLREDUCE_PROBE' 'REFERENCE_RESTORED_OK' 'REFERENCE_GENERATION_OK n_ok=1'
+expect NEG_STOP_FAIL 1 "STOP_${QWEN4}: FAIL rc=1" 'RUNNER_SUMMARY ok=44 fail=1' "@!container.$QWEN4"
 
 echo "== NEG_QUIESCE_STUCK: a card never frees its memory"
-mk_state reference-model
+mk_state
 touch "$ST/mem_stuck"
 run quiesce_stuck
-expect NEG_QUIESCE_STUCK 1 "QUIESCE_${EAGER}: FAIL timeout" 'QUIESCE_CLOSE: FAIL timeout' 'RUNNER_SUMMARY ok=13 fail=2' "!BOOT_${EAGER}" '!ALLREDUCE_PROBE' 'REFERENCE_RESTORED_OK' 'REFERENCE_GENERATION_OK n_ok=1'
+expect NEG_QUIESCE_STUCK 1 "QUIESCE_${EAGER}: FAIL timeout" 'QUIESCE_CLOSE: FAIL timeout' 'CHAIN_STOPPED: FAIL device=not_free' '!CHAIN_STOPPED_OK' 'RUNNER_SUMMARY ok=10 fail=3' "!BOOT_${EAGER}" '!ALLREDUCE_PROBE'
 
 echo "== NEG_MEM_UNREADABLE: the device monitor's memory read fails"
-mk_state reference-model
+mk_state
 touch "$ST/mem_unreadable"
 run mem_unreadable
-expect NEG_MEM_UNREADABLE 1 "QUIESCE_${EAGER}: FAIL timeout" 'QUIESCE_CLOSE: FAIL timeout' 'RUNNER_SUMMARY ok=13 fail=2' "!BOOT_${EAGER}" '!ALLREDUCE_PROBE' 'REFERENCE_RESTORED_OK' 'REFERENCE_GENERATION_OK n_ok=1'
+expect NEG_MEM_UNREADABLE 1 "QUIESCE_${EAGER}: FAIL timeout" 'QUIESCE_CLOSE: FAIL timeout' 'CHAIN_STOPPED: FAIL device=not_free' '!CHAIN_STOPPED_OK' 'RUNNER_SUMMARY ok=10 fail=3' "!BOOT_${EAGER}" '!ALLREDUCE_PROBE'
 
 echo "== NEG_PROBE_HANG: the probe never returns"
-mk_state reference-model
+mk_state
 touch "$ST/probe_hang"
 PROBE_TIMEOUT=1
 run probe_hang
-expect NEG_PROBE_HANG 1 'ALLREDUCE_PROBE: FAIL rc=124' 'ALLREDUCE_CLIFF: FAIL rc=124' 'RUNNER_SUMMARY ok=45 fail=2' 'QUIESCE_ALLREDUCE_PROBE_OK' 'QUIESCE_CLOSE_OK' 'REFERENCE_RESTORED_OK' '@!probe_running'
+expect NEG_PROBE_HANG 1 'ALLREDUCE_PROBE: FAIL rc=124' 'ALLREDUCE_CLIFF: FAIL rc=124' 'RUNNER_SUMMARY ok=43 fail=2' 'QUIESCE_ALLREDUCE_PROBE_OK' 'QUIESCE_CLOSE_OK' '@!probe_running'
 
 echo "== NEG_PROBE_SHORT: the ladder stops before the cliff sizes"
-mk_state reference-model
+mk_state
 touch "$ST/probe_short"
 run probe_short
-expect NEG_PROBE_SHORT 1 'ALLREDUCE_PROBE: FAIL correct=3 of 8' 'ALLREDUCE_CLIFF: FAIL correct=0 of 5' 'RUNNER_SUMMARY ok=45 fail=2' 'REFERENCE_RESTORED_OK'
+expect NEG_PROBE_SHORT 1 'ALLREDUCE_PROBE: FAIL correct=3 of 8' 'ALLREDUCE_CLIFF: FAIL correct=0 of 5' 'RUNNER_SUMMARY ok=43 fail=2'
 
 echo "== NEG_KERNEL_DELTA: a GPU fault in the kernel log during the leg"
-mk_state reference-model
+mk_state
 touch "$ST/kern_delta"
 run kernel_delta
-expect NEG_KERNEL_DELTA 1 'KERNEL_EVENTS: FAIL window=6 before=0 after=6 start=1000000 end=1000000 reboot=0' 'RUNNER_SUMMARY ok=46 fail=1' 'REFERENCE_RESTORED_OK' 'REFERENCE_GENERATION_OK n_ok=1'
+expect NEG_KERNEL_DELTA 1 'KERNEL_EVENTS: FAIL window=6 before=0 after=6 start=1000000 end=1000000 reboot=0' 'RUNNER_SUMMARY ok=44 fail=1'
 
 echo "== NEG_DMESG_UNREADABLE: the kernel log cannot be read"
-mk_state reference-model
+mk_state
 touch "$ST/dmesg_unreadable"
 run dmesg_unreadable
-expect NEG_DMESG_UNREADABLE 1 'KERNEL_EVENTS: FAIL unreadable' 'RUNNER_SUMMARY ok=46 fail=1' 'REFERENCE_RESTORED_OK'
+expect NEG_DMESG_UNREADABLE 1 'KERNEL_EVENTS: FAIL unreadable' 'RUNNER_SUMMARY ok=44 fail=1'
 
 echo "== NEG_KERNEL_EMPTY: the buffer is empty at the preflight; the window is the whole buffer"
 # the stubs hold no line before the leg; the hook's unstamped events are the
 # whole buffer at the close, and the census counts them
-mk_state reference-model
+mk_state
 rm -f "$ST/dmesg_lines"
 touch "$ST/kern_delta"
 run kernel_empty
 expect NEG_KERNEL_EMPTY 1 'KERNEL_EVENTS: FAIL window=6 before=0 after=6 start=none end=none reboot=1' \
-  'RUNNER_SUMMARY ok=46 fail=1' 'REFERENCE_RESTORED_OK' '!KERNEL_EVENTS_OK'
+  'RUNNER_SUMMARY ok=44 fail=1' '!KERNEL_EVENTS_OK'
 
 echo "== NEG_KERNEL_RESET: a reset stamped after the preflight's last line"
 # the sixth leg's own bytes: the last line of the buffer at the preflight
 # and the reset the count read as none
-mk_state reference-model
+mk_state
 echo '[1371459.975095] docker0: port 2(vethcae6c48) entered blocking state' > "$ST/dmesg_lines"
 printf '%s\n' '[1371459.975095] docker0: port 2(vethcae6c48) entered blocking state' \
   '[1376821.977322] xe 0000:b1:00.0: [drm] Tile0: GT0: Engine reset: engine_class=bcs, logical_mask: 0x1, guc_id=26' > "$ST/kern_close"
 run kernel_reset
 expect NEG_KERNEL_RESET 1 'KERNEL_EVENTS: FAIL window=1 before=0 after=1 start=1371459975095 end=1376821977322 reboot=0' \
-  'RUNNER_SUMMARY ok=46 fail=1' '!KERNEL_EVENTS_OK'
+  'RUNNER_SUMMARY ok=44 fail=1' '!KERNEL_EVENTS_OK'
 
 echo "== NEG_KERNEL_WRAP: the buffer wraps inside the leg; the count is blind, the stamp is not"
 # an old reset ages out as the new one comes in: before=1 and after=1, a
 # count window closes at delta=0 (the sixth leg's green), the stamped window
 # holds the new line (as strings 10000000 would order before 3000000)
-mk_state reference-model
+mk_state
 printf '%s\n' '[    1.000000] stub kernel: the buffer at the preflight' \
   '[    2.000000] xe 0000:b1:00.0: [drm] Tile0: GT0: Engine reset: engine_class=bcs, logical_mask: 0x1, guc_id=26' \
   '[    3.000000] docker0: port 2(vethcae6c48) entered blocking state' > "$ST/dmesg_lines"
@@ -834,61 +792,41 @@ printf '%s\n' '[    9.000000] docker0: port 3(vethcae6c49) entered blocking stat
   '[   10.000000] xe 0000:da:00.0: [drm] Tile0: GT0: Engine reset: engine_class=bcs, logical_mask: 0x1, guc_id=22' > "$ST/kern_close"
 run kernel_wrap
 expect NEG_KERNEL_WRAP 1 'KERNEL_EVENTS: FAIL window=1 before=1 after=1 start=3000000 end=10000000 reboot=0' \
-  'RUNNER_SUMMARY ok=46 fail=1' '!KERNEL_EVENTS_OK'
+  'RUNNER_SUMMARY ok=44 fail=1' '!KERNEL_EVENTS_OK'
 
 echo "== NEG_KERNEL_REBOOT: the end stamp is older than the start; the whole buffer is the window"
-mk_state reference-model
+mk_state
 echo '[ 5000.000000] stub kernel: the buffer at the preflight' > "$ST/dmesg_lines"
 echo '[    5.000001] xe 0000:da:00.0: [drm] Tile0: GT0: Engine reset: engine_class=bcs, logical_mask: 0x1, guc_id=22' > "$ST/kern_close"
 run kernel_reboot
 expect NEG_KERNEL_REBOOT 1 'KERNEL_EVENTS: FAIL window=1 before=0 after=1 start=5000000000 end=5000001 reboot=1' \
-  'RUNNER_SUMMARY ok=46 fail=1' '!KERNEL_EVENTS_OK'
+  'RUNNER_SUMMARY ok=44 fail=1' '!KERNEL_EVENTS_OK'
 
 echo "== NEG_KERNEL_CLOSE_UNREADABLE: the close's read of the kernel log fails"
-mk_state reference-model
+mk_state
 touch "$ST/kern_close_unreadable"
 run kernel_close_unreadable
-expect NEG_KERNEL_CLOSE_UNREADABLE 1 'KERNEL_EVENTS: FAIL after_unreadable before=0' 'RUNNER_SUMMARY ok=46 fail=1' \
-  'REFERENCE_RESTORED_OK' '!KERNEL_EVENTS_OK'
+expect NEG_KERNEL_CLOSE_UNREADABLE 1 'KERNEL_EVENTS: FAIL after_unreadable before=0' 'RUNNER_SUMMARY ok=44 fail=1' \
+ '!KERNEL_EVENTS_OK'
 
 echo "== POS_KERNEL_REBOOT_CLEAN: a reboot into a clean ring is a green window with reboot=1"
-mk_state reference-model
+mk_state
 echo '[ 5000.000000] stub kernel: the buffer at the preflight' > "$ST/dmesg_lines"
 echo '[    5.000001] Linux version 6.8.0-stub (gcc 13) #1 SMP' > "$ST/kern_close"
 run kernel_reboot_clean
-expect POS_KERNEL_REBOOT_CLEAN 0 'KERNEL_EVENTS_OK window=0 before=0 after=0 start=5000000000 end=5000001 reboot=1' 'RUNNER_SUMMARY ok=47 fail=0' 'REFERENCE_RESTORED_OK'
+expect POS_KERNEL_REBOOT_CLEAN 0 'KERNEL_EVENTS_OK window=0 before=0 after=0 start=5000000000 end=5000001 reboot=1' 'RUNNER_SUMMARY ok=45 fail=0'
 
 echo "== NEG_TOOLCHAIN: the toolchain listing fails"
-mk_state reference-model
+mk_state
 touch "$ST/toolchain_fail"
 run toolchain
-expect NEG_TOOLCHAIN 1 'TOOLCHAIN: FAIL' 'RUNNER_SUMMARY ok=47 fail=1' 'PREFLIGHT_OK' 'REFERENCE_RESTORED_OK'
-
-echo "== NEG_RESTORE_FAIL: the restore command fails"
-mk_state reference-model
-touch "$ST/restore_fail"
-run restore_fail
-# The failed restore also withholds the reference generation: two green lines
-# fewer than the healthy run.
-expect NEG_RESTORE_FAIL 2 'REFERENCE_RESTORED: FAIL rc=1 id=none' 'RUNNER_SUMMARY ok=45 fail=1' '!REFERENCE_GENERATION' '@!reference_up'
-
-echo "== NEG_RESTORE_ID: the restore returns 0 but the identity is absent"
-mk_state reference-model
-touch "$ST/restore_no_identity"
-run restore_no_identity
-expect NEG_RESTORE_ID 2 'REFERENCE_RESTORED: FAIL rc=0 id=none' 'RUNNER_SUMMARY ok=45 fail=1' '!REFERENCE_GENERATION'
-
-echo "== NEG_REF_GEN_EMPTY: the restored reference answers an empty generation"
-mk_state reference-model
-touch "$ST/gen_fail_reference"
-run ref_gen_empty
-expect NEG_REF_GEN_EMPTY 1 'REFERENCE_GENERATION: FAIL empty_text tokens=0' 'RUNNER_SUMMARY ok=46 fail=1' 'REFERENCE_RESTORED_OK'
+expect NEG_TOOLCHAIN 1 'TOOLCHAIN: FAIL' 'RUNNER_SUMMARY ok=45 fail=1' 'PREFLIGHT_OK'
 
 echo "== CHAIN_CONTINUE: the chain leaves the last engine up"
-mk_state reference-model
+mk_state
 CHAIN="continue"
 run chain_continue
-expect CHAIN_CONTINUE 0 "CHAIN_KEEP_${GEMMA} container=vllm-xpu-${GEMMA}" "CHAIN_CONTINUE_OK container=vllm-xpu-${GEMMA}" 'RUNNER_SUMMARY ok=41 fail=0' "!STOP_${GEMMA}" '!ALLREDUCE_PROBE' '!QUIESCE_ALLREDUCE_PROBE' '!REFERENCE_RESTORED' "GENERATE_${GEMMA}_OK n_ok=1" "@container.${GEMMA}" '@!reference_up'
+expect CHAIN_CONTINUE 0 "CHAIN_KEEP_${GEMMA} container=vllm-xpu-${GEMMA}" "CHAIN_CONTINUE_OK container=vllm-xpu-${GEMMA}" 'RUNNER_SUMMARY ok=40 fail=0' "!STOP_${GEMMA}" '!ALLREDUCE_PROBE' '!QUIESCE_ALLREDUCE_PROBE' "GENERATE_${GEMMA}_OK n_ok=1" "@container.${GEMMA}"
 
 echo "== DEFECT_SEEN: a runner without the generation gate's checks is seen"
 # The copy deletes the two lines of generate() that judge the answer; the
@@ -903,12 +841,12 @@ if [ "$n_defect" -ne 2 ]; then
   echo "DEFECT_SEEN: FAIL -- the copy dropped $n_defect lines, not 2"
   bad=$((bad + 1))
 else
-  mk_state reference-model
+  mk_state
   echo "$GRAPH" >"$ST/gen_fail"
   SCRIPT="$WORK/defective.sh"
   run defective
   SCRIPT=$REPO_RUNNER
-  expect DEFECT_SEEN 0 "GENERATE_${GRAPH}_OK n_ok=1" 'RUNNER_SUMMARY ok=47 fail=0'
+  expect DEFECT_SEEN 0 "GENERATE_${GRAPH}_OK n_ok=1" 'RUNNER_SUMMARY ok=45 fail=0'
 fi
 
 echo "== DEFECT_MEM_FLOAT: a runner that prints the monitor's fraction untruncated is seen"
@@ -925,11 +863,11 @@ if cmp -s "$REPO_RUNNER" "$WORK/untruncated.sh" || [ "$n_untruncated" -ne 1 ]; t
   bad=$((bad + 1))
 else
   cp tools/vllm-xpu/allreduce_probe.py "$WORK/"
-  mk_state reference-model
+  mk_state
   SCRIPT="$WORK/untruncated.sh"
   run mem_float
   SCRIPT=$REPO_RUNNER
-  expect DEFECT_MEM_FLOAT 1 "QUIESCE_${EAGER}: FAIL timeout" 'QUIESCE_CLOSE: FAIL timeout' 'RUNNER_SUMMARY ok=13 fail=2'
+  expect DEFECT_MEM_FLOAT 1 "QUIESCE_${EAGER}: FAIL timeout" 'QUIESCE_CLOSE: FAIL timeout' 'CHAIN_STOPPED: FAIL device=not_free' '!CHAIN_STOPPED_OK' 'RUNNER_SUMMARY ok=10 fail=3'
 fi
 
 echo "== DEFECT_NO_MOUNT: a runner that serves a model path no mount covers is seen"
@@ -944,13 +882,13 @@ if cmp -s "$REPO_RUNNER" "$WORK/unmounted.sh" || [ "$n_mount" -ne 1 ]; then
   bad=$((bad + 1))
 else
   cp tools/vllm-xpu/allreduce_probe.py "$WORK/"
-  mk_state reference-model
+  mk_state
   SCRIPT="$WORK/unmounted.sh"
   run unmounted
   SCRIPT=$REPO_RUNNER
   expect DEFECT_NO_MOUNT 1 "QUIESCE_${EAGER}_OK" "BOOT_${EAGER}: FAIL container_exited" "BOOT_${GRAPH}: FAIL container_exited" \
     "BOOT_${QWEN4}: FAIL container_exited" "BOOT_${QWEN4_EAGER}: FAIL container_exited" "BOOT_${QWEN4_96}: FAIL container_exited" "BOOT_${GEMMA}: FAIL container_exited" \
-    'RUNNER_SUMMARY ok=23 fail=6' 'REFERENCE_RESTORED_OK' 'REFERENCE_GENERATION_OK n_ok=1'
+    'RUNNER_SUMMARY ok=21 fail=6'
   n_mounted=$(grep -l -F -- "--volume $MODELS:/models:ro" "$LEG"/*/docker_run.txt 2>/dev/null | wc -l)
   if [ "$n_mounted" -eq 0 ]; then
     echo "DEFECT_NO_MOUNT_LINE: _OK"
@@ -966,10 +904,10 @@ echo "== POS_REASONING_FIELD: an answer whole in the reasoning field is a real g
 # deprecated "reasoning_content" on the way out: the fourth host launch's
 # gemma answer came whole in it, and a reader of the other two names judged
 # the generation empty.
-mk_state reference-model
+mk_state
 echo "$GRAPH" >"$ST/gen_reasoning"
 run reasoning_field
-expect POS_REASONING_FIELD 0 "GENERATE_${GRAPH}_OK n_ok=1" 'RUNNER_SUMMARY ok=47 fail=0'
+expect POS_REASONING_FIELD 0 "GENERATE_${GRAPH}_OK n_ok=1" 'RUNNER_SUMMARY ok=45 fail=0'
 
 echo "== DEFECT_REASONING_FIELD: a runner that reads content and reasoning_content only is seen"
 # The copy restores the earlier text filter; the count assertion pins the
@@ -983,12 +921,12 @@ if cmp -s "$REPO_RUNNER" "$WORK/oldfilter.sh" || [ "$n_oldfilter" -ne 0 ]; then
   bad=$((bad + 1))
 else
   cp tools/vllm-xpu/allreduce_probe.py "$WORK/"
-  mk_state reference-model
+  mk_state
   echo "$GRAPH" >"$ST/gen_reasoning"
   SCRIPT="$WORK/oldfilter.sh"
   run oldfilter
   SCRIPT=$REPO_RUNNER
-  expect DEFECT_REASONING_FIELD 1 "GENERATE_${GRAPH}: FAIL empty_text tokens=8" 'RUNNER_SUMMARY ok=46 fail=1' 'REFERENCE_RESTORED_OK'
+  expect DEFECT_REASONING_FIELD 1 "GENERATE_${GRAPH}: FAIL empty_text tokens=8" 'RUNNER_SUMMARY ok=44 fail=1'
 fi
 
 echo "== DEFECT_KERNEL_COUNT: a runner that counts the buffer instead of reading the window is seen"
@@ -1004,7 +942,7 @@ if cmp -s "$REPO_RUNNER" "$WORK/counting.sh" || [ "$n_counting" -ne 1 ]; then
   bad=$((bad + 1))
 else
   cp tools/vllm-xpu/allreduce_probe.py "$WORK/"
-  mk_state reference-model
+  mk_state
   printf '%s\n' '[    1.000000] stub kernel: the buffer at the preflight' \
     '[    2.000000] xe 0000:b1:00.0: [drm] Tile0: GT0: Engine reset: engine_class=bcs, logical_mask: 0x1, guc_id=26' \
     '[    3.000000] docker0: port 2(vethcae6c48) entered blocking state' > "$ST/dmesg_lines"
@@ -1013,7 +951,7 @@ else
   SCRIPT="$WORK/counting.sh"
   run kernel_counting
   SCRIPT=$REPO_RUNNER
-  expect DEFECT_KERNEL_COUNT 0 'KERNEL_EVENTS_OK window=0 before=1 after=1 start=3000000 end=10000000 reboot=0' 'RUNNER_SUMMARY ok=47 fail=0' 'REFERENCE_RESTORED_OK'
+  expect DEFECT_KERNEL_COUNT 0 'KERNEL_EVENTS_OK window=0 before=1 after=1 start=3000000 end=10000000 reboot=0' 'RUNNER_SUMMARY ok=45 fail=0'
 fi
 
 echo "TWIN: $ok ok, $bad failed"

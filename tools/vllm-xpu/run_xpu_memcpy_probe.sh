@@ -39,32 +39,22 @@
 # is at least a tenth of the drain and RETURNS when it costs at most a
 # hundredth; a drain shorter than ten empty launches is too short to tell.
 #
-# The preflight, the quiesce, the kernel window, the reference generation,
-# and the close are the graph-replay runner's, unchanged: a measurement
-# leg never leaves the reference engine down, so the restore at close is
-# unconditional and the chain has no continue.
+# The preflight, the quiesce, the kernel window, and the close follow the
+# graph-replay runner's no-incumbent lifecycle (D-27): the port must be free,
+# and a successful close stops the probe containers and leaves the device free.
 #
 # Usage (on the hardware host, detached; the log goes BESIDE the leg
 # directory, never inside it):
 #   VLLM_TEST_XPU_IMAGE=vllm-xpu:v0.36.0rc1-<sha8> \
 #   VLLM_TEST_XPU_OUT=/root/vllm-xpu-legs/p2-memcpy-probe \
-#   VLLM_TEST_XPU_REFERENCE_CONTAINER=<container> \
-#   VLLM_TEST_XPU_REFERENCE_MODEL=<served model id> \
-#   VLLM_TEST_XPU_RESTORE='<the host's clean restore command>' \
 #   setsid nohup bash tools/vllm-xpu/run_xpu_memcpy_probe.sh \
 #       > /root/vllm-xpu-legs/p2-memcpy-probe.log 2>&1 < /dev/null &
 #
 # Inputs (VLLM_TEST_XPU_<THING>, naming.md rule 11; no stale defaults):
 #   IMAGE                required: the image under test.
 #   OUT                  required: the leg directory; absent or empty.
-#   REFERENCE_CONTAINER  required: the reference engine's container. It
-#                        owns the port and is stopped before the probe.
-#   REFERENCE_MODEL      required: the model id the reference engine's
-#                        /v1/models names.
-#   RESTORE              required: the host's clean restore command, run
-#                        through bash -c at close.
-#   PORT                 default 8000: the host port the reference engine
-#                        publishes.
+#   PORT                 default 8000: the host port; it must be free before
+#                        the probe's container starts.
 #   PROBE_TIMEOUT        default 1200: seconds allowed to each probe run;
 #                        a run past it is the bounded verdict, never a wait.
 #   POLL_INTERVAL        default 5: seconds between identity and quiesce
@@ -75,8 +65,6 @@
 #   SETTLE               default 60: seconds to settle after a clean stop.
 #   SETTLE_KILL          default 240: seconds to settle after a forced
 #                        stop or a probe that exited by itself.
-#   GEN_TIMEOUT          default 300: seconds allowed to the reference
-#                        engine's generation at close.
 #   MEMCPY_DEVICE        default 0: the card the probe measures.
 #   MEMCPY_SIZES         default "64 1024 16384 65536 65544 131072
 #                        1048576": the copies' byte sizes, multiples of 8.
@@ -100,8 +88,8 @@
 # setting: the container line, the probe log, the record, the status),
 # the quiesce log, and the close.
 #
-# Exit: 0 every check green; 1 a check red; 2 the reference engine was
-# not restored at close; 3 refused before the device was touched.
+# Exit: 0 every check green; 1 a check red; 3 refused before the device was
+# touched.
 
 set -uo pipefail
 
@@ -110,9 +98,6 @@ PROBE=$TOOLS_DIR/xpu_memcpy_probe.py
 
 IMAGE=${VLLM_TEST_XPU_IMAGE:-}
 OUT=${VLLM_TEST_XPU_OUT:-}
-REFERENCE_CONTAINER=${VLLM_TEST_XPU_REFERENCE_CONTAINER:-}
-REFERENCE_MODEL=${VLLM_TEST_XPU_REFERENCE_MODEL:-}
-RESTORE=${VLLM_TEST_XPU_RESTORE:-}
 PORT=${VLLM_TEST_XPU_PORT:-8000}
 PROBE_TIMEOUT=${VLLM_TEST_XPU_PROBE_TIMEOUT:-1200}
 POLL_INTERVAL=${VLLM_TEST_XPU_POLL_INTERVAL:-5}
@@ -120,7 +105,6 @@ QUIESCE_TIMEOUT=${VLLM_TEST_XPU_QUIESCE_TIMEOUT:-120}
 MEM_FREE_MIB=${VLLM_TEST_XPU_MEM_FREE_MIB:-2000}
 SETTLE=${VLLM_TEST_XPU_SETTLE:-60}
 SETTLE_KILL=${VLLM_TEST_XPU_SETTLE_KILL:-240}
-GEN_TIMEOUT=${VLLM_TEST_XPU_GEN_TIMEOUT:-300}
 MEMCPY_DEVICE=${VLLM_TEST_XPU_MEMCPY_DEVICE:-0}
 MEMCPY_SIZES_SPEC=${VLLM_TEST_XPU_MEMCPY_SIZES:-"64 1024 16384 65536 65544 131072 1048576"}
 MEMCPY_ARMS_SPEC=${VLLM_TEST_XPU_MEMCPY_ARMS:-"h2d_pinned h2d_pinned_eager h2d_pageable h2d_pinned_sync h2d_to d2d_uva_copy d2d_dev_copy kernel_read_uva kernel_read_dev noncontig_d2d_uva noncontig_h2d"}
@@ -159,7 +143,6 @@ OK=0
 FAIL=0
 PREFLIGHT_PASSED=0
 RESTORED=0
-RESTORE_FAILED=0
 KERNEL_BEFORE=na
 KERNEL_STAMP=na
 NEXT_SETTLE=$SETTLE
@@ -239,44 +222,12 @@ quiesce() {
 
 remove_container() { docker rm -f "$1" >/dev/null 2>&1; }
 
-# One real generation on the OpenAI-compatible endpoint of its kind: the
-# request and the response are written to the posture's directory; prints
-# "ok" or the reason the answer is not one.
-generate() {
-  local dir=$1 model=$2 kind=$3 body code tokens text endpoint
-  local text_filter
-  endpoint=$kind
-  if [ "$kind" = chat ]; then
-    endpoint=chat/completions
-    body=$(jq -nc --arg m "$model" '{model: $m, messages: [{role: "user", content: "Name three prime numbers and end with the word done."}], max_tokens: 64, temperature: 0}')
-    # the chat protocol at the tag names the reasoning field "reasoning" and
-    # renames the deprecated "reasoning_content" on the way out; both are read
-    text_filter='(.choices[0].message.content // "") + (.choices[0].message.reasoning // "") + (.choices[0].message.reasoning_content // "")'
-  else
-    endpoint=completions
-    body=$(jq -nc --arg m "$model" '{model: $m, prompt: "The capital of Finland is", max_tokens: 16, temperature: 0}')
-    text_filter='.choices[0].text // ""'
-  fi
-  printf '%s\n' "$body" > "$dir/${kind}_request.json"
-  code=$(curl -s -m "$GEN_TIMEOUT" -o "$dir/${kind}_response.json" -w '%{http_code}' -H 'Content-Type: application/json' -d "$body" "$BASE_URL/v1/$endpoint" 2>/dev/null)
-  printf '%s\n' "$code" > "$dir/${kind}_http_code.txt"
-  if [ "$code" != 200 ]; then echo "http_$code"; return 1; fi
-  tokens=$(jq -r '.usage.completion_tokens // 0' "$dir/${kind}_response.json" 2>/dev/null)
-  text=$(jq -r "$text_filter" "$dir/${kind}_response.json" 2>/dev/null)
-  if [ -z "$text" ]; then echo "empty_text tokens=$tokens"; return 1; fi
-  if ! is_uint "$tokens" || ! [ "$tokens" -gt 0 ]; then echo "tokens_$tokens"; return 1; fi
-  echo ok
-}
-
 # The preflight census; a refusal exits 3 before the device is touched.
 preflight() {
   local s n_gpu id a setting label kv kvs labels
   [ -n "$IMAGE" ] || refuse VLLM_TEST_XPU_IMAGE_unset
   [ -n "$OUT" ] || refuse VLLM_TEST_XPU_OUT_unset
-  [ -n "$REFERENCE_CONTAINER" ] || refuse VLLM_TEST_XPU_REFERENCE_CONTAINER_unset
-  [ -n "$REFERENCE_MODEL" ] || refuse VLLM_TEST_XPU_REFERENCE_MODEL_unset
-  [ -n "$RESTORE" ] || refuse VLLM_TEST_XPU_RESTORE_unset
-  for s in "$PORT" "$POLL_INTERVAL" "$QUIESCE_TIMEOUT" "$MEM_FREE_MIB" "$SETTLE" "$SETTLE_KILL" "$GEN_TIMEOUT" "$PROBE_TIMEOUT" "$MEMCPY_DEVICE" "$MEMCPY_TRIALS" "$MEMCPY_WARMUP" "$MEMCPY_HOLDER_NODES" "$MEMCPY_EAGER_HOLDER"; do
+  for s in "$PORT" "$POLL_INTERVAL" "$QUIESCE_TIMEOUT" "$MEM_FREE_MIB" "$SETTLE" "$SETTLE_KILL" "$PROBE_TIMEOUT" "$MEMCPY_DEVICE" "$MEMCPY_TRIALS" "$MEMCPY_WARMUP" "$MEMCPY_HOLDER_NODES" "$MEMCPY_EAGER_HOLDER"; do
     is_uint "$s" || refuse "not_a_number_$s"
   done
   [ "$POLL_INTERVAL" -ge 1 ] || refuse "POLL_INTERVAL_$POLL_INTERVAL"
@@ -300,11 +251,13 @@ preflight() {
   if [ "$n_gpu" -eq 2 ]; then pass GPU_COUNT "n=2"; else refuse "gpu_count_$n_gpu"; fi
   docker ps --filter name=vllm-xpu- --format '{{.ID}} {{.Names}} {{.Status}}' > "$OUT/preflight/fork_containers_running.txt" 2>&1
   [ -s "$OUT/preflight/fork_containers_running.txt" ] && refuse fork_container_running
-  docker inspect "$REFERENCE_CONTAINER" --format '{{.Config.Image}} {{.State.Status}} {{.State.StartedAt}}' > "$OUT/preflight/reference.txt" 2>&1 || refuse reference_container_absent
-  grep -q ' running ' "$OUT/preflight/reference.txt" || refuse reference_not_running
+  # D-27: no host engine is incumbent between legs. An engine that
+  # answers the port is an unnamed incumbent; refuse before the device is
+  # touched. The close stops the probe containers; a successful quiesce leaves the device free.
   id=$(served_id)
-  [ "$id" = "$REFERENCE_MODEL" ] || refuse "reference_identity_got_${id:-none}"
-  pass REFERENCE_IDENTITY
+  [ -z "$id" ] || refuse "port_held_by_${id}"
+  printf 'none\n' > "$OUT/preflight/incumbent.txt"
+  pass NO_REFERENCE "port=free"
   read -r -a MEMCPY_SIZES <<< "$MEMCPY_SIZES_SPEC"
   [ "${#MEMCPY_SIZES[@]}" -gt 0 ] || refuse no_memcpy_sizes
   for s in "${MEMCPY_SIZES[@]}"; do
@@ -552,12 +505,12 @@ run_probe() {
   return 0
 }
 
-# The close of the leg: the fork containers go first, then the kernel
-# log's window, then the restore with its own identity and generation
-# proofs (the restore command answers from the port, so no fork engine
-# may hold it). Runs once; the exit trap calls it when the leg died.
+# The close of the leg: the probe containers go first, then the kernel
+# log's window, then the quiesce. A successful quiesce leaves the device free;
+# a failed quiesce reports not_free. Runs once; the exit trap calls it when
+# the leg died.
 close_host() {
-  local name rc id reason after end start reboot window
+  local name after end start reboot window
   if [ "$RESTORED" = 1 ]; then return 0; fi
   RESTORED=1
   for name in $(docker ps -a --filter name=vllm-xpu- --format '{{.Names}}' 2>/dev/null); do
@@ -585,26 +538,14 @@ close_host() {
       red KERNEL_EVENTS "window=$window before=$KERNEL_BEFORE after=$after start=${KERNEL_STAMP:-none} end=${end:-none} reboot=$reboot"
     fi
   fi
-  if quiesce close "$NEXT_SETTLE"; then pass QUIESCE_CLOSE; else red QUIESCE_CLOSE timeout; fi
-  stamp "restore start"
-  bash -c "$RESTORE" > "$OUT/close/restore.log" 2>&1
-  rc=$?
-  printf '%s\n' "$rc" > "$OUT/close/restore_rc.txt"
-  id=$(served_id)
-  if [ "$rc" -eq 0 ] && [ "$id" = "$REFERENCE_MODEL" ]; then
-    pass REFERENCE_RESTORED
+  if quiesce close "$NEXT_SETTLE"; then
+    pass QUIESCE_CLOSE
+    pass CHAIN_STOPPED "device=free"
   else
-    red REFERENCE_RESTORED "rc=$rc id=${id:-none}"
-    RESTORE_FAILED=1
+    red QUIESCE_CLOSE timeout
+    red CHAIN_STOPPED "device=not_free"
   fi
-  stamp "restore rc=$rc"
-  if [ "$RESTORE_FAILED" = 0 ]; then
-    if reason=$(generate "$OUT/close" "$REFERENCE_MODEL" completions); then
-      pass REFERENCE_GENERATION "n_ok=1"
-    else
-      red REFERENCE_GENERATION "$reason"
-    fi
-  fi
+  stamp "chain stop"
   stamp "close done"
   return 0
 }
@@ -617,8 +558,7 @@ on_exit() {
     close_host
   fi
   if [ "$rc" -eq 0 ] || [ "$rc" -eq 1 ]; then
-    if [ "$RESTORE_FAILED" = 1 ]; then rc=2
-    elif [ "$FAIL" -gt 0 ]; then rc=1
+    if [ "$FAIL" -gt 0 ]; then rc=1
     else rc=0; fi
   fi
   echo "RUNNER_SUMMARY ok=$OK fail=$FAIL"
@@ -631,12 +571,6 @@ trap 'exit 143' TERM
 
 main() {
   preflight
-  if docker stop -t 120 "$REFERENCE_CONTAINER" > "$OUT/reference_stop.log" 2>&1; then
-    pass REFERENCE_STOP
-  else
-    red REFERENCE_STOP "rc=$?"
-  fi
-  stamp "reference stopped"
   run_probe
   close_host
 }

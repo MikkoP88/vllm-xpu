@@ -537,8 +537,13 @@ close_host() {
   else
     echo "KERNEL_RINGS kept reason=$rings_reason"
   fi
-  if quiesce close "$SETTLE"; then pass QUIESCE_CLOSE; else red QUIESCE_CLOSE timeout; fi
-  pass CHAIN_STOPPED "device=free"
+  if quiesce close "$SETTLE"; then
+    pass QUIESCE_CLOSE
+    pass CHAIN_STOPPED "device=free"
+  else
+    red QUIESCE_CLOSE timeout
+    red CHAIN_STOPPED "device=not_free"
+  fi
   stamp "chain stop"
   return 0
 }

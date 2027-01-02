@@ -8,9 +8,8 @@
 # configuration, the guided-output lane; the third the measurement leg, the
 # decode and prefill rate lanes on an engine that served nothing before
 # them, closed by the chain decision: stop the engine and leave the device
-# free (no reference engine: D-27 retired the host's incumbent,
-# 2026-12-23), leave the last engine up for the next leg on the same
-# image, or, with the reference posture, restore the reference engine.
+# free (D-27 retired the host's incumbent), or leave the last engine up for
+# the next leg on the same image.
 # The faces a leg runs are chosen by VLLM_TEST_XPU_FACES (D-35, D-36): a
 # question about rates takes boot b alone, one about output equivalence
 # boot a; the full battery runs once per image, on its off leg.
@@ -148,34 +147,24 @@
 # directory, never inside it):
 #   VLLM_TEST_XPU_IMAGE=vllm-xpu:v0.36.0rc1-<sha8> \
 #   VLLM_TEST_XPU_OUT=/root/vllm-xpu-legs/p0-stock-baseline \
-#   [the reference posture, D-27: the next three inputs, all of them or none]
-#   VLLM_TEST_XPU_REFERENCE_CONTAINER=<container> \
-#   VLLM_TEST_XPU_REFERENCE_MODEL=<served model id> \
-#   VLLM_TEST_XPU_RESTORE='<the host's clean restore command>' \
 #   setsid nohup bash tools/vllm-xpu/run_battery.sh \
 #       > /root/vllm-xpu-legs/p0-stock-baseline.log 2>&1 < /dev/null &
 #
 # Inputs (VLLM_TEST_XPU_<THING>, naming.md rule 11; no stale defaults):
 #   IMAGE                required: the image under test.
 #   OUT                  required: the leg directory; absent or empty.
-#   REFERENCE_CONTAINER  the reference posture: all three of
-#                        REFERENCE_CONTAINER, REFERENCE_MODEL and RESTORE,
-#                        or none (D-27, 2026-12-23: the host serves no
-#                        incumbent between legs). With all three: the
-#                        reference engine's container, which owns the port
-#                        between legs and is stopped before the first boot.
-#   REFERENCE_MODEL      the model id the reference engine's /v1/models
-#                        names.
-#   RESTORE              the host's clean restore command, run through
-#                        bash -c at close when CHAIN=restore. With none of
-#                        the three: the port must be free at the preflight
-#                        (an engine that answers it refuses the leg), and
-#                        the close stops the fork engine and leaves the
-#                        device free.
-#   POSTURES             optional: a space-separated subset of the posture
-#                        table and of OPTIONAL_POSTURES; default: every
-#                        table posture, in table order; an optional
-#                        posture runs only when named.
+#   The port must be free at the preflight: an engine that answers it is
+#   an unnamed incumbent and refuses the leg. The close stops the fork
+#   engine unless CHAIN=continue.
+#   POSTURES             optional in legacy mode: a space-separated subset of
+#                        the posture table and of OPTIONAL_POSTURES; default:
+#                        every table posture, in table order. With SPEC_FILE,
+#                        required: space-separated certificate posture IDs, or
+#                        all for every feasible generated ID. Declarations
+#                        marked infeasible stay visible in the manifest and
+#                        refuse explicit selection.
+#   SPEC_FILE            optional: generated certificate spec include; its
+#                        posture IDs replace the legacy table and optional rows.
 #   FACES                optional: a comma-separated subset of the five
 #                        faces battery,nontext,census,guided,bench;
 #                        default: all five, in this order. The faces
@@ -197,14 +186,12 @@
 #                        thinking face is a chat-kind face alone; the
 #                        skip is a record, never a gate.
 #   PORT                 default 8000: the host port the fork engine
-#                        publishes; the reference engine uses the same.
+#                        publishes; it must be free before the first boot.
 #   MODEL_ROOT           default /models: the host directory of the
 #                        checkpoints, mounted read-only at /models in the
 #                        containers; every posture serves /models/<name>.
-#   CHAIN                default restore with the reference posture, stop
-#                        without it: restore (the reference posture only),
-#                        stop (without it only), or continue. The last boot
-#                        of a continue chain stays up.
+#   CHAIN                default stop: stop or continue. The last boot of a
+#                        continue chain stays up.
 #   RUNS                 default 2: benchmark runs per rate cell, each on
 #                        its own sample (its own seed).
 #   BOOT_TIMEOUT         default 1800: seconds to wait for the identity of
@@ -252,21 +239,18 @@
 # red check, an abort, an unreadable ring -- and KERNEL_RINGS names the
 # decision: a clean leg banks the window alone.
 #
-# Exit: 0 every check green; 1 a check red; 2 the reference engine was
-# not restored at close; 3 refused before the device was touched.
+# Exit: 0 every check green; 1 a check red; 3 refused before the device was
+# touched.
 
 set -uo pipefail
 
 IMAGE=${VLLM_TEST_XPU_IMAGE:-}
 OUT=${VLLM_TEST_XPU_OUT:-}
-REFERENCE_CONTAINER=${VLLM_TEST_XPU_REFERENCE_CONTAINER:-}
-REFERENCE_MODEL=${VLLM_TEST_XPU_REFERENCE_MODEL:-}
-RESTORE=${VLLM_TEST_XPU_RESTORE:-}
 POSTURES=${VLLM_TEST_XPU_POSTURES:-}
 PORT=${VLLM_TEST_XPU_PORT:-8000}
 MODEL_ROOT=${VLLM_TEST_XPU_MODEL_ROOT:-/models}
 MODEL_MOUNT=/models
-CHAIN=${VLLM_TEST_XPU_CHAIN:-}
+CHAIN=${VLLM_TEST_XPU_CHAIN:-stop}
 BOOT_TIMEOUT=${VLLM_TEST_XPU_BOOT_TIMEOUT:-1800}
 POLL_INTERVAL=${VLLM_TEST_XPU_POLL_INTERVAL:-5}
 QUIESCE_TIMEOUT=${VLLM_TEST_XPU_QUIESCE_TIMEOUT:-120}
@@ -277,6 +261,13 @@ GEN_TIMEOUT=${VLLM_TEST_XPU_GEN_TIMEOUT:-300}
 RUNS=${VLLM_TEST_XPU_RUNS:-2}
 BENCH_TIMEOUT=${VLLM_TEST_XPU_BENCH_TIMEOUT:-1800}
 ENGINE_ENV=${VLLM_TEST_XPU_ENGINE_ENV:-}
+# The generated spec include assigns this array dynamically.
+declare -a certificate_posture_names
+SPEC_FILE=${VLLM_TEST_XPU_SPEC_FILE:-}
+if [ -n "$SPEC_FILE" ] && [ -f "$SPEC_FILE" ]; then
+  # shellcheck disable=SC1090
+  . "$SPEC_FILE"
+fi
 FACES=${VLLM_TEST_XPU_FACES:-battery,nontext,census,guided,bench}
 SEAT_ARMS=${VLLM_TEST_XPU_SEAT_ARMS:-a1,a2,churn,a3,w1}
 
@@ -367,8 +358,6 @@ OK=0
 FAIL=0
 PREFLIGHT_PASSED=0
 RESTORED=0
-RESTORE_FAILED=0
-HAVE_REFERENCE=
 ABORT=0
 KERNEL_BEFORE=na
 KERNEL_STAMP=na
@@ -478,7 +467,33 @@ is_skipped() { case " $SKIPPED " in *" $1 "*) return 0 ;; *) return 1 ;; esac; }
 # Whether the leg runs a face (the selection VLLM_TEST_XPU_FACES made).
 has_face() { case " ${SELECTED_FACES[*]} " in *" $1 "*) return 0 ;; *) return 1 ;; esac; }
 
+# A certificate declaration can narrow the global face selection. Legacy
+# postures have no per-row face metadata and keep the global selection.
+posture_feasible() {
+  if [ -n "$SPEC_FILE" ]; then
+    certificate_posture_feasible "$1"
+    return
+  fi
+  return 0
+}
+
+posture_has_face() {  # posture_has_face <posture> <face>
+  local name=$1 face=$2 declaration_faces
+  if [ -n "$SPEC_FILE" ]; then
+    declaration_faces=$(certificate_posture_faces "$name") || return 1
+    case " $declaration_faces " in
+      *" $face "*) has_face "$face"; return ;;
+      *) return 1 ;;
+    esac
+  fi
+  has_face "$face"
+}
+
 posture_known() {
+  if [ -n "$SPEC_FILE" ]; then
+    certificate_posture_known "$1"
+    return
+  fi
   local name
   for name in "${POSTURE_TABLE[@]}" "${OPTIONAL_POSTURES[@]}"; do
     [ "$name" = "$1" ] && return 0
@@ -521,6 +536,11 @@ posture_spec() {
   P_DESCRIBE=0 P_TEMPLATE=0
   P_ARGS=()
   P_ENV=()
+  P_LMCACHE=0
+  P_LMCACHE_SERVER=()
+  if [ -n "$SPEC_FILE" ]; then
+    certificate_posture_spec "$1" || return 1
+  else
   case "$1" in
     qwen3.8-27b-fp8_tp2_published)
       P_MODEL=$MODEL_MOUNT/qwen3.8-27b-fp8 P_KIND=chat P_EAGER=True P_KV=auto P_SPEC=mtp:3 P_SAMPLE='{"temperature":0.7,"top_p":0.80,"top_k":20,"presence_penalty":1.5}'
@@ -606,6 +626,7 @@ posture_spec() {
       ;;
     *) return 1 ;;
   esac
+  fi
   # The on/off knob (VLLM_TEST_XPU_ENGINE_ENV): extra engine environment
   # entries, appended to every posture's own environment in the order given.
   # Empty: the stock environment, byte for byte.
@@ -1264,27 +1285,23 @@ run_bench() {  # run_bench <dir> <model> <name> <trust-remote-code>
 
 # The preflight census; a refusal exits 3 before the device is touched.
 preflight() {
-  local name s n_gpu id weights mdir n_ref
+  local name s n_gpu id weights mdir
   [ -n "$IMAGE" ] || refuse VLLM_TEST_XPU_IMAGE_unset
   [ -n "$OUT" ] || refuse VLLM_TEST_XPU_OUT_unset
-  # The reference posture is a set: all three inputs, or none (D-27).
-  n_ref=0
-  [ -n "$REFERENCE_CONTAINER" ] && n_ref=$((n_ref + 1))
-  [ -n "$REFERENCE_MODEL" ] && n_ref=$((n_ref + 1))
-  [ -n "$RESTORE" ] && n_ref=$((n_ref + 1))
-  case "$n_ref" in
-    0) HAVE_REFERENCE=0 ;;
-    3) HAVE_REFERENCE=1 ;;
-    *) refuse "reference_contract_partial_$n_ref" ;;
-  esac
-  # The chain's default follows the posture: restore with a reference
-  # engine to restore, stop without one.
-  if [ -z "$CHAIN" ]; then
-    if [ "$HAVE_REFERENCE" = 1 ]; then CHAIN=restore; else CHAIN=stop; fi
+  if [ -n "$SPEC_FILE" ]; then
+    [ -f "$SPEC_FILE" ] || refuse spec_file_absent
+    declare -F certificate_posture_spec >/dev/null 2>&1 \
+      || refuse spec_file_no_spec
+    declare -F certificate_posture_known >/dev/null 2>&1 \
+      || refuse spec_file_no_known
+    [ -n "$POSTURES" ] || refuse spec_postures_required
+    declare -F certificate_posture_feasible >/dev/null 2>&1 \
+      || refuse spec_file_no_feasible
+    declare -F certificate_posture_faces >/dev/null 2>&1 \
+      || refuse spec_file_no_faces
   fi
-  case "$CHAIN" in restore | continue | stop) ;; *) refuse "CHAIN_$CHAIN" ;; esac
-  [ "$CHAIN" != restore ] || [ "$HAVE_REFERENCE" = 1 ] || refuse CHAIN_restore_needs_reference
-  [ "$CHAIN" != stop ] || [ "$HAVE_REFERENCE" = 0 ] || refuse CHAIN_stop_with_reference
+  # D-27: no host engine is incumbent between legs.
+  case "$CHAIN" in stop | continue) ;; *) refuse "CHAIN_$CHAIN" ;; esac
   for s in "$PORT" "$BOOT_TIMEOUT" "$POLL_INTERVAL" "$QUIESCE_TIMEOUT" "$MEM_FREE_MIB" "$SETTLE" "$SETTLE_KILL" "$GEN_TIMEOUT" "$BENCH_TIMEOUT" "$RUNS"; do
     is_uint "$s" || refuse "not_a_number_$s"
   done
@@ -1306,8 +1323,7 @@ preflight() {
   # (vllm/utils/argparse_utils.py, FlexibleArgumentParser.format_help): the
   # bare --help names the groups only, --help=<word> the arguments matching
   # it, and --help=all the full help, where every flag is a line of its own.
-  # The first flag missing names the refusal, before the reference engine
-  # is stopped.
+  # The first flag missing names the refusal, before the leg boots.
   docker run --rm --entrypoint vllm "$IMAGE" bench serve --help=all > "$OUT/preflight/bench_client_help.txt" 2>&1 || refuse bench_client_absent
   for flag in "${BENCH_FLAGS[@]}"; do
     grep -q -E "^ *${flag}( |\$|\[)" "$OUT/preflight/bench_client_help.txt" \
@@ -1330,29 +1346,30 @@ preflight() {
   if [ "$n_gpu" -eq 2 ]; then pass GPU_COUNT "n=2"; else refuse "gpu_count_$n_gpu"; fi
   docker ps --filter name=vllm-xpu- --format '{{.ID}} {{.Names}} {{.Status}}' > "$OUT/preflight/fork_containers_running.txt" 2>&1
   [ -s "$OUT/preflight/fork_containers_running.txt" ] && refuse fork_container_running
-  if [ "$HAVE_REFERENCE" = 1 ]; then
-    docker inspect "$REFERENCE_CONTAINER" --format '{{.Config.Image}} {{.State.Status}} {{.State.StartedAt}}' > "$OUT/preflight/reference.txt" 2>&1 || refuse reference_container_absent
-    grep -q ' running ' "$OUT/preflight/reference.txt" || refuse reference_not_running
-    id=$(served_id)
-    [ "$id" = "$REFERENCE_MODEL" ] || refuse "reference_identity_got_${id:-none}"
-    pass REFERENCE_IDENTITY
-  else
-    # No reference engine (D-27): nothing may hold the port. An engine
-    # that answers it is an unnamed incumbent whose identity cannot be
-    # proven; the leg is refused before the device is touched.
-    id=$(served_id)
-    [ -z "$id" ] || refuse "port_held_by_${id}"
-    printf 'none\n' > "$OUT/preflight/reference.txt"
-    pass NO_REFERENCE "port=free"
-  fi
+  # D-27: no host engine is incumbent between legs. An engine that
+  # answers the port is an unnamed incumbent; refuse before the device is
+  # touched. The close stops the fork engine unless CHAIN=continue.
+  id=$(served_id)
+  [ -z "$id" ] || refuse "port_held_by_${id}"
+  printf 'none\n' > "$OUT/preflight/incumbent.txt"
+  pass NO_REFERENCE "port=free"
   if [ -n "$POSTURES" ]; then
-    read -r -a SELECTED <<< "$POSTURES"
+    if [ -n "$SPEC_FILE" ] && [ "$POSTURES" = all ]; then
+      # The declaration manifest keeps infeasible rows visible; expansion
+      # executes only the generated feasible IDs.
+      SELECTED=("${certificate_posture_names[@]}")
+    else
+      read -r -a SELECTED <<< "$POSTURES"
+    fi
   else
     SELECTED=("${POSTURE_TABLE[@]}")
   fi
   [ "${#SELECTED[@]}" -gt 0 ] || refuse no_postures
   for name in "${SELECTED[@]}"; do
     posture_known "$name" || refuse "unknown_posture_$name"
+    if [ -n "$SPEC_FILE" ] && ! posture_feasible "$name"; then
+      refuse "infeasible_posture_$name"
+    fi
   done
   # The faces (D-35): a comma-separated subset of FACES_ALL in any order, a
   # name twice once; a name outside them refuses the leg. SELECTED_FACES holds
@@ -1438,7 +1455,7 @@ chat_template_form() {
 # prints its configuration once, at its first step, and a boot-time read
 # would compare a snapshot against a later event.
 census_posture() {
-  local name=$1 cid=$2 dir=$3 line
+  local name=$1 cid=$2 dir=$3 line metrics_code
   if ! docker logs "$cid" > "$dir/serve.log" 2>&1; then
     red "SERVE_LOG_$name" docker_logs_failed
   fi
@@ -1464,6 +1481,30 @@ census_posture() {
   C_WS=$(printf '%s' "$line" | grep -o -E 'disable_any_whitespace=(True|False)' | head -1 | cut -d= -f2)
   printf 'version=%s\nenforce_eager=%s\ncudagraph_mode=%s\nuse_breakable_cudagraph=%s\nkv_cache_dtype=%s\nspeculative=%s\nstructured_outputs_backend=%s\ndisable_any_whitespace=%s\n' \
     "${C_VERSION:-na}" "${C_EAGER:-na}" "${C_CUDAGRAPH:-na}" "${C_BREAKABLE:-na}" "${C_KVDTYPE:-na}" "${C_SPEC:-na}" "${C_SO:-na}" "${C_WS:-na}" > "$dir/config_census.txt"
+  if [ "${P_LMCACHE:-0}" = 1 ]; then
+    if [ -z "${P_KV_CONFIG:-}" ]; then
+      red "LMCACHE_CONFIG_$name" declaration_missing
+    else
+      printf '%s\n' "$P_KV_CONFIG" > "$dir/kv_transfer_config.json"
+      pass "LMCACHE_CONFIG_$name"
+    fi
+    metrics_code=$(curl -s -m 30 -o "$dir/metrics.txt" -w '%{http_code}' \
+      "$BASE_URL/metrics" 2> "$dir/metrics.err")
+    printf '%s\n' "$metrics_code" > "$dir/metrics_http_code.txt"
+    if [ "$metrics_code" = 200 ]; then
+      pass "LMCACHE_METRICS_$name"
+    else
+      red "LMCACHE_METRICS_$name" "http=${metrics_code:-curl_failed}"
+    fi
+    if docker exec "$cid" python3 -c \
+      'import importlib, sys; m=importlib.import_module(sys.argv[1]); c=getattr(m, sys.argv[2]); print(m.__name__ + "." + c.__name__)' \
+      "${P_CONNECTOR_MODULE:-}" "${P_CONNECTOR_CLASS:-}" \
+      > "$dir/connector_import.txt" 2> "$dir/connector_import.err"; then
+      pass "LMCACHE_CONNECTOR_IMPORT_$name"
+    else
+      red "LMCACHE_CONNECTOR_IMPORT_$name" import_failed
+    fi
+  fi
   if [ -n "$C_EAGER" ] && [ "$C_EAGER" = "$P_EAGER" ] && [ "$C_KVDTYPE" = "$P_KV" ] && [ "$C_SPEC" = "$P_SPEC" ] \
     && [ "$C_SO" = "$P_SO" ] && [ "$C_WS" = "$P_WS" ]; then
     pass "POSTURE_FLAGS_$name"
@@ -1482,11 +1523,50 @@ census_posture() {
 # posture.
 boot_engine() {  # boot_engine <name> <dir> <container> [<serve argument>...]
   local name=$1 dir=$2 container=$3 cid rc id running polls=0 max_polls boot_start
-  local cmd=() e
+  local cmd=() flags=() e wrapper
   mkdir -p "$dir"
-  cmd=(docker run --detach --name "$container" "${CONTAINER_FLAGS[@]}")
+  flags=("${CONTAINER_FLAGS[@]}")
+  if [ "${P_LMCACHE:-0}" = 1 ]; then
+    [ "${#P_LMCACHE_SERVER[@]}" -ge 2 ] \
+      || { red "BOOT_$name" lmcache_server_argv_missing; return 1; }
+    [ "$CHAIN" != continue ] \
+      || { red "BOOT_$name" lmcache_chain_continue_unsupported; return 1; }
+    wrapper=$dir/lmcache_server_wrapper.sh
+    {
+      printf '%s\n' '#!/bin/bash' 'set -u'
+      printf 'P_LMCACHE_SERVER=('
+      printf '%q ' "${P_LMCACHE_SERVER[@]}"
+      printf ')\n'
+      # shellcheck disable=SC2016
+      printf '%s\n' \
+        'server_pid=' \
+        'cleanup() {' \
+        '  trap - EXIT INT TERM' \
+        '  if [ -n "$server_pid" ]; then' \
+        '    kill "$server_pid" 2>/dev/null || true' \
+        '    wait "$server_pid" 2>/dev/null || true' \
+        '  fi' \
+        '}' \
+        'trap cleanup EXIT' \
+        "trap 'exit 130' INT" \
+        "trap 'exit 143' TERM" \
+        '"${P_LMCACHE_SERVER[@]}" &' \
+        'server_pid=$!' \
+        'vllm serve "$@"' \
+        'rc=$?' \
+        'exit "$rc"'
+    } > "$wrapper"
+    flags+=(--volume "$wrapper:/lmcache-server-wrapper.sh:ro")
+  fi
+  cmd=(docker run --detach --name "$container" "${flags[@]}")
   for e in "${P_ENV[@]}"; do cmd+=(--env "$e"); done
-  cmd+=(--publish "${PORT}:8000" "$IMAGE" "$P_MODEL" "${P_ARGS[@]}" "${@:4}")
+  cmd+=(--publish "${PORT}:8000")
+  if [ "${P_LMCACHE:-0}" = 1 ]; then
+    cmd+=(--entrypoint bash "$IMAGE" /lmcache-server-wrapper.sh \
+      "$P_MODEL" "${P_ARGS[@]}" "${@:4}")
+  else
+    cmd+=("$IMAGE" "$P_MODEL" "${P_ARGS[@]}" "${@:4}")
+  fi
   printf '%q ' "${cmd[@]}" > "$dir/docker_run.txt"
   printf '\n' >> "$dir/docker_run.txt"
   LAST_CONTAINER=
@@ -1584,6 +1664,10 @@ run_posture() {  # run_posture <name>
     printf 'image=%s\nmodel=%s\nendpoint=%s\n' "$IMAGE" "$P_MODEL" "$P_KIND"
     printf 'enforce_eager_expected=%s\nkv_cache_dtype_expected=%s\nspeculative_expected=%s\n' "$P_EAGER" "$P_KV" "$P_SPEC"
     printf 'structured_outputs_backend_expected=%s\ndisable_any_whitespace_expected=%s\n' "$P_SO" "$P_WS"
+    if [ "${P_LMCACHE:-0}" = 1 ]; then
+      printf 'lmcache=1\nlmcache_server_argv:\n'
+      printf '%s\n' "${P_LMCACHE_SERVER[@]}"
+    fi
     printf 'args:\n'
     printf '%s\n' "${P_ARGS[@]}"
     printf 'env:\n'
@@ -1594,10 +1678,10 @@ run_posture() {  # run_posture <name>
   # repeat rides the battery and reddens its gate on a difference; the
   # non-text repeat rides the lane as a record, never a gate; the repro
   # ladder rides behind the battery, its divergence counts data.
-  if has_face battery || has_face nontext || has_face census || has_face repro || has_face seat; then
+  if posture_has_face "$name" battery || posture_has_face "$name" nontext || posture_has_face "$name" census || posture_has_face "$name" repro || posture_has_face "$name" seat; then
     boot_engine "$a" "$adir" "vllm-xpu-$a" || return 1
   fi
-  if has_face battery; then
+  if posture_has_face "$name" battery; then
     stamp "$a battery start"
     run_battery "$adir/battery" "$P_MODEL" "$P_KIND" "$P_SAMPLE"
     run_battery_repeat "$adir/battery_repeat" "$adir/battery" "$P_MODEL" "$P_KIND" "$P_SAMPLE"
@@ -1611,7 +1695,7 @@ run_posture() {  # run_posture <name>
     fi
     stamp "$a battery done"
   fi
-  if has_face repro; then
+  if posture_has_face "$name" repro; then
     stamp "$a repro start"
     run_repro_ladder "$adir" "$P_MODEL" "$P_KIND" "$P_SAMPLE"
     if [ "$REPRO_N" -gt 0 ] && [ "$REPRO_N_OK" -eq "$REPRO_N" ]; then
@@ -1621,7 +1705,7 @@ run_posture() {  # run_posture <name>
     fi
     stamp "$a repro done"
   fi
-  if has_face seat; then
+  if posture_has_face "$name" seat; then
     stamp "$a seat start"
     run_seat_arms "$adir" "$P_MODEL" "$P_KIND" "$P_SAMPLE"
     if [ "${SEAT_SKIP:-0}" = 1 ]; then
@@ -1633,7 +1717,7 @@ run_posture() {  # run_posture <name>
     fi
     stamp "$a seat done"
   fi
-  if has_face nontext; then
+  if posture_has_face "$name" nontext; then
     run_nontext "$adir/nontext" "$P_MODEL" "$P_DESCRIBE" "$P_TEMPLATE"
     if [ "$NONTEXT_N_OK" -eq 2 ] && [ -z "$NONTEXT_VERDICT" ]; then
       pass "NONTEXT_$a" "n_ok=2 $NONTEXT_SHAPE"
@@ -1644,16 +1728,16 @@ run_posture() {  # run_posture <name>
     echo "NONTEXT_REPEAT_$a image_same=$(answer_same "$adir/nontext/SHA256CONTENT" "$adir/nontext_repeat/SHA256CONTENT" image_url_response.json) video_same=$(answer_same "$adir/nontext/SHA256CONTENT" "$adir/nontext_repeat/SHA256CONTENT" video_url_response.json)"
     stamp "$a non-text done"
   fi
-  if has_face census; then
+  if posture_has_face "$name" census; then
     census_posture "$a" "$CID" "$adir"
   fi
-  if has_face battery || has_face nontext || has_face census || has_face repro || has_face seat; then
+  if posture_has_face "$name" battery || posture_has_face "$name" nontext || posture_has_face "$name" census || posture_has_face "$name" repro || posture_has_face "$name" seat; then
     stop_engine "$a" "$CID" "$adir" 0
   fi
-  if has_face guided; then
+  if posture_has_face "$name" guided; then
     guided_boot "$name" "$cdir" || return 1
   fi
-  if has_face bench; then
+  if posture_has_face "$name" bench; then
     boot_engine "$b" "$bdir" "vllm-xpu-$b" || return 1
     stamp "$b bench start"
     run_bench "$bdir/bench" "$P_MODEL" "$name" "$P_TRC"
@@ -1671,13 +1755,11 @@ run_posture() {  # run_posture <name>
 }
 
 # The close of the leg: the fork containers go first, then the kernel
-# log's window, then the restore with its own identity and generation
-# proofs (the restore command answers from the port, so no fork engine
-# may hold it) -- with the reference posture; without it the close stops
-# here and leaves the device free. Runs once; the exit trap calls it
-# when the leg died.
+# log's window, then the chain decision. A successful stop leaves the device free;
+# a failed quiesce reports not_free; a continue leaves the last engine up. Runs once;
+# the exit trap calls it when the leg died.
 close_host() {
-  local name rc id reason after end start reboot window rings_reason
+  local name after end start reboot window rings_reason
   if [ "$RESTORED" = 1 ]; then return 0; fi
   RESTORED=1
   for name in $(docker ps -a --filter name=vllm-xpu- --format '{{.Names}}' 2>/dev/null); do
@@ -1731,31 +1813,14 @@ close_host() {
     stamp "chain continue"
     return 0
   fi
-  if quiesce close "$NEXT_SETTLE"; then pass QUIESCE_CLOSE; else red QUIESCE_CLOSE timeout; fi
-  if [ "$HAVE_REFERENCE" = 0 ]; then
+  if quiesce close "$NEXT_SETTLE"; then
+    pass QUIESCE_CLOSE
     pass CHAIN_STOPPED "device=free"
-    stamp "chain stop"
-    return 0
-  fi
-  stamp "restore start"
-  bash -c "$RESTORE" > "$OUT/close/restore.log" 2>&1
-  rc=$?
-  printf '%s\n' "$rc" > "$OUT/close/restore_rc.txt"
-  id=$(served_id)
-  if [ "$rc" -eq 0 ] && [ "$id" = "$REFERENCE_MODEL" ]; then
-    pass REFERENCE_RESTORED
   else
-    red REFERENCE_RESTORED "rc=$rc id=${id:-none}"
-    RESTORE_FAILED=1
+    red QUIESCE_CLOSE timeout
+    red CHAIN_STOPPED "device=not_free"
   fi
-  stamp "restore rc=$rc"
-  if [ "$RESTORE_FAILED" = 0 ]; then
-    if reason=$(generate "$OUT/close" "$REFERENCE_MODEL" completions); then
-      pass REFERENCE_GENERATION "n_ok=1"
-    else
-      red REFERENCE_GENERATION "$reason"
-    fi
-  fi
+  stamp "chain stop"
   stamp "close done"
   return 0
 }
@@ -1768,8 +1833,7 @@ on_exit() {
     close_host
   fi
   if [ "$rc" -eq 0 ] || [ "$rc" -eq 1 ]; then
-    if [ "$RESTORE_FAILED" = 1 ]; then rc=2
-    elif [ "$FAIL" -gt 0 ]; then rc=1
+    if [ "$FAIL" -gt 0 ]; then rc=1
     else rc=0; fi
   fi
   echo "RUNNER_SUMMARY ok=$OK fail=$FAIL"
@@ -1782,23 +1846,15 @@ trap 'exit 143' TERM
 main() {
   preflight
   local name
-  if [ "$HAVE_REFERENCE" = 1 ]; then
-    if docker stop -t 120 "$REFERENCE_CONTAINER" > "$OUT/reference_stop.log" 2>&1; then
-      pass REFERENCE_STOP
-    else
-      red REFERENCE_STOP "rc=$?"
-    fi
-    stamp "reference stopped"
-  fi
   for name in "${SELECTED[@]}"; do
     if is_skipped "$name"; then
-      if has_face battery || has_face nontext || has_face census || has_face repro || has_face seat; then
+      if posture_has_face "$name" battery || posture_has_face "$name" nontext || posture_has_face "$name" census || posture_has_face "$name" repro || posture_has_face "$name" seat; then
         red "OUTPUT_BATTERY_${name}-a" skipped_model_absent
       fi
-      if has_face guided; then
+      if posture_has_face "$name" guided; then
         red "GUIDED_${name}-c" skipped_model_absent
       fi
-      if has_face bench; then
+      if posture_has_face "$name" bench; then
         red "RATES_${name}-b" skipped_model_absent
       fi
       continue

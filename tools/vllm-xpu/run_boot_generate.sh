@@ -1,8 +1,8 @@
 #!/bin/bash
 # Build spike (P0.2): boot the image under test once per posture, prove the
 # identity and one real generation on each, measure the two-card allreduce,
-# and close with the chain decision: restore the reference engine, or leave
-# the last fork engine up for the next leg on the same image.
+# and close with the chain decision: stop the engine and leave the device
+# free, or leave the last fork engine up for the next leg on the same image.
 #
 # The postures are upstream's recipes at the base tag, served from the
 # host's checkpoints by path, with the tensor-parallel size set to the two
@@ -47,34 +47,24 @@
 # directory, never inside it):
 #   VLLM_TEST_XPU_IMAGE=vllm-xpu:v0.36.0rc1-<sha8> \
 #   VLLM_TEST_XPU_OUT=/root/vllm-xpu-legs/p0-build-spike \
-#   VLLM_TEST_XPU_REFERENCE_CONTAINER=<container> \
-#   VLLM_TEST_XPU_REFERENCE_MODEL=<served model id> \
-#   VLLM_TEST_XPU_RESTORE='<the host's clean restore command>' \
 #   setsid nohup bash tools/vllm-xpu/run_boot_generate.sh \
 #       > /root/vllm-xpu-legs/p0-build-spike.log 2>&1 < /dev/null &
 #
 # Inputs (VLLM_TEST_XPU_<THING>, naming.md rule 11; no stale defaults):
 #   IMAGE                required: the image under test.
 #   OUT                  required: the leg directory; absent or empty.
-#   REFERENCE_CONTAINER  required: the reference engine's container. It
-#                        owns the port between legs and is stopped before
-#                        the first boot.
-#   REFERENCE_MODEL      required: the model id the reference engine's
-#                        /v1/models names.
-#   RESTORE              required: the host's clean restore command, run
-#                        through bash -c at close unless CHAIN=continue.
 #   POSTURES             optional: a space-separated subset of the posture
 #                        table; default: every posture, in table order.
 #   PORT                 default 8000: the host port the fork engine
-#                        publishes; the reference engine uses the same.
+#                        publishes; it must be free before the first boot.
 #   MODEL_ROOT           default /models: the host directory of the
 #                        checkpoints, mounted read-only at /models in the
 #                        container; every posture serves /models/<name>.
-#   CHAIN                default restore: restore or continue. The allreduce
-#                        probe is the last measurement of a restore chain
-#                        only: a size that hangs can leave the cards needing
-#                        the restore's reset, which a continue chain, where
-#                        an engine stays up on them, does not run.
+#   CHAIN                default stop: stop or continue. The last boot of a
+#                        continue chain stays up. The allreduce probe runs on
+#                        a stop chain only: a size that hangs can leave the
+#                        cards needing a fresh boot; a continue chain keeps
+#                        its engine up and does not run it.
 #   BOOT_TIMEOUT         default 1800: seconds to wait for the identity of
 #                        one boot.
 #   POLL_INTERVAL        default 5: seconds between identity and quiesce
@@ -99,8 +89,8 @@
 # identity, the request and the response, the boot seconds, the config
 # census), the allreduce probe log, the quiesce log, and the close.
 #
-# Exit: 0 every check green; 1 a check red; 2 the reference engine was
-# not restored at close; 3 refused before the device was touched.
+# Exit: 0 every check green; 1 a check red; 3 refused before the device was
+# touched.
 
 set -uo pipefail
 
@@ -109,14 +99,11 @@ PROBE=$TOOLS_DIR/allreduce_probe.py
 
 IMAGE=${VLLM_TEST_XPU_IMAGE:-}
 OUT=${VLLM_TEST_XPU_OUT:-}
-REFERENCE_CONTAINER=${VLLM_TEST_XPU_REFERENCE_CONTAINER:-}
-REFERENCE_MODEL=${VLLM_TEST_XPU_REFERENCE_MODEL:-}
-RESTORE=${VLLM_TEST_XPU_RESTORE:-}
 POSTURES=${VLLM_TEST_XPU_POSTURES:-}
 PORT=${VLLM_TEST_XPU_PORT:-8000}
 MODEL_ROOT=${VLLM_TEST_XPU_MODEL_ROOT:-/models}
 MODEL_MOUNT=/models
-CHAIN=${VLLM_TEST_XPU_CHAIN:-restore}
+CHAIN=${VLLM_TEST_XPU_CHAIN:-stop}
 BOOT_TIMEOUT=${VLLM_TEST_XPU_BOOT_TIMEOUT:-1800}
 POLL_INTERVAL=${VLLM_TEST_XPU_POLL_INTERVAL:-5}
 QUIESCE_TIMEOUT=${VLLM_TEST_XPU_QUIESCE_TIMEOUT:-120}
@@ -171,7 +158,6 @@ OK=0
 FAIL=0
 PREFLIGHT_PASSED=0
 RESTORED=0
-RESTORE_FAILED=0
 ABORT=0
 KERNEL_BEFORE=na
 KERNEL_STAMP=na
@@ -344,10 +330,7 @@ preflight() {
   local name s n_gpu id weights
   [ -n "$IMAGE" ] || refuse VLLM_TEST_XPU_IMAGE_unset
   [ -n "$OUT" ] || refuse VLLM_TEST_XPU_OUT_unset
-  [ -n "$REFERENCE_CONTAINER" ] || refuse VLLM_TEST_XPU_REFERENCE_CONTAINER_unset
-  [ -n "$REFERENCE_MODEL" ] || refuse VLLM_TEST_XPU_REFERENCE_MODEL_unset
-  [ -n "$RESTORE" ] || refuse VLLM_TEST_XPU_RESTORE_unset
-  case "$CHAIN" in restore | continue) ;; *) refuse "CHAIN_$CHAIN" ;; esac
+  case "$CHAIN" in stop | continue) ;; *) refuse "CHAIN_$CHAIN" ;; esac
   for s in "$PORT" "$BOOT_TIMEOUT" "$POLL_INTERVAL" "$QUIESCE_TIMEOUT" "$MEM_FREE_MIB" "$SETTLE" "$SETTLE_KILL" "$GEN_TIMEOUT" "$PROBE_TIMEOUT" "$PROBE_ITERS"; do
     is_uint "$s" || refuse "not_a_number_$s"
   done
@@ -369,11 +352,13 @@ preflight() {
   if [ "$n_gpu" -eq 2 ]; then pass GPU_COUNT "n=2"; else refuse "gpu_count_$n_gpu"; fi
   docker ps --filter name=vllm-xpu- --format '{{.ID}} {{.Names}} {{.Status}}' > "$OUT/preflight/fork_containers_running.txt" 2>&1
   [ -s "$OUT/preflight/fork_containers_running.txt" ] && refuse fork_container_running
-  docker inspect "$REFERENCE_CONTAINER" --format '{{.Config.Image}} {{.State.Status}} {{.State.StartedAt}}' > "$OUT/preflight/reference.txt" 2>&1 || refuse reference_container_absent
-  grep -q ' running ' "$OUT/preflight/reference.txt" || refuse reference_not_running
+  # D-27: no host engine is incumbent between legs. An engine that
+  # answers the port is an unnamed incumbent; refuse before the device is
+  # touched. The close stops the fork engine unless CHAIN=continue.
   id=$(served_id)
-  [ "$id" = "$REFERENCE_MODEL" ] || refuse "reference_identity_got_${id:-none}"
-  pass REFERENCE_IDENTITY
+  [ -z "$id" ] || refuse "port_held_by_${id}"
+  printf 'none\n' > "$OUT/preflight/incumbent.txt"
+  pass NO_REFERENCE "port=free"
   if [ -n "$POSTURES" ]; then
     read -r -a SELECTED <<< "$POSTURES"
   else
@@ -547,7 +532,7 @@ run_posture() {
 
 # The two-card allreduce ladder inside the image under test, under a
 # bound: a size that never returns is the cliff verdict, never a wait.
-# The last measurement of a restore chain (see CHAIN).
+# The last measurement of a stop chain (see CHAIN).
 run_probe() {
   local dir=$OUT/allreduce-probe rc s n_ok=0 n_ge20=0 n_ge20_ok=0
   local cmd=()
@@ -596,11 +581,11 @@ run_probe() {
 }
 
 # The close of the leg: the fork containers go first, then the kernel
-# log's window, then the restore with its own identity and generation
-# proofs (the restore command answers from the port, so no fork engine
-# may hold it). Runs once; the exit trap calls it when the leg died.
+# log's window, then the chain decision. A successful stop leaves the device free;
+# a failed quiesce reports not_free; a continue leaves the last engine up. Runs once;
+# the exit trap calls it when the leg died.
 close_host() {
-  local name rc id reason after end start reboot window
+  local name after end start reboot window
   if [ "$RESTORED" = 1 ]; then return 0; fi
   RESTORED=1
   for name in $(docker ps -a --filter name=vllm-xpu- --format '{{.Names}}' 2>/dev/null); do
@@ -634,26 +619,14 @@ close_host() {
     stamp "chain continue"
     return 0
   fi
-  if quiesce close "$NEXT_SETTLE"; then pass QUIESCE_CLOSE; else red QUIESCE_CLOSE timeout; fi
-  stamp "restore start"
-  bash -c "$RESTORE" > "$OUT/close/restore.log" 2>&1
-  rc=$?
-  printf '%s\n' "$rc" > "$OUT/close/restore_rc.txt"
-  id=$(served_id)
-  if [ "$rc" -eq 0 ] && [ "$id" = "$REFERENCE_MODEL" ]; then
-    pass REFERENCE_RESTORED
+  if quiesce close "$NEXT_SETTLE"; then
+    pass QUIESCE_CLOSE
+    pass CHAIN_STOPPED "device=free"
   else
-    red REFERENCE_RESTORED "rc=$rc id=${id:-none}"
-    RESTORE_FAILED=1
+    red QUIESCE_CLOSE timeout
+    red CHAIN_STOPPED "device=not_free"
   fi
-  stamp "restore rc=$rc"
-  if [ "$RESTORE_FAILED" = 0 ]; then
-    if reason=$(generate "$OUT/close" "$REFERENCE_MODEL" completions); then
-      pass REFERENCE_GENERATION "n_ok=1"
-    else
-      red REFERENCE_GENERATION "$reason"
-    fi
-  fi
+  stamp "chain stop"
   stamp "close done"
   return 0
 }
@@ -666,8 +639,7 @@ on_exit() {
     close_host
   fi
   if [ "$rc" -eq 0 ] || [ "$rc" -eq 1 ]; then
-    if [ "$RESTORE_FAILED" = 1 ]; then rc=2
-    elif [ "$FAIL" -gt 0 ]; then rc=1
+    if [ "$FAIL" -gt 0 ]; then rc=1
     else rc=0; fi
   fi
   echo "RUNNER_SUMMARY ok=$OK fail=$FAIL"
@@ -680,12 +652,6 @@ trap 'exit 143' TERM
 main() {
   preflight
   local name
-  if docker stop -t 120 "$REFERENCE_CONTAINER" > "$OUT/reference_stop.log" 2>&1; then
-    pass REFERENCE_STOP
-  else
-    red REFERENCE_STOP "rc=$?"
-  fi
-  stamp "reference stopped"
   for name in "${SELECTED[@]}"; do
     if is_skipped "$name"; then
       red "GENERATE_$name" skipped_model_absent
@@ -694,7 +660,7 @@ main() {
     run_posture "$name"
     if [ "$ABORT" = 1 ]; then break; fi
   done
-  if [ "$ABORT" = 0 ] && [ "$CHAIN" = restore ]; then run_probe; fi
+  if [ "$ABORT" = 0 ] && [ "$CHAIN" = stop ]; then run_probe; fi
   close_host
 }
 

@@ -1,7 +1,7 @@
 #!/bin/bash
 # tools/vllm-xpu/run_p4_basis.sh -- the P4 benchmark basis: one fresh boot
 # of the stock image's qwen3.8-27b-fp8_tp2_target posture, the predecessor's
-# Run-7n client verbatim, the close with the device free.
+# Run-7n client verbatim, the close reporting the device state.
 #
 # The leg answers one question (D-35): does the stock image at the P4
 # target posture reproduce the predecessor's Run-7n decode basis -- the
@@ -402,8 +402,13 @@ close_host() {
   else
     echo "KERNEL_RINGS kept reason=$rings_reason"
   fi
-  if quiesce close "$SETTLE"; then pass QUIESCE_CLOSE; else red QUIESCE_CLOSE timeout; fi
-  pass CHAIN_STOPPED "device=free"
+  if quiesce close "$SETTLE"; then
+    pass QUIESCE_CLOSE
+    pass CHAIN_STOPPED "device=free"
+  else
+    red QUIESCE_CLOSE timeout
+    red CHAIN_STOPPED "device=not_free"
+  fi
   stamp "chain stop"
   return 0
 }

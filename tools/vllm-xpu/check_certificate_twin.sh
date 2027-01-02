@@ -28,18 +28,25 @@ BASE_LANES=(boot serve output_battery prefill_decode nontext guided resource_pro
 
 record() {  # record <model> <lane> [status]
   local model=$1 lane=$2 status=${3:-green}
-  local checkpoint_method=none requested=checkpoint resolved=online
-  case "$lane" in
-    *:fp8_checkpoint|*:fp8_checkpoint_fp8_kv)
+  local checkpoint_method=none requested=checkpoint resolved=null
+  local runtime_model=null runtime_kv='"auto"' posture=${lane#*:}
+  case "$posture" in
+    fp8_checkpoint|fp8_checkpoint_fp8_kv)
       checkpoint_method=fp8
-      resolved=fp8
+      resolved='"fp8"'
+      runtime_model='"fp8"'
       ;;
-    *:fp8_online) requested=fp8_per_tensor ;;
-    *:mxfp8_online|*:mxfp8_online_mxfp8_kv) requested=mxfp8 ;;
-    *:mxfp4_online|*:mxfp4_online_mxfp4_kv) requested=mxfp4 ;;
+    fp8_online) requested=fp8_per_tensor; resolved='"fp8_per_tensor"'; runtime_model='"fp8_per_tensor"' ;;
+    mxfp8_online|mxfp8_online_mxfp8_kv) requested=mxfp8; resolved='"mxfp8"'; runtime_model='"mxfp8"' ;;
+    mxfp4_online|mxfp4_online_mxfp4_kv) requested=mxfp4; resolved='"mxfp4"'; runtime_model='"mxfp4"' ;;
   esac
-  printf '{"model":"%s","lane":"%s","status":"%s","evidence":"evidence.log","image":"sha256:test","checkpoint":"/models/test","checkpoint_quant_method":"%s","dispatch":{"requested":"%s","resolved":"%s","evidence":"evidence.log"},"argv":["--tensor-parallel-size","2"],"boot":"green","oracle":"oracle","canary":"canary","kv_transfer_config":{"kv_connector":"LMCacheMPConnector"},"connector":"LMCacheMPConnector","connector_resolution":{"module":"lmcache.integration.vllm.lmcache_mp_connector","class":"LMCacheMPConnector","supports_hma":true,"hma_enabled":true,"evidence":"evidence.log"},"store":1,"lookup":1,"hit":1,"warm_equals_cold":true,"identity":"model","generation":"ok","repeat":"same","greedy_reference":"same","prefill8k":"ok","prefill32k":"ok","solo":"ok","aggregate":"ok","image_generation":"ok","video_generation":"ok","textonly_control":"ok","json_schema":"ok","regex":"ok","choice_list":"ok","compact_whitespace":"ok","kernel_events":"ok","gpu_memory":"ok","draft_tokens":3,"acceptance":"ok","greedy_byte_identical":true}\n' \
-    "$model" "$lane" "$status" "$checkpoint_method" "$requested" "$resolved" >>"$ALL"
+  case "$posture" in
+    fp8_kv|fp8_checkpoint_fp8_kv) runtime_kv='"fp8"' ;;
+    mxfp8_kv|mxfp8_online_mxfp8_kv) runtime_kv='"mxfp8"' ;;
+    mxfp4_kv|mxfp4_online_mxfp4_kv) runtime_kv='"mxfp4"' ;;
+  esac
+  printf '{"model":"%s","lane":"%s","status":"%s","evidence":"evidence.log","image":"sha256:test","checkpoint":"/models/test","checkpoint_quant_method":"%s","dispatch":{"requested":"%s","resolved":%s,"evidence":"evidence.log"},"runtime_quantization":{"model_quantization":%s,"kv_cache_dtype":%s,"evidence":"evidence.log"},"argv":["--tensor-parallel-size","2"],"boot":"green","oracle":"oracle","canary":"canary","kv_transfer_config":{"kv_connector":"LMCacheMPConnector"},"connector":"LMCacheMPConnector","connector_resolution":{"module":"lmcache.integration.vllm.lmcache_mp_connector","class":"LMCacheMPConnector","supports_hma":true,"hma_enabled":true,"evidence":"evidence.log"},"store":1,"lookup":1,"hit":1,"warm_equals_cold":true,"identity":"model","generation":"ok","repeat":"same","greedy_reference":"same","prefill8k":"ok","prefill32k":"ok","solo":"ok","aggregate":"ok","image_generation":"ok","video_generation":"ok","textonly_control":"ok","json_schema":"ok","regex":"ok","choice_list":"ok","compact_whitespace":"ok","kernel_events":"ok","gpu_memory":"ok","draft_tokens":3,"acceptance":"ok","greedy_byte_identical":true}\n' \
+    "$model" "$lane" "$status" "$checkpoint_method" "$requested" "$resolved" "$runtime_model" "$runtime_kv" >>"$ALL"
 }
 
 make_all() {
@@ -47,8 +54,15 @@ make_all() {
   local model posture lane
   for model in "${MODELS[@]}"; do
     for posture in "${POSTURES[@]}"; do
-      record "$model" "posture:$posture"
-      record "$model" "lmcache:$posture"
+      # The four Gemma FP8-checkpoint lanes are not applicable upstream, so
+      # no evidence record can exist for them; the fixture stays at 79.
+      case "$model:$posture" in
+        gemma-4-31b:fp8_checkpoint|gemma-4-31b:fp8_checkpoint_fp8_kv) ;;
+        *)
+          record "$model" "posture:$posture"
+          record "$model" "lmcache:$posture"
+          ;;
+      esac
     done
     for lane in "${BASE_LANES[@]}"; do record "$model" "$lane"; done
     if [ "$model" != gemma-4-31b ]; then record "$model" mtp; fi
@@ -100,11 +114,15 @@ run --matrix
 expect POS_MATRIX 0 \
   "POSTURE qwen3.8-27b-fp8 fp8_checkpoint" \
   "LMCACHE gemma-4-31b mxfp4_online_mxfp4_kv" \
+  "POSTURE gemma-4-31b fp8_checkpoint not_applicable no_fp8_checkpoint_upstream" \
+  "LMCACHE gemma-4-31b fp8_checkpoint_fp8_kv not_applicable no_fp8_checkpoint_upstream" \
   "MTP gemma-4-31b not_applicable" "!CERT_CUT_ALLOWED"
 
 run --evidence "$ALL" --image sha256:test
 expect POS_GREEN 0 \
-  "CERT_LANES=83 CERT_GREEN=83" "CERT_CUT_ALLOWED" "!CERT_HOLD"
+  "CERT_LANES=79 CERT_GREEN=79" "CERT_NOT_APPLICABLE=4" \
+  "LANE gemma-4-31b posture:fp8_checkpoint not_applicable reason=no_fp8_checkpoint_upstream" \
+  "CERT_CUT_ALLOWED" "!CERT_HOLD"
 FIRST=$OUT
 run --evidence "$ALL" --image sha256:test
 if [ "$RC" -eq 0 ] && [ "$FIRST" = "$OUT" ]; then
@@ -116,7 +134,9 @@ else
 fi
 
 COMPOSITION="$WORK/composition.jsonl"
-sed "/\"model\":\"qwen3.8-27b-fp8\",\"lane\":\"posture:mxfp4_online\"/s/\"checkpoint_quant_method\":\"none\"/\"checkpoint_quant_method\":\"modelopt_fp4\"/;s/\"dispatch\":{\"requested\":\"mxfp4\",\"resolved\":\"online\",\"evidence\":\"evidence.log\"}/\"dispatch\":{\"requested\":\"mxfp4\",\"resolved\":\"online\",\"evidence\":\"evidence.log\",\"composition\":{\"online_overlay\":\"mxfp4\",\"evidence\":\"evidence.log\"}}/" \
+sed -e "/\"model\":\"qwen3.8-27b-fp8\",\"lane\":\"posture:mxfp4_online\"/s/\"checkpoint_quant_method\":\"none\"/\"checkpoint_quant_method\":\"modelopt_fp4\"/" \
+    -e "/\"model\":\"qwen3.8-27b-fp8\",\"lane\":\"posture:mxfp4_online\"/s/\"dispatch\":{\"requested\":\"mxfp4\",\"resolved\":\"mxfp4\",\"evidence\":\"evidence.log\"}/\"dispatch\":{\"requested\":\"mxfp4\",\"resolved\":\"modelopt_fp4\",\"evidence\":\"evidence.log\",\"composition\":{\"online_overlay\":\"mxfp4\",\"evidence\":\"evidence.log\"}}/" \
+    -e "/\"model\":\"qwen3.8-27b-fp8\",\"lane\":\"posture:mxfp4_online\"/s/\"model_quantization\":\"mxfp4\"/\"model_quantization\":\"modelopt_fp4\"/" \
   "$ALL" >"$COMPOSITION"
 run --evidence "$COMPOSITION" --image sha256:test
 expect POS_COMPOSITION 0 "CERT_CUT_ALLOWED" "!CERT_HOLD"
@@ -160,6 +180,29 @@ record qwen3.8-27b-fp8 posture:not_a_lane >>"$UNKNOWN"
 tail -n 1 "$ALL" >>"$UNKNOWN"
 run --evidence "$UNKNOWN" --image sha256:test
 expect NEG_UNKNOWN 1 "unknown model/lane" "CERT_HOLD"
+make_all
+
+# A record for a not-applicable lane is refused with the honest message, for
+# both the posture row and its LMCache seat.  record() writes to ALL; the
+# tail line carries the extra record into each fixture.
+NA_POSTURE="$WORK/na-posture.jsonl"
+cp "$ALL" "$NA_POSTURE"
+record gemma-4-31b posture:fp8_checkpoint
+tail -n 1 "$ALL" >>"$NA_POSTURE"
+run --evidence "$NA_POSTURE" --image sha256:test
+expect NEG_NA_POSTURE 1 \
+  "not-applicable lane (no_fp8_checkpoint_upstream) accepts no evidence record" \
+  "CERT_HOLD" "!CERT_CUT_ALLOWED"
+make_all
+
+NA_LMCACHE="$WORK/na-lmcache.jsonl"
+cp "$ALL" "$NA_LMCACHE"
+record gemma-4-31b lmcache:fp8_checkpoint_fp8_kv
+tail -n 1 "$ALL" >>"$NA_LMCACHE"
+run --evidence "$NA_LMCACHE" --image sha256:test
+expect NEG_NA_LMCACHE 1 \
+  "not-applicable lane (no_fp8_checkpoint_upstream) accepts no evidence record" \
+  "CERT_HOLD" "!CERT_CUT_ALLOWED"
 make_all
 
 MALFORMED="$WORK/malformed.jsonl"
@@ -212,6 +255,34 @@ sed "/\"model\":\"qwen3.8-27b-fp8\",\"lane\":\"posture:fp8_checkpoint\"/s/\"requ
 run --evidence "$BAD_DISPATCH_TYPE" --image sha256:test
 expect NEG_DISPATCH_TYPE 1 \
   "dispatch.requested must be a non-empty string" "CERT_HOLD" "!Traceback"
+
+BAD_KV_RESOLVED="$WORK/bad-kv-resolved.jsonl"
+sed "/\"model\":\"qwen3.8-27b-fp8\",\"lane\":\"posture:fp8_kv\"/s/\"resolved\":null/\"resolved\":\"none\"/" \
+  "$ALL" >"$BAD_KV_RESOLVED"
+run --evidence "$BAD_KV_RESOLVED" --image sha256:test
+expect NEG_KV_RESOLVED 1 \
+  "dispatch.resolved must be null for fp8_kv" "CERT_HOLD" "!CERT_CUT_ALLOWED"
+
+NO_RUNTIME="$WORK/no-runtime.jsonl"
+sed "/\"model\":\"qwen3.8-27b-fp8\",\"lane\":\"posture:fp8_kv\"/s/,\"runtime_quantization\":{[^}]*}//" \
+  "$ALL" >"$NO_RUNTIME"
+run --evidence "$NO_RUNTIME" --image sha256:test
+expect NEG_RUNTIME_MISSING 1 \
+  "green record lacks runtime_quantization" "runtime_quantization must be an object" "CERT_HOLD"
+
+BAD_RUNTIME="$WORK/bad-runtime.jsonl"
+sed "/\"model\":\"qwen3.8-27b-fp8\",\"lane\":\"posture:fp8_checkpoint\"/s/\"model_quantization\":\"fp8\"/\"model_quantization\":null/" \
+  "$ALL" >"$BAD_RUNTIME"
+run --evidence "$BAD_RUNTIME" --image sha256:test
+expect NEG_RUNTIME_NULL 1 \
+  "runtime_quantization.model_quantization must be 'fp8'" "CERT_HOLD" "!CERT_CUT_ALLOWED"
+
+BAD_KV="$WORK/bad-kv.jsonl"
+sed "/\"model\":\"qwen3.8-27b-fp8\",\"lane\":\"posture:fp8_online\"/s/\"kv_cache_dtype\":\"auto\"/\"kv_cache_dtype\":null/" \
+  "$ALL" >"$BAD_KV"
+run --evidence "$BAD_KV" --image sha256:test
+expect NEG_RUNTIME_KV 1 \
+  "runtime_quantization.kv_cache_dtype must be 'auto'" "CERT_HOLD" "!CERT_CUT_ALLOWED"
 
 NO_CONNECTOR_PROOF="$WORK/no-connector-proof.jsonl"
 sed "/\"model\":\"qwen3.8-27b-fp8\",\"lane\":\"lmcache:fp8_checkpoint\"/s/\"connector_resolution\":{[^}]*}/\"connector_resolution\":{}/" \
@@ -303,6 +374,27 @@ else
     ok=$((ok + 1))
   else
     echo "DEFECT_NO_CONNECTOR: FAIL -- defective copy did not expose a false cut"
+    show_out
+    bad=$((bad + 1))
+  fi
+fi
+
+DEFECT_NO_RUNTIME="$WORK/defect-no-runtime.py"
+sed 's/        validate_runtime_quantization(root, lane, record, errors)/        pass/' \
+  "$SCRIPT" >"$DEFECT_NO_RUNTIME"
+if grep -qF 'validate_runtime_quantization(root, lane, record, errors)' "$DEFECT_NO_RUNTIME"; then
+  echo "DEFECT_NO_RUNTIME: FAIL -- defect copy was not emitted"
+  bad=$((bad + 1))
+else
+  ORIGINAL=$SCRIPT
+  SCRIPT=$DEFECT_NO_RUNTIME
+  run --evidence "$BAD_RUNTIME" --image sha256:test
+  SCRIPT=$ORIGINAL
+  if [ "$RC" -eq 0 ] && grep -qF 'CERT_CUT_ALLOWED' <<<"$OUT"; then
+    echo "DEFECT_NO_RUNTIME: _OK (the twin caught a false cut)"
+    ok=$((ok + 1))
+  else
+    echo "DEFECT_NO_RUNTIME: FAIL -- defective copy did not expose a false cut"
     show_out
     bad=$((bad + 1))
   fi

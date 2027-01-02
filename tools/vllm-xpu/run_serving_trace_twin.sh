@@ -9,8 +9,8 @@
 # summarizer -- run by this machine's interpreter over the trace the runner
 # names, so the summaries in the leg directory are the real summarizer's
 # readings of the stub workers' traces), the HTTP client (which answers as
-# the reference engine and as each fork engine, in the OpenAI protocol's
-# forms and on the profiler's two routes), the device monitor, and the
+# each fork engine, in the OpenAI protocol's forms and on the profiler's
+# two routes), the device monitor, and the
 # kernel log. The stubs are built at run time from the fragments below,
 # live on PATH ahead of the real tools, and keep their state in the scratch
 # directory. The host's jq sits behind a shim on that PATH: the runtime of
@@ -48,10 +48,9 @@
 #   STUBS_ON_PATH     each stub resolves inside the scratch directory
 #   STUBS_PARSE       each emitted stub parses on its own
 #   POS_GREEN          both postures boot, answer the generation, run every
-#                      session, are censused and stop; the reference engine
-#                      is restored: the exact bytes
+#                      session, are censused and stop; the device is free: the exact bytes
 #   POS_GREEN_DETERMINISTIC a second POS_GREEN run prints the same bytes
-#   POS_GREEN_STATE    the close leaves no fork container, the reference up
+#   POS_GREEN_STATE    the close leaves no fork container and the device free
 #   POS_GREEN_MOUNT    every engine's container line mounts the model root
 #                      and the leg's trace directory, and names the profiler
 #   POS_GREEN_ARGS     every posture's record carries its serve arguments,
@@ -70,8 +69,6 @@
 #   NEG_PREFILL_STEPS_0 a prefill step budget of zero
 #   NEG_GPU_COUNT      one card
 #   NEG_FORK_RUNNING   a fork container is already running
-#   NEG_REFERENCE_DOWN the reference engine is not running
-#   NEG_REFERENCE_ID   the reference names another model
 #   NEG_POSTURE        an unknown posture name
 #   NEG_SUMMARIZER_ABSENT the summarizer is not beside the runner
 #   NEG_MODEL_ABSENT   a checkpoint without config.json
@@ -109,7 +106,6 @@
 #   NEG_SPEC_DRIFT     the posture without the draft head reports a
 #                      speculative config
 #   NEG_ENGINE_STOP_FAIL the stop of the posture's container fails
-#   NEG_REF_STOP_FAIL  the reference engine does not stop
 #   NEG_QUIESCE_STUCK  a card never frees its memory
 #   NEG_MEM_UNREADABLE the monitor's memory read fails (never read as zero)
 #   NEG_KERNEL_DELTA   a GPU fault in the kernel log during the leg
@@ -124,9 +120,6 @@
 #   NEG_KERNEL_CLOSE_UNREADABLE the close's read of the kernel log fails
 #   POS_KERNEL_REBOOT_CLEAN a reboot into a clean ring: a green window with
 #                      reboot=1 on its line
-#   NEG_RESTORE_FAIL   the restore command fails
-#   NEG_RESTORE_ID     the restore returns 0 but the identity is absent
-#   NEG_REF_GEN_EMPTY  the restored reference answers an empty generation
 #   CHAIN_CONTINUE     the chain leaves the posture's boot up
 #   DEFECT_NO_PROFILER_FLAG a copy of the runner whose boot names no
 #                      profiler: every route 404 over the stubs, the
@@ -196,8 +189,8 @@ resolve() {  # a container id or name to its posture name, or itself
   n=$(cat "$ST/idmap.$1" 2>/dev/null) || true
   echo "${n:-$1}"
 }
-busy() {  # an engine holds the device: the reference or a fork container
-  [ -e "$ST/reference_up" ] || ls "$ST"/container.* >/dev/null 2>&1
+busy() {  # a fork container, the probe, or an unnamed port holder
+  ls "$ST"/container.* >/dev/null 2>&1 || [ -e "$ST/probe_running" ] || [ -e "$ST/port_held_id" ]
 }
 mounted() {  # a path is under a mount's container side (the second field of host:container[:mode])
   local m target
@@ -353,11 +346,6 @@ case "$cmd" in
       case "$a" in -f | --format) continue ;; esac
       if [ "${a#*\{}" != "$a" ]; then fmt=$a; else target=$a; fi
     done
-    if [ "$target" = "$(cat "$ST/reference_name")" ]; then
-      if [ -e "$ST/reference_up" ]; then echo "reference-image running 2026-01-01T00:00:00Z"
-      else echo "reference-image exited 2026-01-01T00:00:00Z"; fi
-      exit 0
-    fi
     target=$(resolve "$target")
     if [ -e "$ST/container.$target" ]; then echo true; else echo false; fi
     ;;
@@ -387,14 +375,12 @@ case "$cmd" in
     # The runner stops by container id; the knob names the posture.
     target=$(resolve "${@: -1}")
     if [ -e "$ST/stop_fail" ] && grep -q "^$target$" "$ST/stop_fail"; then exit 1; fi
-    if [ "$target" = "$(cat "$ST/reference_name")" ]; then rm -f "$ST/reference_up"; exit 0; fi
     target=${target#vllm-xpu-}
     rm -f "$ST/container.$target"
     ;;
   rm)
     for target in "$@"; do
       [ "$target" = -f ] && continue
-      if [ "$target" = "$(cat "$ST/reference_name")" ]; then continue; fi
       target=$(resolve "$target")
       target=${target#vllm-xpu-}
       rm -f "$ST/container.$target" "$ST/exited.$target"
@@ -444,7 +430,7 @@ current=$(cat "$ST/last_container" 2>/dev/null) || current=''
 up=0
 ls "$ST"/container.* >/dev/null 2>&1 && up=1
 if [ "$up" = 1 ]; then model=$(cat "$ST/served_model")
-elif [ -e "$ST/reference_up" ]; then model=$(cat "$ST/reference_model")
+elif [ -e "$ST/port_held_id" ]; then model=$(cat "$ST/port_held_id")
 else model=''; fi
 case "$body" in @*) body=$(cat "${body#@}" 2>/dev/null) ;; esac
 code=200
@@ -463,7 +449,7 @@ case "$url" in
     # read the usage fields back
     max=$(jq -r '.max_tokens // 0' <<<"$body" 2>/dev/null)
     if [ -z "$model" ]; then fail=1
-    elif knob gen_fail || { [ "$up" = 0 ] && [ -e "$ST/gen_fail_reference" ]; }; then
+    elif knob gen_fail; then
       body='{"choices":[{"message":{"content":"","reasoning_content":""}}],"usage":{"completion_tokens":0}}'
     else body=$(printf '{"choices":[{"message":{"content":"2, 3, 5 done.","reasoning_content":""}}],"usage":{"prompt_tokens":20,"completion_tokens":%s}}' "$max"); fi
     ;;
@@ -473,7 +459,7 @@ case "$url" in
     max=$(jq -r '.max_tokens // 0' <<<"$body" 2>/dev/null)
     words=$(jq -r '.prompt // ""' <<<"$body" 2>/dev/null | wc -w)
     if [ -z "$model" ]; then fail=1
-    elif knob gen_fail || { [ "$up" = 0 ] && [ -e "$ST/gen_fail_reference" ]; }; then
+    elif knob gen_fail; then
       body='{"choices":[{"text":""}],"usage":{"completion_tokens":0}}'
     else body=$(printf '{"choices":[{"text":" Helsinki."}],"usage":{"prompt_tokens":%s,"completion_tokens":%s}}' "$words" "$max"); fi
     ;;
@@ -545,7 +531,7 @@ EOF
 set -uo pipefail
 ST=${STUB_STATE:?}
 used=100
-if [ -e "$ST/reference_up" ] || ls "$ST"/container.* >/dev/null 2>&1 || [ -e "$ST/mem_stuck" ]; then used=32000; fi
+if ls "$ST"/container.* >/dev/null 2>&1 || [ -e "$ST/port_held_id" ] || [ -e "$ST/mem_stuck" ]; then used=32000; fi
 case "${1:-}" in
   --query-gpu=*)
     echo "index, name, memory.used (MiB), memory.total (MiB)"
@@ -569,15 +555,6 @@ EOF
 ST=${STUB_STATE:?}
 [ -e "$ST/dmesg_unreadable" ] && exit 1
 cat "$ST/dmesg_lines" 2>/dev/null
-exit 0
-EOF
-  cat >"$BIN/restore" <<'EOF'
-#!/bin/bash
-# the host's clean restore command, as the twin writes it
-ST=${STUB_STATE:?}
-[ -e "$ST/restore_fail" ] && exit 1
-[ -e "$ST/restore_no_identity" ] && exit 0
-touch "$ST/reference_up"
 exit 0
 EOF
   # the stub worker's trace writer: the Chrome JSON the tensorboard handler
@@ -641,7 +618,9 @@ export MSYS2_ARG_CONV_EXCL='*'
 args=()
 for a in "$@"; do
   case "$a" in
-    /*) if [ -e "$a" ]; then a=$(cygpath -m "$a") || exit 70; fi ;;
+    /*) if [ -e "$a" ] && command -v cygpath >/dev/null 2>&1; then
+          a=$(cygpath -m "$a") || exit 70
+        fi ;;
   esac
   args+=("$a")
 done
@@ -670,13 +649,10 @@ canned_log() {  # canned_log <boot name> <model> <enforce_eager> <cudagraph_mode
   printf "INFO 01-01 00:00:00 [vllm.v1.engine.core] Initializing a V1 LLM engine (v0.36.0rc1) with config: model='%s', speculative_config=%s, tokenizer='%s', skip_tokenizer_init=False, tokenizer_mode=auto, revision=None, tokenizer_revision=None, trust_remote_code=False, dtype=torch.bfloat16, max_seq_len=32768, download_dir=None, load_format=auto, tensor_parallel_size=2, pipeline_parallel_size=1, data_parallel_size=1, decode_context_parallel_size=1, dcp_comm_backend=na, disable_custom_all_reduce=False, quantization=None, quantization_config=None, enforce_eager=%s, aux_output_config=None, kv_cache_dtype=%s, device_config=xpu, structured_outputs_config=StructuredOutputsConfig(backend='auto', disable_any_whitespace=False, disable_additional_properties=False, reasoning_parser='', reasoning_parser_plugin='', enable_in_reasoning=False), observability_config=None, seed=0, served_model_name=None, enable_prefix_caching=True, enable_chunked_prefill=True, pooler_config=None, compilation_config={'custom_ops': [], 'cudagraph_mode': <CUDAGraphMode.%s: '%s'>, 'use_breakable_cudagraph': None}, kernel_config=None\n" "$2" "$spec" "$2" "$3" "$5" "$4" "$4" >"$ST/canned/$1.log"
 }
 
-mk_state() {  # a fresh state: the reference engine up, the canned log of every boot in place, every knob cleared
-  POSTURES='' CHAIN=restore TRACE_TIMEOUT=1 PROMPT_LENS=8192 EXTRA_ENV=()
+mk_state() {  # a fresh state: no engine, the canned log of every boot in place, every knob cleared
+  POSTURES='' CHAIN=stop TRACE_TIMEOUT=1 PROMPT_LENS=8192 EXTRA_ENV=()
   rm -rf "$ST"
   mkdir -p "$ST"
-  touch "$ST/reference_up"
-  echo reference-stub >"$ST/reference_name"
-  echo "$1" >"$ST/reference_model"
   echo '[    1.000000] stub kernel: the buffer at the preflight' >"$ST/dmesg_lines"
   canned_log "$Q38T-boot" /models/qwen3.8-27b-fp8 False PIECEWISE fp8 mtp
   canned_log "$Q38N-boot" /models/qwen3.8-27b-fp8 False PIECEWISE fp8 none
@@ -695,9 +671,6 @@ run() {  # run [name of a fresh leg directory]: the runner's output in $OUT, its
   [ "${LEG_FILE:-}" = 1 ] && { mkdir -p "$LEG"; touch "$LEG/stale.txt"; }
   local env=(env PATH="$BIN:$PATH"
     VLLM_TEST_XPU_OUT="$LEG"
-    VLLM_TEST_XPU_REFERENCE_CONTAINER=reference-stub
-    VLLM_TEST_XPU_REFERENCE_MODEL=reference-model
-    VLLM_TEST_XPU_RESTORE="bash $BIN/restore"
     VLLM_TEST_XPU_MODEL_ROOT="$MODELS"
     VLLM_TEST_XPU_POLL_INTERVAL=1
     VLLM_TEST_XPU_BOOT_TIMEOUT=1
@@ -708,9 +681,15 @@ run() {  # run [name of a fresh leg directory]: the runner's output in $OUT, its
     VLLM_TEST_XPU_TRACE_TIMEOUT="$TRACE_TIMEOUT"
     VLLM_TEST_XPU_PROMPT_LENS="$PROMPT_LENS"
     VLLM_TEST_XPU_POSTURES="${POSTURES:-}"
-    VLLM_TEST_XPU_CHAIN="${CHAIN:-restore}")
+    VLLM_TEST_XPU_CHAIN="${CHAIN:-stop}")
   [ "${NO_IMAGE:-}" = 1 ] || env+=(VLLM_TEST_XPU_IMAGE=twin-image:stub)
   env+=("${EXTRA_ENV[@]}" "$SCRIPT")
+  # a copy written by redirection is executable on the MSYS substrate (a new
+  # NTFS file maps to 755) and not on Linux (umask 022 -> 644: env: ...
+  # Permission denied, exit 126); the twin sets the bit on its own copy here,
+  # as the head does for its stubs -- the repo runner is 755 already, so this
+  # never touches it
+  [ -x "$SCRIPT" ] || chmod +x "$SCRIPT"
   OUT=$("${env[@]}" 2>&1)
   RC=$?
 }
@@ -773,7 +752,7 @@ if [ "$stub_ok" = 1 ]; then echo "STUBS_ON_PATH: _OK"; ok=$((ok + 1)); else bad=
 # that fails every call (the first twin run: every docker call answered
 # "docker_unreachable"). Each stub is parsed on its own before the first arm.
 parse_ok=1
-for f in "$BIN"/docker "$BIN"/curl "$BIN"/jq "$BIN"/xpu-smi "$BIN"/dmesg "$BIN"/restore; do
+for f in "$BIN"/docker "$BIN"/curl "$BIN"/jq "$BIN"/xpu-smi "$BIN"/dmesg; do
   bash -n "$f" 2>/dev/null || { echo "STUBS_PARSE: FAIL -- $f does not parse"; parse_ok=0; }
 done
 "$PYTHON" -m py_compile "$BIN/trace_gen.py" 2>/dev/null || { echo "STUBS_PARSE: FAIL -- trace_gen.py does not compile"; parse_ok=0; }
@@ -789,11 +768,10 @@ REPO_RUNNER=$SCRIPT
 # the timings, the container ids, and the logs are in the leg directory.
 GREEN_EXPECTED=$(cat <<EOF
 GPU_COUNT_OK n=2
-REFERENCE_IDENTITY_OK
+NO_REFERENCE_OK port=free
 MODEL_qwen3.8-27b-fp8_OK
 PROMPTS_OK lens=8192,32768 n=4
 PREFLIGHT_OK
-REFERENCE_STOP_OK
 QUIESCE_${Q38T}-boot_OK
 BOOT_${Q38T}-boot_OK
 GENERATION_${Q38T}-boot_OK
@@ -900,9 +878,8 @@ PROFILER_COLLECTOR_${Q38N}-boot_OK pti_error=0 device_traces=0 of 10 activities=
 STOP_${Q38N}-boot_OK
 KERNEL_EVENTS_OK window=0 before=0 after=0 start=1000000 end=1000000 reboot=0
 QUIESCE_CLOSE_OK
-REFERENCE_RESTORED_OK
-REFERENCE_GENERATION_OK n_ok=1
-RUNNER_SUMMARY ok=110 fail=0
+CHAIN_STOPPED_OK device=free
+RUNNER_SUMMARY ok=108 fail=0
 EOF
 )
 
@@ -938,11 +915,11 @@ var_census() {  # var_census <runner>: the uppercase names it assigns but never 
 }
 
 echo "== POS_GREEN: the whole runner, clean"
-mk_state reference-model
+mk_state
 PROMPT_LENS="8192 32768"  # both prompt lengths: mk_state resets the one
 run green
 expect_exact POS_GREEN 0 "$GREEN_EXPECTED"
-expect POS_GREEN_STATE 0 '@reference_up' "@!container.$Q38T-boot" "@!container.$Q38N-boot"
+expect POS_GREEN_STATE 0 "@!container.$Q38T-boot" "@!container.$Q38N-boot"
 # every engine's container line mounts the model root read-only at /models,
 # the path the engine serves from (the second host launch's defect), and the
 # leg's trace directory at the path the profiler is told to write to
@@ -1075,7 +1052,7 @@ else
 fi
 
 echo "== POS_GREEN_DETERMINISTIC: a second green run prints the same bytes"
-mk_state reference-model
+mk_state
 PROMPT_LENS="8192 32768"
 run green_again
 expect_exact POS_GREEN_DETERMINISTIC 0 "$GREEN_EXPECTED"
@@ -1087,7 +1064,7 @@ busy_values() {  # busy_values <leg directory>
 }
 
 echo "== NEG_IMAGE_UNSET: a required input missing"
-mk_state reference-model
+mk_state
 NO_IMAGE=1
 POSTURES=$Q38T
 run image_unset
@@ -1095,67 +1072,56 @@ NO_IMAGE=''
 expect NEG_IMAGE_UNSET 3 'PREFLIGHT: FAIL VLLM_TEST_XPU_IMAGE_unset' 'RUNNER_SUMMARY ok=0 fail=1' '!PREFLIGHT_OK'
 
 echo "== NEG_OUT_NOT_EMPTY: the leg directory holds a file"
-mk_state reference-model
+mk_state
 LEG_FILE=1
 run out_not_empty
 LEG_FILE=''
 expect NEG_OUT_NOT_EMPTY 3 'PREFLIGHT: FAIL OUT_not_empty' 'RUNNER_SUMMARY ok=0 fail=1'
 
 echo "== NEG_IMAGE_MISSING: the image is absent"
-mk_state reference-model
+mk_state
 touch "$ST/image_missing"
 run image_missing
 expect NEG_IMAGE_MISSING 3 'PREFLIGHT: FAIL image_absent' 'RUNNER_SUMMARY ok=0 fail=1'
 
 echo "== NEG_POLL_ZERO: a poll interval of zero"
-mk_state reference-model
+mk_state
 EXTRA_ENV=(VLLM_TEST_XPU_POLL_INTERVAL=0)
 run poll_zero
 expect NEG_POLL_ZERO 3 'PREFLIGHT: FAIL POLL_INTERVAL_0' 'RUNNER_SUMMARY ok=0 fail=1'
 
 echo "== NEG_DECODE_BATCH_0: a decode batch of zero"
-mk_state reference-model
+mk_state
 EXTRA_ENV=(VLLM_TEST_XPU_DECODE_BATCH=0)
 run decode_batch_zero
 expect NEG_DECODE_BATCH_0 3 'PREFLIGHT: FAIL DECODE_BATCH_0' 'RUNNER_SUMMARY ok=0 fail=1'
 
 echo "== NEG_PROFILE_STEPS_0: a decode step budget of zero"
-mk_state reference-model
+mk_state
 EXTRA_ENV=(VLLM_TEST_XPU_PROFILE_STEPS=0)
 run profile_steps_zero
 expect NEG_PROFILE_STEPS_0 3 'PREFLIGHT: FAIL PROFILE_STEPS_0' 'RUNNER_SUMMARY ok=0 fail=1'
 
 echo "== NEG_PREFILL_STEPS_0: a prefill step budget of zero"
-mk_state reference-model
+mk_state
 EXTRA_ENV=(VLLM_TEST_XPU_PREFILL_STEPS=0)
 run prefill_steps_zero
 expect NEG_PREFILL_STEPS_0 3 'PREFLIGHT: FAIL PREFILL_STEPS_0' 'RUNNER_SUMMARY ok=0 fail=1'
 
 echo "== NEG_GPU_COUNT: one card"
-mk_state reference-model
+mk_state
 touch "$ST/gpu_count_1"
 run gpu_count
 expect NEG_GPU_COUNT 3 'PREFLIGHT: FAIL gpu_count_1' 'RUNNER_SUMMARY ok=0 fail=1'
 
 echo "== NEG_FORK_RUNNING: a fork container is already running"
-mk_state reference-model
+mk_state
 touch "$ST/container.stale-boot"
 run fork_running
 expect NEG_FORK_RUNNING 3 'PREFLIGHT: FAIL fork_container_running' 'RUNNER_SUMMARY ok=1 fail=1'
 
-echo "== NEG_REFERENCE_DOWN: the reference engine is not running"
-mk_state reference-model
-rm -f "$ST/reference_up"
-run reference_down
-expect NEG_REFERENCE_DOWN 3 'PREFLIGHT: FAIL reference_not_running' 'RUNNER_SUMMARY ok=1 fail=1'
-
-echo "== NEG_REFERENCE_ID: the reference names another model"
-mk_state other-model
-run reference_id
-expect NEG_REFERENCE_ID 3 'PREFLIGHT: FAIL reference_identity_got_other-model' 'RUNNER_SUMMARY ok=1 fail=1'
-
 echo "== NEG_POSTURE: an unknown posture name"
-mk_state reference-model
+mk_state
 POSTURES="$Q38T bogus"
 run posture
 expect NEG_POSTURE 3 'PREFLIGHT: FAIL unknown_posture_bogus' 'RUNNER_SUMMARY ok=2 fail=1'
@@ -1163,7 +1129,7 @@ expect NEG_POSTURE 3 'PREFLIGHT: FAIL unknown_posture_bogus' 'RUNNER_SUMMARY ok=
 echo "== NEG_SUMMARIZER_ABSENT: the summarizer is not beside the runner"
 mkdir -p "$WORK/alone"
 cp "$REPO_RUNNER" "$WORK/alone/"
-mk_state reference-model
+mk_state
 POSTURES=$Q38T
 SCRIPT="$WORK/alone/$(basename "$REPO_RUNNER")"
 run summarizer_absent
@@ -1171,185 +1137,185 @@ SCRIPT=$REPO_RUNNER
 expect NEG_SUMMARIZER_ABSENT 3 'PREFLIGHT: FAIL summarizer_absent' 'RUNNER_SUMMARY ok=3 fail=1' 'MODEL_qwen3.8-27b-fp8_OK'
 
 echo "== NEG_MODEL_ABSENT: a checkpoint without config.json"
-mk_state reference-model
+mk_state
 rm -f "$MODELS/qwen3.8-27b-fp8/config.json"
 run model_absent
 expect NEG_MODEL_ABSENT 3 'MODEL_qwen3.8-27b-fp8: FAIL config_absent' 'PREFLIGHT: FAIL prompts_need_the_checkpoint' 'RUNNER_SUMMARY ok=2 fail=2'
 mk_models
 
 echo "== NEG_PROMPT_FAILED: the prompt builder fails"
-mk_state reference-model
+mk_state
 touch "$ST/prompt_fail"
 run prompt_failed
 expect NEG_PROMPT_FAILED 3 'PREFLIGHT: FAIL prompt_8192_s1_failed' 'RUNNER_SUMMARY ok=3 fail=1'
 
 echo "== NEG_PROMPT_EMPTY: the prompt builder writes nothing"
-mk_state reference-model
+mk_state
 touch "$ST/prompt_empty"
 run prompt_empty
 expect NEG_PROMPT_EMPTY 3 'PREFLIGHT: FAIL prompt_8192_s1_empty' 'RUNNER_SUMMARY ok=3 fail=1'
 
 echo "== NEG_TOOLCHAIN: the toolchain listing fails"
-mk_state reference-model
+mk_state
 touch "$ST/toolchain_fail"
 POSTURES=$Q38T
 run toolchain
-expect NEG_TOOLCHAIN 1 'TOOLCHAIN: FAIL' 'RUNNER_SUMMARY ok=50 fail=1' 'PREFLIGHT_OK' 'REFERENCE_RESTORED_OK'
+expect NEG_TOOLCHAIN 1 'TOOLCHAIN: FAIL' 'RUNNER_SUMMARY ok=48 fail=1' 'PREFLIGHT_OK'
 
 echo "== NEG_DOCKER_RUN: the container runtime refuses the boot"
-mk_state reference-model
+mk_state
 echo "$Q38T-boot" >"$ST/run_fail"
 POSTURES=$Q38T
 run docker_run
-expect NEG_DOCKER_RUN 1 "BOOT_${Q38T}-boot: FAIL docker_run_rc=125" 'RUNNER_SUMMARY ok=11 fail=1' "QUIESCE_${Q38T}-boot_OK" \
-  "!GENERATION_${Q38T}-boot" 'REFERENCE_RESTORED_OK'
+expect NEG_DOCKER_RUN 1 "BOOT_${Q38T}-boot: FAIL docker_run_rc=125" 'RUNNER_SUMMARY ok=9 fail=1' "QUIESCE_${Q38T}-boot_OK" \
+  "!GENERATION_${Q38T}-boot"
 
 echo "== NEG_BOOT_TIMEOUT: the identity never answers"
-mk_state reference-model
+mk_state
 echo "$Q38T-boot" >"$ST/boot_fail"  # the client's knobs name the engine they bind
 POSTURES=$Q38T
 run boot_timeout
-expect NEG_BOOT_TIMEOUT 1 "BOOT_${Q38T}-boot: FAIL timeout" 'RUNNER_SUMMARY ok=11 fail=1' "QUIESCE_${Q38T}-boot_OK" \
-  'REFERENCE_RESTORED_OK'
+expect NEG_BOOT_TIMEOUT 1 "BOOT_${Q38T}-boot: FAIL timeout" 'RUNNER_SUMMARY ok=9 fail=1' "QUIESCE_${Q38T}-boot_OK" \
+
 
 echo "== NEG_BOOT_EXITED: the boot's container exits on its own"
-mk_state reference-model
+mk_state
 echo "$Q38T-boot" >"$ST/exit_early"
 POSTURES=$Q38T
 run boot_exited
-expect NEG_BOOT_EXITED 1 "BOOT_${Q38T}-boot: FAIL container_exited" 'RUNNER_SUMMARY ok=11 fail=1' "QUIESCE_${Q38T}-boot_OK" \
-  'REFERENCE_RESTORED_OK'
+expect NEG_BOOT_EXITED 1 "BOOT_${Q38T}-boot: FAIL container_exited" 'RUNNER_SUMMARY ok=9 fail=1' "QUIESCE_${Q38T}-boot_OK" \
+
 
 echo "== NEG_GEN_FAIL: every answer of the boot is empty"
-mk_state reference-model
+mk_state
 echo "$Q38T-boot" >"$ST/gen_fail"
 POSTURES=$Q38T
 run gen_fail
 expect NEG_GEN_FAIL 1 "GENERATION_${Q38T}-boot: FAIL empty_text tokens=0" 'REQUESTS_dec1_ref: FAIL n_ok=0 n=1 in= out=' \
   'PROMPT_TOKENS_prefill8192_ref: FAIL got=0 expected=8192' 'PROMPT_TOKENS_prefill8192: FAIL got=0 expected=8192' \
-  'RUNNER_SUMMARY ok=40 fail=10' 'TRACES_dec1_OK ok files=2' 'SUMMARY_dec1_OK files=2'
+  'RUNNER_SUMMARY ok=38 fail=10' 'TRACES_dec1_OK ok files=2' 'SUMMARY_dec1_OK files=2'
 
 echo "== NEG_START_FAIL: the profiler start is refused"
 # the workers were never armed: no trace, no summary; the stop is answered
 # (the tag ignores it), the requests run on, and the trace directory line
 # never appears: the worker builds its profiler on the first start call
 # (vllm/v1/worker/gpu_worker.py at the tag), so the profiler census is red
-mk_state reference-model
+mk_state
 echo "$Q38T-boot" >"$ST/start_fail"
 POSTURES=$Q38T
 run start_fail
 expect NEG_START_FAIL 1 'START_PROFILE_dec1: FAIL code=500' 'TRACES_dec1: FAIL timeout files=0' 'SUMMARY_dec1: FAIL files=0 of 0' \
   'STOP_PROFILE_dec1_OK' 'REQUESTS_dec1_OK n_ok=1 n=1 in=20 out=600' '!TRACE_STEPS_dec1' '!STACKS_dec1' \
-  "PROFILER_FLAGS_${Q38T}-boot: FAIL router=1 enabled=0" 'RUNNER_SUMMARY ok=29 fail=13'
+  "PROFILER_FLAGS_${Q38T}-boot: FAIL router=1 enabled=0" 'RUNNER_SUMMARY ok=27 fail=13'
 
 echo "== NEG_TRACE_NONE: the start answers and no worker writes a trace"
-mk_state reference-model
+mk_state
 touch "$ST/trace_none"
 POSTURES=$Q38T
 run trace_none
 expect NEG_TRACE_NONE 1 'START_PROFILE_dec1_OK' 'TRACES_dec1: FAIL timeout files=0' 'SUMMARY_dec1: FAIL files=0 of 0' \
-  'STOP_PROFILE_dec1_OK' 'RUNNER_SUMMARY ok=34 fail=8'
+  'STOP_PROFILE_dec1_OK' 'RUNNER_SUMMARY ok=32 fail=8'
 
 echo "== NEG_TRACE_ONE: one worker writes its trace"
-mk_state reference-model
+mk_state
 touch "$ST/trace_one"
 POSTURES=$Q38T
 run trace_one
 expect NEG_TRACE_ONE 1 'TRACES_dec1: FAIL timeout files=1' 'SUMMARY_dec1_OK files=1' 'TRACE_STEPS_dec1_OK steps=40' \
-  'STACKS_dec1_OK python_function=0' 'RUNNER_SUMMARY ok=46 fail=4'
+  'STACKS_dec1_OK python_function=0' 'RUNNER_SUMMARY ok=44 fail=4'
 
 echo "== NEG_STOP_FAIL: the profiler stop is refused"
-mk_state reference-model
+mk_state
 echo "$Q38T-boot" >"$ST/profile_stop_fail"
 POSTURES=$Q38T
 run profile_stop_fail
 expect NEG_STOP_FAIL 1 'STOP_PROFILE_dec1: FAIL code=500' 'STOP_PROFILE_prefill8192: FAIL code=500' 'TRACES_dec1_OK ok files=2' \
-  'RUNNER_SUMMARY ok=46 fail=4'
+  'RUNNER_SUMMARY ok=44 fail=4'
 
 echo "== NEG_SUMMARY_FAIL: the summarizer fails in the image"
-mk_state reference-model
+mk_state
 touch "$ST/summary_fail"
 POSTURES=$Q38T
 run summary_fail
 expect NEG_SUMMARY_FAIL 1 'SUMMARY_dec1: FAIL files=0 of 2 dec1_dp0_pp0_tp0_pcp0_dcp0_ep0_rank0.pt.trace.json.gz:rc=1 dec1_dp0_pp0_tp1_pcp0_dcp0_ep0_rank1.pt.trace.json.gz:rc=1' \
-  '!TRACE_STEPS_dec1' '!STACKS_dec1' 'TRACES_dec1_OK ok files=2' 'RUNNER_SUMMARY ok=38 fail=4'
+  '!TRACE_STEPS_dec1' '!STACKS_dec1' 'TRACES_dec1_OK ok files=2' 'RUNNER_SUMMARY ok=36 fail=4'
 
 echo "== NEG_TRACE_BAD: a worker's trace file is not a trace"
-mk_state reference-model
+mk_state
 touch "$ST/trace_bad"
 POSTURES=$Q38T
 run trace_bad
 expect NEG_TRACE_BAD 1 'SUMMARY_dec1: FAIL files=0 of 2 dec1_dp0_pp0_tp0_pcp0_dcp0_ep0_rank0.pt.trace.json.gz:rc=2' \
-  '!TRACE_STEPS_dec1' 'TRACES_dec1_OK ok files=2' 'RUNNER_SUMMARY ok=38 fail=4'
+  '!TRACE_STEPS_dec1' 'TRACES_dec1_OK ok files=2' 'RUNNER_SUMMARY ok=36 fail=4'
 
 echo "== NEG_TRACE_DRIFT: the traces hold one step short of the budget"
 # the decode gate reds on every decode session; the prefill gate asks at
 # least one step and stays green
-mk_state reference-model
+mk_state
 touch "$ST/trace_drift"
 POSTURES=$Q38T
 run trace_drift
 expect NEG_TRACE_DRIFT 1 'TRACE_STEPS_dec1: FAIL steps=39,39 expected=40' 'TRACE_STEPS_dec8: FAIL steps=39,39 expected=40' \
   'TRACE_STEPS_dec1s: FAIL steps=39,39 expected=40' 'TRACE_STEPS_prefill8192_OK steps=3,3' 'STACKS_dec1s_OK python_function=78,78' \
-  'RUNNER_SUMMARY ok=47 fail=3'
+  'RUNNER_SUMMARY ok=45 fail=3'
 
 echo "== NEG_STACKS_OFF: the stacked session's traces hold no python frame"
-mk_state reference-model
+mk_state
 touch "$ST/stacks_off"
 POSTURES=$Q38T
 run stacks_off
 expect NEG_STACKS_OFF 1 'STACKS_dec1s: FAIL python_function=0,0 expected=stacked' 'TRACE_STEPS_dec1s_OK steps=40,40' \
-  'STACKS_dec1_OK python_function=0,0' 'RUNNER_SUMMARY ok=49 fail=1'
+  'STACKS_dec1_OK python_function=0,0' 'RUNNER_SUMMARY ok=47 fail=1'
 
 echo "== NEG_PREFILL_ZERO: the prefill traces hold no step"
-mk_state reference-model
+mk_state
 touch "$ST/prefill_zero"
 POSTURES=$Q38T
 run prefill_zero
 expect NEG_PREFILL_ZERO 1 'SUMMARY_prefill8192: FAIL files=0 of 2 prefill8192_dp0_pp0_tp0_pcp0_dcp0_ep0_rank0.pt.trace.json.gz:rc=1' \
-  '!TRACE_STEPS_prefill8192' 'TRACES_prefill8192_OK ok files=2' 'TRACE_STEPS_dec1_OK steps=40,40' 'RUNNER_SUMMARY ok=47 fail=1'
+  '!TRACE_STEPS_prefill8192' 'TRACES_prefill8192_OK ok files=2' 'TRACE_STEPS_dec1_OK steps=40,40' 'RUNNER_SUMMARY ok=45 fail=1'
 
 echo "== NEG_NO_ENABLED_LINE: the serve log lacks the trace directory line"
-mk_state reference-model
+mk_state
 touch "$ST/no_enabled_line"
 POSTURES=$Q38T
 run no_enabled_line
 expect NEG_NO_ENABLED_LINE 1 "PROFILER_FLAGS_${Q38T}-boot: FAIL router=1 enabled=0" 'TRACES_dec1_OK ok files=2' \
-  'RUNNER_SUMMARY ok=49 fail=1'
+  'RUNNER_SUMMARY ok=47 fail=1'
 
 echo "== POS_ROUTER_PYTHON: the Python route warning alone"
-mk_state reference-model
+mk_state
 printf 'python\n' >"$ST/router_form"
 POSTURES=$Q38T
 run router_python
 expect POS_ROUTER_PYTHON 0 "PROFILER_FLAGS_${Q38T}-boot_OK router=1 enabled=1" \
-  'RUNNER_SUMMARY ok=50 fail=0' "@router.$Q38T-boot" "@!router_rs.$Q38T-boot"
+  'RUNNER_SUMMARY ok=48 fail=0' "@router.$Q38T-boot" "@!router_rs.$Q38T-boot"
 
 echo "== POS_ROUTER_RUST: the forced Rust frontend warning alone"
-mk_state reference-model
+mk_state
 POSTURES=$Q38T
 run router_rust
 expect POS_ROUTER_RUST 0 "PROFILER_FLAGS_${Q38T}-boot_OK router=1 enabled=1" \
-  'RUNNER_SUMMARY ok=50 fail=0' "@router_rs.$Q38T-boot" "@!router.$Q38T-boot"
+  'RUNNER_SUMMARY ok=48 fail=0' "@router_rs.$Q38T-boot" "@!router.$Q38T-boot"
 
 echo "== POS_ROUTER_BOTH: both frontend warnings"
-mk_state reference-model
+mk_state
 printf 'both\n' >"$ST/router_form"
 POSTURES=$Q38T
 run router_both
 expect POS_ROUTER_BOTH 0 "PROFILER_FLAGS_${Q38T}-boot_OK router=2 enabled=1" \
-  'RUNNER_SUMMARY ok=50 fail=0' "@router.$Q38T-boot" "@router_rs.$Q38T-boot"
+  'RUNNER_SUMMARY ok=48 fail=0' "@router.$Q38T-boot" "@router_rs.$Q38T-boot"
 
 echo "== NEG_ROUTER_NONE: neither frontend warning"
-mk_state reference-model
+mk_state
 printf 'none\n' >"$ST/router_form"
 POSTURES=$Q38T
 run router_none
 expect NEG_ROUTER_NONE 1 "PROFILER_FLAGS_${Q38T}-boot: FAIL router=0 enabled=1" \
-  'RUNNER_SUMMARY ok=49 fail=1' "@!router.$Q38T-boot" "@!router_rs.$Q38T-boot"
+  'RUNNER_SUMMARY ok=47 fail=1' "@!router.$Q38T-boot" "@!router_rs.$Q38T-boot"
 
 echo "== NEG_SERVE_LOG: the serve log cannot be read (both censuses blind)"
-mk_state reference-model
+mk_state
 echo "$Q38T-boot" >"$ST/logs_fail"
 POSTURES=$Q38T
 run serve_log
@@ -1357,10 +1323,10 @@ expect NEG_SERVE_LOG 1 "SERVE_LOG_${Q38T}-boot: FAIL docker_logs_failed" \
   "POSTURE_FLAGS_${Q38T}-boot: FAIL enforce_eager=na expected=False kv_cache_dtype=na expected=fp8 speculative=none expected=mtp:3 structured_outputs=na expected=auto disable_any_whitespace=na expected=False" \
   "PROFILER_FLAGS_${Q38T}-boot: FAIL router=0 enabled=0" \
   "ENGINE_CONFIG_${Q38T}-boot version=na enforce_eager=na cudagraph_mode=na use_breakable_cudagraph=na kv_cache_dtype=na speculative=none" \
-  'RUNNER_SUMMARY ok=47 fail=4'
+  'RUNNER_SUMMARY ok=45 fail=4'
 
 echo "== NEG_ACTIVITIES_BAD: a profiler activity the platform does not take"
-mk_state reference-model
+mk_state
 EXTRA_ENV=(VLLM_TEST_XPU_PROFILER_ACTIVITIES='CPU CUDA')
 POSTURES=$Q38T
 run activities_bad
@@ -1371,7 +1337,7 @@ echo "== NEG_PTI_LINES: the serve log holds the device collector's own error lin
 # The P2.2 leg-1 shape, the image's PTI Level-Zero collector under the tag's
 # default XPU activities: the serve log carries the collector's lines while
 # the sessions read green over the stubs; the collector census is the red.
-mk_state reference-model
+mk_state
 POSTURES=$Q38T
 printf '%s\n' \
   'USDT:2026-01-01 00:00:00 953:953 SyncActivityProfilerHandler.cpp:39] profiler_start' \
@@ -1379,18 +1345,18 @@ printf '%s\n' \
   'PTI:[00:01][-error-]952:952 ze_collector.h:3401 Failed to synchronize completion event 0xa067d6a8 for graph 0x9db6d190, result: 1. Timeout 250000000 ns' >"$ST/collector.$Q38T-boot"
 run pti_lines
 expect NEG_PTI_LINES 1 "PROFILER_COLLECTOR_${Q38T}-boot: FAIL pti_error=1 device_traces=0 of 8 activities=CPU" \
-  "PROFILER_FLAGS_${Q38T}-boot_OK router=1 enabled=1" '!PROFILER_COLLECTOR_'"$Q38T"'-boot_OK' 'RUNNER_SUMMARY ok=49 fail=1'
+  "PROFILER_FLAGS_${Q38T}-boot_OK router=1 enabled=1" '!PROFILER_COLLECTOR_'"$Q38T"'-boot_OK' 'RUNNER_SUMMARY ok=47 fail=1'
 
 echo "== NEG_DEVICE_IN_CPU: a CPU-only posture whose traces hold device events"
 # A knob makes the stub workers record kernels although the posture asked
 # for CPU alone: the posture did not take, and the collector census reds
 # while every session reads green.
-mk_state reference-model
+mk_state
 touch "$ST/device_anyway"
 POSTURES=$Q38T
 run device_in_cpu
 expect NEG_DEVICE_IN_CPU 1 "PROFILER_COLLECTOR_${Q38T}-boot: FAIL pti_error=0 device_traces=8 of 8 activities=CPU" \
-  '!PROFILER_COLLECTOR_'"$Q38T"'-boot_OK' 'RUNNER_SUMMARY ok=49 fail=1'
+  '!PROFILER_COLLECTOR_'"$Q38T"'-boot_OK' 'RUNNER_SUMMARY ok=47 fail=1'
 
 echo "== NEG_ENGINE_EXITED: the engine's container is gone under a profiled session"
 # The P2.2 leg-1 shape: the start answers, the engine dies under the profiled
@@ -1400,7 +1366,7 @@ echo "== NEG_ENGINE_EXITED: the engine's container is gone under a profiled sess
 # session's own requests at once, before its exit at the trace read (the leg's
 # profiled generation never returned; every call after the exit is the same
 # 000 in both). The expectations are this stub's run, read from its bytes.
-mk_state reference-model
+mk_state
 printf '%s\n' dec1 >"$ST/engine_exits"
 POSTURES=$Q38T
 run engine_exited
@@ -1410,7 +1376,7 @@ expect NEG_ENGINE_EXITED 1 'START_PROFILE_dec1_OK' 'TRACES_dec1: FAIL engine-exi
   'TRACES_prefill8192: FAIL engine-exited files=0' 'REQUESTS_dec8_ref: FAIL n_ok=0 n=8' \
   'START_PROFILE_dec8: FAIL code=000' 'STOP_PROFILE_dec8: FAIL code=000' 'START_PROFILE_prefill8192: FAIL code=000' \
   "PROFILER_FLAGS_${Q38T}-boot_OK router=1 enabled=1" "PROFILER_COLLECTOR_${Q38T}-boot_OK pti_error=0 device_traces=0 of 0 activities=CPU" \
-  'RUNNER_SUMMARY ok=20 fail=22' 'REFERENCE_RESTORED_OK'
+  'RUNNER_SUMMARY ok=18 fail=22'
 
 echo "== POS_XPU_ACTIVITIES: the XPU activities posture records device events and the posture as asked"
 # The tag's default XPU activities, asked for by name: the posture's record
@@ -1418,7 +1384,7 @@ echo "== POS_XPU_ACTIVITIES: the XPU activities posture records device events an
 # the stub's two kernels per step (their union 650 us), and the collector
 # census reads eight device-bearing traces of eight -- the four-session
 # battery mk_state hands an arm that sets no prompt lengths.
-mk_state reference-model
+mk_state
 EXTRA_ENV=(VLLM_TEST_XPU_PROFILER_ACTIVITIES='CPU XPU')
 POSTURES=$Q38T
 run xpu_activities
@@ -1430,108 +1396,98 @@ grep -qxF 'profiler_activities=CPU XPU' "$LEG/$Q38T/posture.txt" 2>/dev/null || 
 grep -qF '"torch_profiler_activities":["CPU","XPU"]' "$LEG/$Q38T/posture.txt" 2>/dev/null || { echo "POS_XPU_ACTIVITIES: FAIL -- the profiler configuration names no XPU activity"; xpu_ok=0; }
 grep -qx 'device_traces=8 of 8' "$LEG/$Q38T/boot/profiler_census.txt" 2>/dev/null || { echo "POS_XPU_ACTIVITIES: FAIL -- the collector census reads no eight device-bearing traces"; xpu_ok=0; }
 if [ "$xpu_ok" = 1 ]; then
-  expect POS_XPU_ACTIVITIES 0 "PROFILER_COLLECTOR_${Q38T}-boot_OK pti_error=0 device_traces=8 of 8 activities=CPU XPU" 'RUNNER_SUMMARY ok=50 fail=0'
+  expect POS_XPU_ACTIVITIES 0 "PROFILER_COLLECTOR_${Q38T}-boot_OK pti_error=0 device_traces=8 of 8 activities=CPU XPU" 'RUNNER_SUMMARY ok=48 fail=0'
 else
   bad=$((bad + 1))
 fi
 
 echo "== NEG_FLAG_DRIFT: a graph posture reports enforce_eager=True"
-mk_state reference-model
+mk_state
 canned_log "$Q38T-boot" /models/qwen3.8-27b-fp8 True PIECEWISE fp8 mtp
 POSTURES=$Q38T
 run flag_drift
 expect NEG_FLAG_DRIFT 1 \
   "POSTURE_FLAGS_${Q38T}-boot: FAIL enforce_eager=True expected=False kv_cache_dtype=fp8 expected=fp8 speculative=mtp:3 expected=mtp:3 structured_outputs=auto expected=auto disable_any_whitespace=False expected=False" \
   "ENGINE_CONFIG_${Q38T}-boot version=v0.36.0rc1 enforce_eager=True cudagraph_mode=${PIECEWISE} use_breakable_cudagraph=None kv_cache_dtype=fp8 speculative=mtp:3" \
-  'RUNNER_SUMMARY ok=49 fail=1'
+  'RUNNER_SUMMARY ok=47 fail=1'
 
 echo "== NEG_SPEC_DRIFT: a posture without the draft head reports a speculative config"
-mk_state reference-model
+mk_state
 canned_log "$Q38N-boot" /models/qwen3.8-27b-fp8 False PIECEWISE fp8 mtp
 POSTURES=$Q38N
 run spec_drift
 expect NEG_SPEC_DRIFT 1 \
   "POSTURE_FLAGS_${Q38N}-boot: FAIL enforce_eager=False expected=False kv_cache_dtype=fp8 expected=fp8 speculative=mtp:3 expected=none structured_outputs=auto expected=auto disable_any_whitespace=False expected=False" \
   "ENGINE_CONFIG_${Q38N}-boot version=v0.36.0rc1 enforce_eager=False cudagraph_mode=${PIECEWISE} use_breakable_cudagraph=None kv_cache_dtype=fp8 speculative=mtp:3" \
-  'RUNNER_SUMMARY ok=49 fail=1'
+  'RUNNER_SUMMARY ok=47 fail=1'
 
 echo "== NEG_ENGINE_STOP_FAIL: the stop of the posture's container fails"
-mk_state reference-model
+mk_state
 echo "$Q38T-boot" >"$ST/stop_fail"
 POSTURES=$Q38T
 run engine_stop_fail
-expect NEG_ENGINE_STOP_FAIL 1 "STOP_${Q38T}-boot: FAIL rc=1" 'RUNNER_SUMMARY ok=49 fail=1' 'REFERENCE_RESTORED_OK' \
+expect NEG_ENGINE_STOP_FAIL 1 "STOP_${Q38T}-boot: FAIL rc=1" 'RUNNER_SUMMARY ok=47 fail=1' \
   'STOP_PROFILE_dec1_OK'
 
-echo "== NEG_REF_STOP_FAIL: the reference engine does not stop"
-# the reference keeps the cards and the port: the quiesce never frees, the
-# boot is never attempted, and the close's quiesce waits out as well
-mk_state reference-model
-echo reference-stub >"$ST/stop_fail"
-POSTURES=$Q38T
-run ref_stop_fail
-expect NEG_REF_STOP_FAIL 1 'REFERENCE_STOP: FAIL rc=1' "QUIESCE_${Q38T}-boot: FAIL timeout" 'QUIESCE_CLOSE: FAIL timeout' \
-  'RUNNER_SUMMARY ok=8 fail=3' "!BOOT_${Q38T}-boot" 'REFERENCE_RESTORED_OK' 'REFERENCE_GENERATION_OK n_ok=1'
-
 echo "== NEG_QUIESCE_STUCK: a card never frees its memory"
-mk_state reference-model
+mk_state
 touch "$ST/mem_stuck"
 POSTURES=$Q38T
 run quiesce_stuck
-expect NEG_QUIESCE_STUCK 1 "QUIESCE_${Q38T}-boot: FAIL timeout" 'QUIESCE_CLOSE: FAIL timeout' 'RUNNER_SUMMARY ok=9 fail=2' \
-  "!BOOT_${Q38T}-boot" 'REFERENCE_RESTORED_OK' 'REFERENCE_GENERATION_OK n_ok=1'
+expect NEG_QUIESCE_STUCK 1 "QUIESCE_${Q38T}-boot: FAIL timeout" 'QUIESCE_CLOSE: FAIL timeout' 'CHAIN_STOPPED: FAIL device=not_free' '!CHAIN_STOPPED_OK' 'RUNNER_SUMMARY ok=6 fail=3' \
+  "!BOOT_${Q38T}-boot"
 
 echo "== NEG_MEM_UNREADABLE: the device monitor's memory read fails"
-mk_state reference-model
+mk_state
 touch "$ST/mem_unreadable"
 POSTURES=$Q38T
 run mem_unreadable
-expect NEG_MEM_UNREADABLE 1 "QUIESCE_${Q38T}-boot: FAIL timeout" 'QUIESCE_CLOSE: FAIL timeout' 'RUNNER_SUMMARY ok=9 fail=2' \
-  "!BOOT_${Q38T}-boot" 'REFERENCE_RESTORED_OK' 'REFERENCE_GENERATION_OK n_ok=1'
+expect NEG_MEM_UNREADABLE 1 "QUIESCE_${Q38T}-boot: FAIL timeout" 'QUIESCE_CLOSE: FAIL timeout' 'CHAIN_STOPPED: FAIL device=not_free' '!CHAIN_STOPPED_OK' 'RUNNER_SUMMARY ok=6 fail=3' \
+  "!BOOT_${Q38T}-boot"
 
 echo "== NEG_KERNEL_DELTA: a GPU fault in the kernel log during the leg"
 # one unstamped line per engine start after the stamped buffer: one boot
-mk_state reference-model
+mk_state
 touch "$ST/kern_delta"
 POSTURES=$Q38T
 run kernel_delta
 expect NEG_KERNEL_DELTA 1 'KERNEL_EVENTS: FAIL window=1 before=0 after=1 start=1000000 end=1000000 reboot=0' \
-  'RUNNER_SUMMARY ok=49 fail=1' 'REFERENCE_RESTORED_OK' 'REFERENCE_GENERATION_OK n_ok=1'
+  'RUNNER_SUMMARY ok=47 fail=1'
 
 echo "== NEG_DMESG_UNREADABLE: the kernel log cannot be read"
-mk_state reference-model
+mk_state
 touch "$ST/dmesg_unreadable"
 POSTURES=$Q38T
 run dmesg_unreadable
-expect NEG_DMESG_UNREADABLE 1 'KERNEL_EVENTS: FAIL unreadable' 'RUNNER_SUMMARY ok=49 fail=1' 'REFERENCE_RESTORED_OK' \
+expect NEG_DMESG_UNREADABLE 1 'KERNEL_EVENTS: FAIL unreadable' 'RUNNER_SUMMARY ok=47 fail=1' \
   '!KERNEL_EVENTS_OK'
 
 echo "== NEG_KERNEL_EMPTY: the buffer is empty at the preflight; the window is the whole buffer"
-mk_state reference-model
+mk_state
 rm -f "$ST/dmesg_lines"
 touch "$ST/kern_delta"
 POSTURES=$Q38T
 run kernel_empty
 expect NEG_KERNEL_EMPTY 1 'KERNEL_EVENTS: FAIL window=1 before=0 after=1 start=none end=none reboot=1' \
-  'RUNNER_SUMMARY ok=49 fail=1' 'REFERENCE_RESTORED_OK' '!KERNEL_EVENTS_OK'
+  'RUNNER_SUMMARY ok=47 fail=1' '!KERNEL_EVENTS_OK'
 
 echo "== NEG_KERNEL_RESET: a reset stamped after the preflight's last line"
 # the sixth leg's own bytes: the last line of the buffer at the preflight
 # and the reset the count read as none
-mk_state reference-model
+mk_state
 echo '[1371459.975095] docker0: port 2(vethcae6c48) entered blocking state' > "$ST/dmesg_lines"
 printf '%s\n' '[1371459.975095] docker0: port 2(vethcae6c48) entered blocking state' \
   '[1376821.977322] xe 0000:b1:00.0: [drm] Tile0: GT0: Engine reset: engine_class=bcs, logical_mask: 0x1, guc_id=26' > "$ST/kern_close"
 POSTURES=$Q38T
 run kernel_reset
 expect NEG_KERNEL_RESET 1 'KERNEL_EVENTS: FAIL window=1 before=0 after=1 start=1371459975095 end=1376821977322 reboot=0' \
-  'RUNNER_SUMMARY ok=49 fail=1' '!KERNEL_EVENTS_OK'
+  'RUNNER_SUMMARY ok=47 fail=1' '!KERNEL_EVENTS_OK'
 
 echo "== NEG_KERNEL_WRAP: the buffer wraps inside the leg; the count is blind, the stamp is not"
 # an old reset ages out as the new one comes in: before=1 and after=1, a
 # count window closes at delta=0 (the sixth leg's green), the stamped window
 # holds the new line (as strings 10000000 would order before 3000000)
-mk_state reference-model
+mk_state
 printf '%s\n' '[    1.000000] stub kernel: the buffer at the preflight' \
   '[    2.000000] xe 0000:b1:00.0: [drm] Tile0: GT0: Engine reset: engine_class=bcs, logical_mask: 0x1, guc_id=26' \
   '[    3.000000] docker0: port 2(vethcae6c48) entered blocking state' > "$ST/dmesg_lines"
@@ -1540,64 +1496,41 @@ printf '%s\n' '[    9.000000] docker0: port 3(vethcae6c49) entered blocking stat
 POSTURES=$Q38T
 run kernel_wrap
 expect NEG_KERNEL_WRAP 1 'KERNEL_EVENTS: FAIL window=1 before=1 after=1 start=3000000 end=10000000 reboot=0' \
-  'RUNNER_SUMMARY ok=49 fail=1' '!KERNEL_EVENTS_OK'
+  'RUNNER_SUMMARY ok=47 fail=1' '!KERNEL_EVENTS_OK'
 
 echo "== NEG_KERNEL_REBOOT: the end stamp is older than the start; the whole buffer is the window"
-mk_state reference-model
+mk_state
 echo '[ 5000.000000] stub kernel: the buffer at the preflight' > "$ST/dmesg_lines"
 echo '[    5.000001] xe 0000:da:00.0: [drm] Tile0: GT0: Engine reset: engine_class=bcs, logical_mask: 0x1, guc_id=22' > "$ST/kern_close"
 POSTURES=$Q38T
 run kernel_reboot
 expect NEG_KERNEL_REBOOT 1 'KERNEL_EVENTS: FAIL window=1 before=0 after=1 start=5000000000 end=5000001 reboot=1' \
-  'RUNNER_SUMMARY ok=49 fail=1' '!KERNEL_EVENTS_OK'
+  'RUNNER_SUMMARY ok=47 fail=1' '!KERNEL_EVENTS_OK'
 
 echo "== NEG_KERNEL_CLOSE_UNREADABLE: the close's read of the kernel log fails"
-mk_state reference-model
+mk_state
 touch "$ST/kern_close_unreadable"
 POSTURES=$Q38T
 run kernel_close_unreadable
-expect NEG_KERNEL_CLOSE_UNREADABLE 1 'KERNEL_EVENTS: FAIL after_unreadable before=0' 'RUNNER_SUMMARY ok=49 fail=1' \
-  'REFERENCE_RESTORED_OK' '!KERNEL_EVENTS_OK'
+expect NEG_KERNEL_CLOSE_UNREADABLE 1 'KERNEL_EVENTS: FAIL after_unreadable before=0' 'RUNNER_SUMMARY ok=47 fail=1' \
+ '!KERNEL_EVENTS_OK'
 
 echo "== POS_KERNEL_REBOOT_CLEAN: a reboot into a clean ring is a green window with reboot=1"
-mk_state reference-model
+mk_state
 echo '[ 5000.000000] stub kernel: the buffer at the preflight' > "$ST/dmesg_lines"
 echo '[    5.000001] Linux version 6.8.0-stub (gcc 13) #1 SMP' > "$ST/kern_close"
 POSTURES=$Q38T
 run kernel_reboot_clean
 expect POS_KERNEL_REBOOT_CLEAN 0 'KERNEL_EVENTS_OK window=0 before=0 after=0 start=5000000000 end=5000001 reboot=1' \
-  'RUNNER_SUMMARY ok=50 fail=0' 'REFERENCE_RESTORED_OK'
-
-echo "== NEG_RESTORE_FAIL: the restore command fails"
-mk_state reference-model
-touch "$ST/restore_fail"
-POSTURES=$Q38T
-run restore_fail
-# The failed restore also withholds the reference generation: one green line
-# fewer than the healthy run.
-expect NEG_RESTORE_FAIL 2 'REFERENCE_RESTORED: FAIL rc=1 id=none' 'RUNNER_SUMMARY ok=48 fail=1' '!REFERENCE_GENERATION' '@!reference_up'
-
-echo "== NEG_RESTORE_ID: the restore returns 0 but the identity is absent"
-mk_state reference-model
-touch "$ST/restore_no_identity"
-POSTURES=$Q38T
-run restore_no_identity
-expect NEG_RESTORE_ID 2 'REFERENCE_RESTORED: FAIL rc=0 id=none' 'RUNNER_SUMMARY ok=48 fail=1' '!REFERENCE_GENERATION'
-
-echo "== NEG_REF_GEN_EMPTY: the restored reference answers an empty generation"
-mk_state reference-model
-touch "$ST/gen_fail_reference"
-POSTURES=$Q38T
-run ref_gen_empty
-expect NEG_REF_GEN_EMPTY 1 'REFERENCE_GENERATION: FAIL empty_text tokens=0' 'RUNNER_SUMMARY ok=49 fail=1' 'REFERENCE_RESTORED_OK'
+  'RUNNER_SUMMARY ok=48 fail=0'
 
 echo "== CHAIN_CONTINUE: the chain leaves the posture's boot up"
-mk_state reference-model
+mk_state
 CHAIN="continue"
 POSTURES=$Q38T
 run chain_continue
 expect CHAIN_CONTINUE 0 "CHAIN_KEEP_${Q38T}-boot container=vllm-xpu-${Q38T}-boot" "CHAIN_CONTINUE_OK container=vllm-xpu-${Q38T}-boot" \
-  'RUNNER_SUMMARY ok=47 fail=0' "!STOP_${Q38T}-boot" '!QUIESCE_CLOSE' '!REFERENCE_RESTORED' "@container.${Q38T}-boot" '@!reference_up'
+  'RUNNER_SUMMARY ok=46 fail=0' "!STOP_${Q38T}-boot" '!QUIESCE_CLOSE' "@container.${Q38T}-boot"
 
 # ---- the defect copies -------------------------------------------------------
 # The copies sit beside the committed summarizer: the runner's tool directory
@@ -1618,14 +1551,14 @@ if cmp -s "$REPO_RUNNER" "$DEFECTS/noprofile.sh" || [ "$n_gated" -ne 0 ] \
   echo "DEFECT_NO_PROFILER_FLAG: FAIL -- the copy still passes the profiler arguments on $n_gated lines, expected 0; its lines $(wc -l <"$DEFECTS/noprofile.sh"), the runner's $(wc -l <"$REPO_RUNNER")"
   bad=$((bad + 1))
 else
-  mk_state reference-model
+  mk_state
   POSTURES=$Q38T
   SCRIPT="$DEFECTS/noprofile.sh"
   run noprofile
   SCRIPT=$REPO_RUNNER
   expect DEFECT_NO_PROFILER_FLAG 1 'START_PROFILE_dec1: FAIL code=404' 'STOP_PROFILE_dec1: FAIL code=404' \
     'TRACES_dec1: FAIL timeout files=0' "PROFILER_FLAGS_${Q38T}-boot: FAIL router=0 enabled=0" \
-    "POSTURE_FLAGS_${Q38T}-boot_OK" 'RUNNER_SUMMARY ok=25 fail=17'
+    "POSTURE_FLAGS_${Q38T}-boot_OK" 'RUNNER_SUMMARY ok=23 fail=17'
 fi
 
 echo "== DEFECT_NO_RUST_GATE: a copy that reads only Python's route warning"
@@ -1639,14 +1572,14 @@ if cmp -s "$REPO_RUNNER" "$DEFECTS/no_rust_gate.sh" || [ "$n_python_only" -ne 1 
   echo "DEFECT_NO_RUST_GATE: FAIL -- the copy changed $n_python_only router assignments, expected 1"
   bad=$((bad + 1))
 else
-  mk_state reference-model
+  mk_state
   printf 'rust\n' >"$ST/router_form"
   POSTURES=$Q38T
   SCRIPT="$DEFECTS/no_rust_gate.sh"
   run no_rust_gate
   SCRIPT=$REPO_RUNNER
   expect DEFECT_NO_RUST_GATE 1 "PROFILER_FLAGS_${Q38T}-boot: FAIL router=0 enabled=1" \
-    'RUNNER_SUMMARY ok=49 fail=1'
+    'RUNNER_SUMMARY ok=47 fail=1'
 fi
 
 echo "== DEFECT_NO_TRACE_GATE: a copy of the runner whose decode step gate is lifted"
@@ -1663,13 +1596,13 @@ if cmp -s "$REPO_RUNNER" "$DEFECTS/nogate.sh" || [ "$n_lifted" -ne 1 ] \
   echo "DEFECT_NO_TRACE_GATE: FAIL -- the copy lifted $n_lifted gates, expected 1"
   bad=$((bad + 1))
 else
-  mk_state reference-model
+  mk_state
   touch "$ST/trace_drift"
   POSTURES=$Q38T
   SCRIPT="$DEFECTS/nogate.sh"
   run nogate
   SCRIPT=$REPO_RUNNER
-  expect DEFECT_NO_TRACE_GATE 0 'TRACE_STEPS_dec1_OK steps=39,39' 'TRACE_STEPS_dec1s_OK steps=39,39' 'RUNNER_SUMMARY ok=50 fail=0'
+  expect DEFECT_NO_TRACE_GATE 0 'TRACE_STEPS_dec1_OK steps=39,39' 'TRACE_STEPS_dec1s_OK steps=39,39' 'RUNNER_SUMMARY ok=48 fail=0'
 fi
 
 echo "== DEFECT_NO_STACK_GATE: a copy of the runner whose stack gate counts zero"
@@ -1686,13 +1619,13 @@ if cmp -s "$REPO_RUNNER" "$DEFECTS/nostacks.sh" || [ "$n_lifted" -ne 1 ] \
   echo "DEFECT_NO_STACK_GATE: FAIL -- the copy lifted $n_lifted gates, expected 1; its lines $(wc -l <"$DEFECTS/nostacks.sh"), the runner's $(wc -l <"$REPO_RUNNER")"
   bad=$((bad + 1))
 else
-  mk_state reference-model
+  mk_state
   touch "$ST/stacks_off"
   POSTURES=$Q38T
   SCRIPT="$DEFECTS/nostacks.sh"
   run nostacks
   SCRIPT=$REPO_RUNNER
-  expect DEFECT_NO_STACK_GATE 0 'STACKS_dec1s_OK python_function=0,0' 'RUNNER_SUMMARY ok=50 fail=0'
+  expect DEFECT_NO_STACK_GATE 0 'STACKS_dec1s_OK python_function=0,0' 'RUNNER_SUMMARY ok=48 fail=0'
 fi
 
 echo "== DEFECT_NO_RING_DELETE: a copy of the runner that keeps the kernel ring's buffer"
@@ -1707,7 +1640,7 @@ if [ "$n_dropped" -ne 2 ]; then
   echo "DEFECT_NO_RING_DELETE: FAIL -- the copy dropped $n_dropped lines, not 2"
   bad=$((bad + 1))
 else
-  mk_state reference-model
+  mk_state
   POSTURES=$Q38T
   SCRIPT="$DEFECTS/keepring.sh"
   run keepring
@@ -1738,7 +1671,7 @@ else
   mkdir -p "$WORK/busy"
   cp "$REPO_RUNNER" "$WORK/busy/trace_runner.sh"
   cp "$DEFECTS/summary_busy.py" "$WORK/busy/xpu_trace_summary.py"
-  mk_state reference-model
+  mk_state
   POSTURES=$Q38T
   EXTRA_ENV=(VLLM_TEST_XPU_PROFILER_ACTIVITIES='CPU XPU')
   SCRIPT="$WORK/busy/trace_runner.sh"
@@ -1801,7 +1734,7 @@ if cmp -s "$REPO_RUNNER" "$DEFECTS/counting.sh" || [ "$n_counting" -ne 1 ]; then
   echo "DEFECT_KERNEL_COUNT: FAIL -- the copy changed $n_counting lines, not 1"
   bad=$((bad + 1))
 else
-  mk_state reference-model
+  mk_state
   printf '%s\n' '[    1.000000] stub kernel: the buffer at the preflight' \
     '[    2.000000] xe 0000:b1:00.0: [drm] Tile0: GT0: Engine reset: engine_class=bcs, logical_mask: 0x1, guc_id=26' \
     '[    3.000000] docker0: port 2(vethcae6c48) entered blocking state' > "$ST/dmesg_lines"
@@ -1812,7 +1745,7 @@ else
   run kernel_counting
   SCRIPT=$REPO_RUNNER
   expect DEFECT_KERNEL_COUNT 0 'KERNEL_EVENTS_OK window=0 before=1 after=1 start=3000000 end=10000000 reboot=0' \
-    'RUNNER_SUMMARY ok=50 fail=0' 'REFERENCE_RESTORED_OK'
+    'RUNNER_SUMMARY ok=48 fail=0'
 fi
 
 echo "TWIN: $ok ok, $bad failed"

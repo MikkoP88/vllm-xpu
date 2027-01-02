@@ -22,6 +22,12 @@ VERDICT.md
 CLAUDE.local.md
 tools/vllm-xpu/leak_sweep.local
 
+# Certificate design notes in .scratch/ (untracked): cited by the
+# close-out records in the local-only docs/xpu/status.md; machine-local,
+# never in a clone
+.scratch/kv_only_dispatch_design.md
+.scratch/gemma_fp8_disposition_design.md
+
 # Container image names, not paths (docs/deployment/docker.md:33-34 at
 # the tag writes both without a tag)
 vllm/vllm-xpu
