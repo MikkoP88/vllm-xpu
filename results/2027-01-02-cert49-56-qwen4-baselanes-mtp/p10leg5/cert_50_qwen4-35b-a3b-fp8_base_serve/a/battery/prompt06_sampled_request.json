@@ -1,0 +1,1 @@
+{"model":"/models/qwen4-35b-a3b-fp8","messages":[{"role":"user","content":"Explain in one sentence why the sky is blue."}],"max_tokens":128,"seed":1006,"temperature":0.7,"top_p":0.80,"top_k":20,"presence_penalty":1.5,"chat_template_kwargs":{"enable_thinking":false}}

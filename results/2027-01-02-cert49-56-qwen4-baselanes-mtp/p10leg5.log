@@ -1,0 +1,67 @@
+BENCH_CLIENT_OK
+NONTEXT_ASSETS_OK
+GPU_COUNT_OK n=2
+NO_REFERENCE_OK port=free
+FACES battery nontext census guided bench
+MODEL_qwen4-35b-a3b-fp8_OK
+PREFLIGHT_OK
+QUIESCE_cert_49_qwen4-35b-a3b-fp8_base_boot-a_OK
+BOOT_cert_49_qwen4-35b-a3b-fp8_base_boot-a_OK
+POSTURE_FLAGS_cert_49_qwen4-35b-a3b-fp8_base_boot-a_OK
+ENGINE_CONFIG_cert_49_qwen4-35b-a3b-fp8_base_boot-a version=v0.36.1.dev84+g106a6bd85 enforce_eager=False cudagraph_mode=FULL_AND_PIECEWISE use_breakable_cudagraph=True kv_cache_dtype=fp8 speculative=mtp:3
+STRUCTURED_OUTPUTS_cert_49_qwen4-35b-a3b-fp8_base_boot-a backend=auto disable_any_whitespace=False
+STOP_cert_49_qwen4-35b-a3b-fp8_base_boot-a_OK
+QUIESCE_cert_50_qwen4-35b-a3b-fp8_base_serve-a_OK
+BOOT_cert_50_qwen4-35b-a3b-fp8_base_serve-a_OK
+BATTERY_REPEAT_cert_50_qwen4-35b-a3b-fp8_base_serve-a greedy_same=9/9 differs=-
+OUTPUT_BATTERY_cert_50_qwen4-35b-a3b-fp8_base_serve-a_OK n_ok=17
+STOP_cert_50_qwen4-35b-a3b-fp8_base_serve-a_OK
+QUIESCE_cert_51_qwen4-35b-a3b-fp8_base_output_battery-a_OK
+BOOT_cert_51_qwen4-35b-a3b-fp8_base_output_battery-a_OK
+BATTERY_REPEAT_cert_51_qwen4-35b-a3b-fp8_base_output_battery-a greedy_same=9/9 differs=-
+OUTPUT_BATTERY_cert_51_qwen4-35b-a3b-fp8_base_output_battery-a_OK n_ok=17
+STOP_cert_51_qwen4-35b-a3b-fp8_base_output_battery-a_OK
+QUIESCE_cert_52_qwen4-35b-a3b-fp8_base_prefill_decode-b_OK
+BOOT_cert_52_qwen4-35b-a3b-fp8_base_prefill_decode-b_OK
+RATES_cert_52_qwen4-35b-a3b-fp8_base_prefill_decode-b_OK n_ok=8
+RATE_cert_52_qwen4-35b-a3b-fp8_base_prefill_decode_solo mean_tok_s=138.526 runs=2
+RATE_cert_52_qwen4-35b-a3b-fp8_base_prefill_decode_agg mean_tok_s=319.716 runs=2
+RATE_cert_52_qwen4-35b-a3b-fp8_base_prefill_decode_prefill8k mean_tok_s=4904.3 runs=2
+RATE_cert_52_qwen4-35b-a3b-fp8_base_prefill_decode_prefill32k mean_tok_s=5323.48 runs=2
+STOP_cert_52_qwen4-35b-a3b-fp8_base_prefill_decode-b_OK
+QUIESCE_cert_53_qwen4-35b-a3b-fp8_base_nontext-a_OK
+BOOT_cert_53_qwen4-35b-a3b-fp8_base_nontext-a_OK
+NONTEXT_cert_53_qwen4-35b-a3b-fp8_base_nontext-a_OK n_ok=2 loop=0,0 same=0
+NONTEXT_REPEAT_cert_53_qwen4-35b-a3b-fp8_base_nontext-a image_same=0 video_same=1
+STOP_cert_53_qwen4-35b-a3b-fp8_base_nontext-a_OK
+QUIESCE_cert_54_qwen4-35b-a3b-fp8_base_guided-c_OK
+BOOT_cert_54_qwen4-35b-a3b-fp8_base_guided-c_OK
+GUIDED_JSON_cert_54_qwen4-35b-a3b-fp8_base_guided-c_OK
+GUIDED_REGEX_cert_54_qwen4-35b-a3b-fp8_base_guided-c_OK
+GUIDED_CHOICE_cert_54_qwen4-35b-a3b-fp8_base_guided-c_OK
+GUIDED_COMPACT_cert_54_qwen4-35b-a3b-fp8_base_guided-c: FAIL bad_answer {"verdict": "yes", "tone": "casual"}
+POSTURE_FLAGS_cert_54_qwen4-35b-a3b-fp8_base_guided-c_OK
+ENGINE_CONFIG_cert_54_qwen4-35b-a3b-fp8_base_guided-c version=v0.36.1.dev84+g106a6bd85 enforce_eager=False cudagraph_mode=FULL_AND_PIECEWISE use_breakable_cudagraph=True kv_cache_dtype=fp8 speculative=mtp:3
+STRUCTURED_OUTPUTS_cert_54_qwen4-35b-a3b-fp8_base_guided-c backend=xgrammar disable_any_whitespace=True
+STOP_cert_54_qwen4-35b-a3b-fp8_base_guided-c_OK
+QUIESCE_cert_55_qwen4-35b-a3b-fp8_base_resource_proof-a_OK
+BOOT_cert_55_qwen4-35b-a3b-fp8_base_resource_proof-a_OK
+BATTERY_REPEAT_cert_55_qwen4-35b-a3b-fp8_base_resource_proof-a greedy_same=9/9 differs=-
+OUTPUT_BATTERY_cert_55_qwen4-35b-a3b-fp8_base_resource_proof-a_OK n_ok=17
+POSTURE_FLAGS_cert_55_qwen4-35b-a3b-fp8_base_resource_proof-a_OK
+ENGINE_CONFIG_cert_55_qwen4-35b-a3b-fp8_base_resource_proof-a version=v0.36.1.dev84+g106a6bd85 enforce_eager=False cudagraph_mode=FULL_AND_PIECEWISE use_breakable_cudagraph=True kv_cache_dtype=fp8 speculative=mtp:3
+STRUCTURED_OUTPUTS_cert_55_qwen4-35b-a3b-fp8_base_resource_proof-a backend=auto disable_any_whitespace=False
+STOP_cert_55_qwen4-35b-a3b-fp8_base_resource_proof-a_OK
+QUIESCE_cert_56_qwen4-35b-a3b-fp8_mtp_mtp-a_OK
+BOOT_cert_56_qwen4-35b-a3b-fp8_mtp_mtp-a_OK
+BATTERY_REPEAT_cert_56_qwen4-35b-a3b-fp8_mtp_mtp-a greedy_same=9/9 differs=-
+OUTPUT_BATTERY_cert_56_qwen4-35b-a3b-fp8_mtp_mtp-a_OK n_ok=17
+POSTURE_FLAGS_cert_56_qwen4-35b-a3b-fp8_mtp_mtp-a_OK
+ENGINE_CONFIG_cert_56_qwen4-35b-a3b-fp8_mtp_mtp-a version=v0.36.1.dev84+g106a6bd85 enforce_eager=False cudagraph_mode=FULL_AND_PIECEWISE use_breakable_cudagraph=True kv_cache_dtype=fp8 speculative=mtp:3
+STRUCTURED_OUTPUTS_cert_56_qwen4-35b-a3b-fp8_mtp_mtp-a backend=auto disable_any_whitespace=False
+STOP_cert_56_qwen4-35b-a3b-fp8_mtp_mtp-a_OK
+KERNEL_EVENTS_OK window=0 before=32 after=32 start=2427251578354 end=2431125378583 reboot=0
+KERNEL_RINGS kept reason=fail
+QUIESCE_CLOSE_OK
+CHAIN_STOPPED_OK device=free
+RUNNER_SUMMARY ok=46 fail=1

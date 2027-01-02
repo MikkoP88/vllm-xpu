@@ -1,0 +1,40 @@
+2027-01-02T15:11:58Z preflight done
+2027-01-02T15:13:01Z cert_49_qwen4-35b-a3b-fp8_base_boot-a docker_run
+2027-01-02T15:19:20Z cert_49_qwen4-35b-a3b-fp8_base_boot-a booted
+2027-01-02T15:19:31Z cert_49_qwen4-35b-a3b-fp8_base_boot-a stopped
+2027-01-02T15:20:34Z cert_50_qwen4-35b-a3b-fp8_base_serve-a docker_run
+2027-01-02T15:26:58Z cert_50_qwen4-35b-a3b-fp8_base_serve-a booted
+2027-01-02T15:26:59Z cert_50_qwen4-35b-a3b-fp8_base_serve-a battery start
+2027-01-02T15:27:10Z cert_50_qwen4-35b-a3b-fp8_base_serve-a battery done
+2027-01-02T15:27:20Z cert_50_qwen4-35b-a3b-fp8_base_serve-a stopped
+2027-01-02T15:28:22Z cert_51_qwen4-35b-a3b-fp8_base_output_battery-a docker_run
+2027-01-02T15:34:42Z cert_51_qwen4-35b-a3b-fp8_base_output_battery-a booted
+2027-01-02T15:34:42Z cert_51_qwen4-35b-a3b-fp8_base_output_battery-a battery start
+2027-01-02T15:34:53Z cert_51_qwen4-35b-a3b-fp8_base_output_battery-a battery done
+2027-01-02T15:35:03Z cert_51_qwen4-35b-a3b-fp8_base_output_battery-a stopped
+2027-01-02T15:36:06Z cert_52_qwen4-35b-a3b-fp8_base_prefill_decode-b docker_run
+2027-01-02T15:42:25Z cert_52_qwen4-35b-a3b-fp8_base_prefill_decode-b booted
+2027-01-02T15:42:26Z cert_52_qwen4-35b-a3b-fp8_base_prefill_decode-b bench start
+2027-01-02T15:45:43Z cert_52_qwen4-35b-a3b-fp8_base_prefill_decode-b bench done
+2027-01-02T15:45:53Z cert_52_qwen4-35b-a3b-fp8_base_prefill_decode-b stopped
+2027-01-02T15:46:56Z cert_53_qwen4-35b-a3b-fp8_base_nontext-a docker_run
+2027-01-02T15:53:15Z cert_53_qwen4-35b-a3b-fp8_base_nontext-a booted
+2027-01-02T15:53:19Z cert_53_qwen4-35b-a3b-fp8_base_nontext-a non-text done
+2027-01-02T15:53:29Z cert_53_qwen4-35b-a3b-fp8_base_nontext-a stopped
+2027-01-02T15:54:32Z cert_54_qwen4-35b-a3b-fp8_base_guided-c docker_run
+2027-01-02T16:00:51Z cert_54_qwen4-35b-a3b-fp8_base_guided-c booted
+2027-01-02T16:00:52Z cert_54_qwen4-35b-a3b-fp8_base_guided-c guided start
+2027-01-02T16:00:53Z cert_54_qwen4-35b-a3b-fp8_base_guided-c guided done
+2027-01-02T16:01:04Z cert_54_qwen4-35b-a3b-fp8_base_guided-c stopped
+2027-01-02T16:02:06Z cert_55_qwen4-35b-a3b-fp8_base_resource_proof-a docker_run
+2027-01-02T16:08:26Z cert_55_qwen4-35b-a3b-fp8_base_resource_proof-a booted
+2027-01-02T16:08:26Z cert_55_qwen4-35b-a3b-fp8_base_resource_proof-a battery start
+2027-01-02T16:08:37Z cert_55_qwen4-35b-a3b-fp8_base_resource_proof-a battery done
+2027-01-02T16:08:47Z cert_55_qwen4-35b-a3b-fp8_base_resource_proof-a stopped
+2027-01-02T16:09:50Z cert_56_qwen4-35b-a3b-fp8_mtp_mtp-a docker_run
+2027-01-02T16:16:09Z cert_56_qwen4-35b-a3b-fp8_mtp_mtp-a booted
+2027-01-02T16:16:10Z cert_56_qwen4-35b-a3b-fp8_mtp_mtp-a battery start
+2027-01-02T16:16:21Z cert_56_qwen4-35b-a3b-fp8_mtp_mtp-a battery done
+2027-01-02T16:16:31Z cert_56_qwen4-35b-a3b-fp8_mtp_mtp-a stopped
+2027-01-02T16:17:34Z chain stop
+2027-01-02T16:17:34Z close done

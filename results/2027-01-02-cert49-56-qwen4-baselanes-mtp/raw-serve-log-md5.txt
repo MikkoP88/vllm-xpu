@@ -1,0 +1,5 @@
+1a3e1de43c1b6af3cfe95defc6718687  p10leg5/cert_49_qwen4-35b-a3b-fp8_base_boot/a/serve.log
+6d1830b007ef3548ba457d8a7c049fd5  p10leg5/cert_52_qwen4-35b-a3b-fp8_base_prefill_decode/b/serve.log
+cd3fbc27a2decf863e23fa64f32ebfaf  p10leg5/cert_54_qwen4-35b-a3b-fp8_base_guided/c/serve.log
+02f239320237a73edd964b38cebf5089  p10leg5/cert_55_qwen4-35b-a3b-fp8_base_resource_proof/a/serve.log
+b4df9bc9e0cb8fc398c7aaffe3dd7203  p10leg5/cert_56_qwen4-35b-a3b-fp8_mtp_mtp/a/serve.log

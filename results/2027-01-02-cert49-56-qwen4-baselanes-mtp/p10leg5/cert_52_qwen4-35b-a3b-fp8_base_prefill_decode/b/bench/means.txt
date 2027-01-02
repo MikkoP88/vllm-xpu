@@ -1,0 +1,4 @@
+RATE_cert_52_qwen4-35b-a3b-fp8_base_prefill_decode_solo mean_tok_s=138.526 runs=2
+RATE_cert_52_qwen4-35b-a3b-fp8_base_prefill_decode_agg mean_tok_s=319.716 runs=2
+RATE_cert_52_qwen4-35b-a3b-fp8_base_prefill_decode_prefill8k mean_tok_s=4904.3 runs=2
+RATE_cert_52_qwen4-35b-a3b-fp8_base_prefill_decode_prefill32k mean_tok_s=5323.48 runs=2

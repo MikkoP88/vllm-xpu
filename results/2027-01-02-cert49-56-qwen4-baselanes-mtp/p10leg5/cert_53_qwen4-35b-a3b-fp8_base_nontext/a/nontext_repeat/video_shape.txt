@@ -1,0 +1,1 @@
+chars=130 period=130 loop=0 tokens=25 finish=stop
